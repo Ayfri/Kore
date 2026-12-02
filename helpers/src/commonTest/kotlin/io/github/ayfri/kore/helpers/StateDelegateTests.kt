@@ -1,5 +1,6 @@
 package io.github.ayfri.kore.helpers
 
+import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.say
 import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.entities.entity
@@ -159,5 +160,23 @@ class StateDelegateTests : FunSpec({
 			execute unless score @e[limit=1] combo = @e[limit=1] threshold run function helpers_tests:generated_scopes/combo_not_threshold
 			execute unless score @e[limit=1] combo matches 6.. run function helpers_tests:generated_scopes/combo_at_most_five
 		""".trimIndent()
+	}
+
+	test("default runIf names stay unique inside a run block") {
+		val datapack = dataPack("helpers_tests") {}
+
+		datapack.function("state_delegate_in_run") {
+			val combo = entity().scoreboard("combo")
+
+			runIf(combo equalTo 1) { say("Outside") }
+			execute {
+				run {
+					runIf(combo equalTo 2) { say("Inside") }
+					say("After")
+				}
+			}
+		}
+
+		datapack.generatedFunctions.count { it.name.startsWith("state_delegate_if_") } shouldBe 2
 	}
 })

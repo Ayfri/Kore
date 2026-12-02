@@ -6,8 +6,8 @@ import io.github.ayfri.kore.arguments.types.resources.FunctionArgument
 import io.github.ayfri.kore.commands.execute.ExecuteCondition
 import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.functions.Function
-import io.github.ayfri.kore.functions.generatedFunction
-import io.github.ayfri.kore.functions.generatedFunctionName
+import io.github.ayfri.kore.functions.generatedRunFunction
+import io.github.ayfri.kore.functions.runScope
 import io.github.ayfri.kore.generated.arguments.types.PredicateArgument
 
 /**
@@ -133,11 +133,11 @@ fun Function.returnUnless(returnValue: Int, vararg predicates: PredicateArgument
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/return)
  */
 fun Function.returnRun(block: Function.() -> Command): Command {
-	val function = Function("", "", datapack = datapack).apply { block() }
+	val function = runScope().apply { block() }
 
 	if (function.lines.size == 1) return addLine(command("return", literal("run"), literal(function.lines[0])))
 
-	val generatedFunction = datapack.generatedFunction(generatedFunctionName("generated", function.lines)) { lines += function.lines }
+	val generatedFunction = generatedRunFunction(function.lines)
 
 	@Suppress("DEPRECATION_ERROR")
 	return returnRun(generatedFunction)

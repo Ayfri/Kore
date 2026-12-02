@@ -151,11 +151,12 @@ class InventoryManagerTests : FunSpec({
 				"summon minecraft:marker ~ ~ ~ {Tags:[${score}_marker,inventory_manager]}",
 				"scoreboard players set $marker $score 0",
 			)
-			val tick = generatedFunctions.first { it.name.endsWith("tick_inventory_manager_0") }.lines
+			val tickFunction = generatedFunctions.first { it.name.endsWith("tick_inventory_manager_0") }
+			val tick = tickFunction.lines
 			tick.first() shouldBe
 				"execute as @e[type=minecraft:item] if items entity @s contents *[custom_data~{slot_event_listener:\"73162f9e\"}] run kill @s"
 			tick.last() shouldBe
-				"execute if score $marker $score matches 0 unless items block 0 -59 0 container.0 *[custom_data~{slot_event_listener:\"73162f9e\"}] run function helpers_tests:generated_scopes/generated_96d32be4"
+				"execute if score $marker $score matches 0 unless items block 0 -59 0 container.0 *[custom_data~{slot_event_listener:\"73162f9e\"}] run function helpers_tests:generated_scopes/${tickFunction.name}_96d32be4"
 		}
 	}
 
@@ -193,7 +194,7 @@ class InventoryManagerTests : FunSpec({
 				}
 			}
 
-			generatedFunctions.count { it.name.startsWith("tick_inventory_manager_") } shouldBe 2
+			generatedFunctions.count { Regex("tick_inventory_manager_\\d+$").containsMatchIn(it.name) } shouldBe 2
 			generatedFunctions.count { it.name.startsWith("when_taken_event_") } shouldBe 3
 		}
 	}

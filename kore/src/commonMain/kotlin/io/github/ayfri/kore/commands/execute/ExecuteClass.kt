@@ -14,7 +14,8 @@ import io.github.ayfri.kore.commands.function
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.emptyFunction
 import io.github.ayfri.kore.functions.generatedFunction
-import io.github.ayfri.kore.functions.generatedFunctionName
+import io.github.ayfri.kore.functions.generatedRunFunction
+import io.github.ayfri.kore.functions.runScope
 import io.github.ayfri.kore.generated.arguments.types.DimensionArgument
 import io.github.ayfri.kore.generated.arguments.types.EntityTypeArgument
 import io.github.ayfri.kore.generated.arguments.types.PredicateArgument
@@ -155,7 +156,7 @@ class Execute {
 	 */
 	context(fn: Function)
 	fun run(block: Function.() -> Unit): FunctionArgument {
-		val function = Function("", "", datapack = fn.datapack).apply(block)
+		val function = fn.runScope().apply(block)
 
 		val commandLineCount = function.commandLines.size
 		if (commandLineCount == 0) {
@@ -169,15 +170,18 @@ class Execute {
 			return run
 		}
 
-		val generatedFunction = fn.datapack.generatedFunction(generatedFunctionName("generated", function.lines)) { lines += function.lines }
+		val generatedFunction = fn.generatedRunFunction(function.lines)
 		run = generatedFunction
 
 		return generatedFunction
 	}
 
-	/** Runs a newly generated function with the given [name], [namespace] and [directory] as the final command of the execute chain. */
+	/**
+	 * Runs a newly generated function with the given [name], [namespace] and [directory] as the final command of the execute chain,
+	 * the namespace defaulting to the one of the function the chain is written in.
+	 */
 	context(fn: Function)
-	fun run(name: String, namespace: String = fn.datapack.name, directory: String = "", block: Function.() -> Unit) =
+	fun run(name: String, namespace: String = fn.namespace.ifEmpty { fn.datapack.name }, directory: String = "", block: Function.() -> Unit) =
 		fn.datapack.generatedFunction(name, namespace, directory, block).also { run = it }
 
 	/** Runs the given existing [function] as the final command of the execute chain. */

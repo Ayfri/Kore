@@ -134,10 +134,10 @@ val showcases = listOf(
 			ShowcaseFile(
 				"data/arena/function/reward_winners.mcfunction",
 				"mcfunction",
-				"execute as @a[scores={kills=10..}] at @s run function arena:generated_scopes/generated_278536229",
+				"execute as @a[scores={kills=10..}] at @s run function arena:generated_scopes/reward_winners_1098d2c5",
 			),
 			ShowcaseFile(
-				"data/arena/function/generated_scopes/generated_278536229.mcfunction",
+				"data/arena/function/generated_scopes/reward_winners_1098d2c5.mcfunction",
 				"mcfunction",
 				"""
 					effect give @s minecraft:glowing 10 0 true

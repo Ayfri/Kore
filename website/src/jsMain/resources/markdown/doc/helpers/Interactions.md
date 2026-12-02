@@ -5,7 +5,7 @@ nav-title: Interactions & NPCs
 description: Make clickable Minecraft interaction entities with Kore, with right and left click callbacks generated as advancements and functions and no tick function.
 keywords: minecraft interaction entity, interaction entity, clickable entity, datapack click detection, right click, left click, player_interacted_with_entity, player_hurt_entity, datapack button, minecraft npc, clickable npc, shopkeeper npc, kore interaction
 date-created: 2026-10-22
-date-modified: 2026-11-11
+date-modified: 2026-12-02
 routeOverride: /docs/helpers/interactions
 ---
 
@@ -277,11 +277,11 @@ function("build_gate") { gateButton.summon(vec3(11, 65, 5)) }
 ```mcfunction
 # interaction_gate_button_right_click_hit
 tag @s add my_pack.interaction.clicked
-execute at @s on target run function my_pack:generated_scopes/generated_16d41647
+execute at @s on target run function my_pack:generated_scopes/interaction_gate_button_right_click_hit_16d41647
 data remove entity @s interaction
 tag @s remove my_pack.interaction.clicked
 
-# generated_16d41647
+# interaction_gate_button_right_click_hit_16d41647
 fill 10 65 5 10 66 5 minecraft:air
 playsound minecraft:block.lever.click
 ```

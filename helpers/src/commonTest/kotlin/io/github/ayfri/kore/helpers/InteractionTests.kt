@@ -166,7 +166,7 @@ class InteractionTests : FunSpec({
 
 			val body = generatedFunctions.first { it.name == "interaction_door_right_click_hit" }.lines
 			val callbacks = listOf("say One", "say Two")
-			val name = generatedFunctionName("generated", listOf("say One", "say Two"))
+			val name = generatedFunctionName("interaction_door_right_click_hit", listOf("say One", "say Two"))
 
 			body.drop(1).dropLast(2) shouldBe listOf("execute at @s on target run function interaction_tests:generated_scopes/$name")
 			generatedFunctions.first { it.name == name }.lines shouldBe callbacks

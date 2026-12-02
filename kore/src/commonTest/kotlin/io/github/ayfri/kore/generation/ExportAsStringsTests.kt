@@ -84,7 +84,7 @@ class ExportAsStringsTests : FunSpec({
 			}
 		}.exportAsStrings()
 
-		val name = "generated_scopes/${generatedFunctionName("generated", listOf("say one", "say two"))}"
+		val name = "generated_scopes/${generatedFunctionName("a", listOf("say one", "say two"))}"
 		val path = "data/callers_test/function/$name.mcfunction"
 		val on = export(true)
 		val off = export(false)

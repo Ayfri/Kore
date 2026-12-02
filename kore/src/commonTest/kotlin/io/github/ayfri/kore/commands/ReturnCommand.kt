@@ -29,7 +29,7 @@ fun Function.returnCommand() {
 	}) {
 		say("test")
 		returnValue(0)
-	} assertsIs "execute unless block 0 0 0 minecraft:stone run return run function ${datapack.name}:${datapack.configuration.generatedFunctionsFolder}/generated_22c2fa3a"
+	} assertsIs "execute unless block 0 0 0 minecraft:stone run return run function ${datapack.name}:${datapack.configuration.generatedFunctionsFolder}/load_22c2fa3a"
 
 	val firstBody = returnRun {
 		say("a1")
@@ -39,8 +39,8 @@ fun Function.returnCommand() {
 		say("b1")
 		say("b2")
 	}
-	firstBody.toString() assertsIs "return run function ${datapack.name}:${datapack.configuration.generatedFunctionsFolder}/generated_39778c62"
-	secondBody.toString() assertsIs "return run function ${datapack.name}:${datapack.configuration.generatedFunctionsFolder}/generated_39779042"
+	firstBody.toString() assertsIs "return run function ${datapack.name}:${datapack.configuration.generatedFunctionsFolder}/load_39778c62"
+	secondBody.toString() assertsIs "return run function ${datapack.name}:${datapack.configuration.generatedFunctionsFolder}/load_39779042"
 	datapack.generatedFunctions.takeLast(2).map { it.lines } assertsIs listOf(listOf("say a1", "say a2"), listOf("say b1", "say b2"))
 }
 

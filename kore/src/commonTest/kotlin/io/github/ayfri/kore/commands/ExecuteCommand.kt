@@ -36,6 +36,8 @@ import io.github.ayfri.kore.features.predicates.conditions.randomChance
 import io.github.ayfri.kore.features.predicates.predicate
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.function
+import io.github.ayfri.kore.functions.generatedFunction
+import io.github.ayfri.kore.functions.generatedFunctionName
 import io.github.ayfri.kore.functions.load
 import io.github.ayfri.kore.generated.*
 import io.github.ayfri.kore.utils.debugEntity
@@ -402,9 +404,46 @@ fun Function.executeTests() {
 		run {
 			things.forEach { say(it) }
 		}
-	} assertsIs "execute run function ${datapack.name}:${datapack.configuration.generatedFunctionsFolder}/generated_3ffa686c"
+	} assertsIs "execute run function ${datapack.name}:${datapack.configuration.generatedFunctionsFolder}/load_3ffa686c"
 
 	datapack.generatedFunctions.last().commandLines assertsIs listOf("say a", "say b", "say c")
+
+	datapack.function("machines/process", "other_ns") {
+		execute {
+			run {
+				say("x")
+				say("y")
+			}
+		}
+	}
+	datapack.generatedFunctions.last().asId() assertsIs "other_ns:generated_scopes/${generatedFunctionName("process", listOf("say x", "say y"))}"
+
+	datapack.generatedFunction("process_1a2b3c", "other_ns") {
+		execute {
+			run {
+				say("nested")
+				say("twice")
+			}
+		}
+	}
+	datapack.generatedFunctions.first { it.lines == listOf("say nested", "say twice") }.asId() assertsIs
+		"other_ns:generated_scopes/${generatedFunctionName("process", listOf("say nested", "say twice"))}"
+
+	datapack.function("outer", "other_ns") {
+		execute {
+			run {
+				say("a")
+				execute {
+					run {
+						say("b")
+						say("c")
+					}
+				}
+			}
+		}
+	}
+	datapack.generatedFunctions.first { it.lines == listOf("say b", "say c") }.asId() assertsIs
+		"other_ns:generated_scopes/${generatedFunctionName("outer", listOf("say b", "say c"))}"
 }
 
 class ExecuteCommandTests : FunSpec({

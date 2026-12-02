@@ -5,7 +5,7 @@ nav-title: Debugging
 description: Trace an in-game datapack error back to the Kotlin that wrote it, read generated function names, validate the output with Spyglass and catch load errors in CI.
 keywords: kore debugging, datapack debugging, minecraft function error, failed to load function, spyglass datapack, packtest, debug function, generated_scopes
 date-created: 2026-10-07
-date-modified: 2026-11-11
+date-modified: 2026-12-02
 routeOverride: /docs/guides/debugging
 ---
 
@@ -38,15 +38,16 @@ build constant.
 The functions you name with `function("give_reward")` keep their name. The ones Kore creates for you land in
 `data/<namespace>/function/generated_scopes/`, named after a hash of their body:
 
-| Created by                                   | File name                     |
-|----------------------------------------------|-------------------------------|
-| `execute { run { ... } }` with several lines | `generated_<hash>`            |
-| `load { }` / `tick { }` without a name       | `load_<hash>` / `tick_<hash>` |
-| `schedule` with a block                      | `schedule_<hash>`             |
-| `hashedGeneratedFunction("on_click") { }`    | `on_click_<hash>`             |
+| Created by                                                       | File name                     |
+|------------------------------------------------------------------|-------------------------------|
+| `execute { run { ... } }` / `returnRun { }` with several lines   | `<calling function>_<hash>`   |
+| `load { }` / `tick { }` without a name                           | `load_<hash>` / `tick_<hash>` |
+| `schedule` with a block                                          | `schedule_<hash>`             |
+| `hashedGeneratedFunction("on_click") { }`                        | `on_click_<hash>`             |
 
-The hash only depends on the commands inside, so the same body gets the same name on every build, and two places
-producing the same body share one file. Changing one command changes the name.
+A `run { }` block of `my_ns:shop/buy` lands in `my_ns:generated_scopes/buy_<hash>`, in the namespace of the function
+calling it. The hash only depends on the commands inside, so the same body gets the same name on every build, and two
+places producing the same body share one file, named after the first caller. Changing one command changes the name.
 
 With `generateCommentOfGeneratedFunctionCall` on, each generated function starts with the functions calling it:
 
@@ -57,7 +58,7 @@ tellraw @s "Reward!"
 ```
 
 Without it, search the pack for the generated function's name, the caller holds the
-`function my_pack:generated_scopes/generated_<hash>` line. When a generated function keeps coming up, give it a real
+`function my_pack:generated_scopes/buy_<hash>` line. When a generated function keeps coming up, give it a real
 name instead:
 
 ```kotlin

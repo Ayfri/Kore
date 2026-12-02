@@ -5,7 +5,7 @@ nav-title: Functions
 description: Create Minecraft datapack functions in Kotlin, wire them to the tick and load tags, reuse them from other functions and read the generated mcfunction.
 keywords: datapack functions, mcfunction, tick.json datapack, load.json datapack, minecraft function tags, tags/function datapack, kore functions, datapack mcfunction generator, function scheduling, minecraft function creator
 date-created: 2024-04-06
-date-modified: 2026-11-11
+date-modified: 2026-12-02
 routeOverride: /docs/commands/functions
 ---
 
@@ -251,9 +251,10 @@ This will generate a function that will be called by the `execute` command.
 > Note: The generated functions will be generated inside a folder named `generated_scopes` in the `functions` folder.
 > You can change the folder to whatever you want in [Configuration](/docs/guides/configuration).
 
-> Note: The generated name follows the pattern `generated_<hash>`, where `<hash>` is a hash of the function body
-> (`load_<hash>`, `tick_<hash>` and `schedule_<hash>` for the other builders). The same body always gets the same name,
-> on every run and platform, and two builders producing the same body reuse a single function.
+> Note: The generated function lands in the namespace of the function holding the `execute`, named
+> `<calling function>_<hash>`, where `<hash>` is a hash of the function body (`load_<hash>`, `tick_<hash>` and
+> `schedule_<hash>` for the other builders). The same body always gets the same name, on every run and platform, and
+> two builders producing the same body reuse a single function, named after the first one.
 
 Your own builders get the same naming with `hashedGeneratedFunction(prefix)`, which names the function
 `<prefix>_<hash of its body>`. `generatedFunctionName(prefix, lines)` returns that name alone, for a function you

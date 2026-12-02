@@ -213,6 +213,37 @@ fun DataPack.hashedGeneratedFunction(prefix: String, namespace: String = this.na
 		generatedFunction(generatedFunctionName(prefix, body), namespace, directory) { lines += body }
 	}
 
+/**
+ * The scratch function collecting the commands of a `run { }` block of [caller]. Its name holds its position in the caller
+ * (`foo_3`), so the names helpers derive from `name` and `lines.size` stay unique, while the function it generates is named
+ * after [root].
+ */
+internal class RunScope(caller: Function) : Function("${caller.name}_${caller.lines.size}", caller.namespace, caller.directory, caller.datapack) {
+	val root: Function = (caller as? RunScope)?.root ?: caller
+}
+
+internal fun Function.runScope() = RunScope(this)
+
+/** The `_<hash>` of [generatedFunctionName], with a digit so a name ending in a word of hex letters (`_add`, `_bed`) keeps it. */
+private val trailingHash = Regex("_(?=[0-9a-f]*[0-9])[0-9a-f]{4,8}$")
+
+/**
+ * Generates the function holding the [body] of a multi-command `run { }` block of this function, in the namespace of the
+ * function the block is written in and named after it, so it can be told apart in game: `my_ns:generated_scopes/tick_1a2b3c`
+ * for a block of `my_ns:tick`. A caller that is itself generated gives its name without its hash, so nesting doesn't stack
+ * hashes (`tick_1a2b3c_4d5e6f`). A body already generated elsewhere reuses that function, named after its first caller,
+ * whatever its namespace.
+ */
+internal fun Function.generatedRunFunction(body: List<String>): FunctionArgument {
+	val caller = (this as? RunScope)?.root ?: this
+	val generatedFolder = datapack.configuration.generatedFunctionsFolder
+	val callerName = caller.name.substringAfterLast('/')
+	val prefix = if (generatedFolder.isNotEmpty() && caller.directory.startsWith(generatedFolder)) callerName.replace(trailingHash, "") else callerName
+	return datapack.generatedFunction(generatedFunctionName(prefix.ifEmpty { "generated" }, body), caller.namespace.ifEmpty { datapack.name }) {
+		lines += body
+	}
+}
+
 /** Generate a function and register it in the load tag, executed once on world load, or when a `/reload` is executed. */
 fun DataPack.load(name: String? = null, namespace: String = this.name, directory: String = "", block: Function.() -> Unit) =
 	addToMinecraftTag("load", name, block, namespace, directory)
