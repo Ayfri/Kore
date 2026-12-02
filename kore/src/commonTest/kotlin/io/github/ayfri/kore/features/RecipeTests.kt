@@ -1,9 +1,13 @@
 package io.github.ayfri.kore.features
 
 import io.github.ayfri.kore.DataPack
+import io.github.ayfri.kore.arguments.components.item.bucketEntityData
+import io.github.ayfri.kore.arguments.components.item.customName
 import io.github.ayfri.kore.arguments.components.item.damage
 import io.github.ayfri.kore.arguments.components.item.enchantment
 import io.github.ayfri.kore.arguments.components.item.enchantments
+import io.github.ayfri.kore.arguments.components.item.entityData
+import io.github.ayfri.kore.arguments.components.item.itemName
 import io.github.ayfri.kore.arguments.components.item.potionContents
 import io.github.ayfri.kore.arguments.components.matchers.potions
 import io.github.ayfri.kore.arguments.types.literals.allPlayers
@@ -21,6 +25,7 @@ import io.github.ayfri.kore.generated.Potions
 import io.github.ayfri.kore.generated.Tags
 import io.github.ayfri.kore.generated.TrimPatterns
 import io.github.ayfri.kore.utils.pretty
+import io.github.ayfri.kore.utils.set
 import io.kotest.core.spec.style.FunSpec
 import kotlinx.serialization.json.Json
 
@@ -123,6 +128,41 @@ fun DataPack.recipeTest() {
 					"enchantments": {
 						"minecraft:sharpness": 1
 					}
+				}
+			}
+		}
+	""".trimIndent()
+
+	recipes {
+		craftingShapeless("named_egg") {
+			ingredient(Items.EGG)
+
+			result(Items.ALLAY_SPAWN_EGG) {
+				bucketEntityData { this["Health"] = 5f }
+				customName("Bob")
+				entityData { this["id"] = "minecraft:allay" }
+				itemName("Friend")
+			}
+		}
+	}
+
+	recipes.last() assertsIs """
+		{
+			"type": "minecraft:crafting_shapeless",
+			"ingredients": [
+				"minecraft:egg"
+			],
+			"result": {
+				"id": "minecraft:allay_spawn_egg",
+				"components": {
+					"bucket_entity_data": {
+						"Health": 5.0
+					},
+					"custom_name": "Bob",
+					"entity_data": {
+						"id": "minecraft:allay"
+					},
+					"item_name": "Friend"
 				}
 			}
 		}

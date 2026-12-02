@@ -166,9 +166,12 @@ data class ChatComponents(
 			}
 
 			override fun serialize(encoder: Encoder, value: ChatComponent) = when (value) {
-				is PlainTextComponent ->
-					if (value.containsOnlyText()) encoder.encodeString(value.text)
-					else encoder.encodeSerializableValue(PlainTextComponent.serializer(), value)
+				is PlainTextComponent -> when {
+					!value.containsOnlyText() -> encoder.encodeSerializableValue(PlainTextComponent.serializer(), value)
+					/* A JSON tree encoder rejects a bare string as the root value (an `item_name` in a recipe result), a JSON primitive goes through. */
+					encoder is JsonEncoder -> encoder.encodeJsonElement(JsonPrimitive(value.text))
+					else -> encoder.encodeString(value.text)
+				}
 
 				else -> encoder.encodeSerializableValue(dispatcher.serializerOf(value), value)
 			}

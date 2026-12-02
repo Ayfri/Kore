@@ -4,9 +4,9 @@ import io.github.ayfri.kore.arguments.components.Component
 import io.github.ayfri.kore.arguments.components.ComponentsScope
 import io.github.ayfri.kore.generated.ItemComponentTypes
 import io.github.ayfri.kore.serializers.InlineAutoSerializer
+import io.github.ayfri.kore.serializers.NbtCompoundAsJsonSerializer
 import io.github.ayfri.kore.utils.nbt
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.serializer
 import net.benwoodworth.knbt.NbtCompound
 import net.benwoodworth.knbt.NbtCompoundBuilder
 
@@ -20,7 +20,7 @@ import net.benwoodworth.knbt.NbtCompoundBuilder
 data class BucketEntityDataComponent(var data: NbtCompound) : Component() {
 	companion object {
 		data object BucketEntityDataComponentSerializer : InlineAutoSerializer<BucketEntityDataComponent, NbtCompound>(
-			serializer<NbtCompound>(),
+			NbtCompoundAsJsonSerializer,
 			BucketEntityDataComponent::data,
 			::BucketEntityDataComponent
 		)
