@@ -5,7 +5,7 @@ nav-title: Enchantments
 description: Create custom Minecraft enchantments using Kore's type-safe Kotlin DSL with support for all vanilla effect components and level-based values.
 keywords: minecraft, datapack, kore, enchantments, effects, custom enchantments
 date-created: 2025-03-02
-date-modified: 2026-11-11
+date-modified: 2026-12-02
 routeOverride: /docs/data-driven/enchantments
 ---
 
@@ -264,6 +264,24 @@ effects {
 	// Periodic effects
 	tick {
 		damageEntity(DamageTypes.MAGIC, 1, 2)
+	}
+}
+```
+
+`locationChanged` also takes `attribute`, a modifier the holder keeps while the requirements hold and loses once they
+stop holding, as Soul Speed does on soul sand. The other components don't read it, so its builder only exists there and
+in its `allOf` blocks:
+
+```kotlin
+effects {
+	locationChanged {
+		allOf {
+			requirements { enchantmentActiveCheck(true) }
+			attribute("soul_speed", attribute = Attributes.MOVEMENT_SPEED, operation = AttributeModifierOperation.ADD_VALUE, amount = linearLevelBased(0.0405f, 0.0105f))
+			attribute("soul_speed", attribute = Attributes.MOVEMENT_EFFICIENCY, operation = AttributeModifierOperation.ADD_VALUE) {
+				amount(1)
+			}
+		}
 	}
 }
 ```

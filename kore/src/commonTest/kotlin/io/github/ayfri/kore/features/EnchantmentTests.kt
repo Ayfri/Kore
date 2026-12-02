@@ -18,6 +18,7 @@ import io.github.ayfri.kore.features.enchantments.effects.special.start
 import io.github.ayfri.kore.features.enchantments.effects.value.requirements
 import io.github.ayfri.kore.features.enchantments.values.*
 import io.github.ayfri.kore.features.predicates.conditions.anyOf
+import io.github.ayfri.kore.features.predicates.conditions.enchantmentActiveCheck
 import io.github.ayfri.kore.features.predicates.conditions.inverted
 import io.github.ayfri.kore.features.predicates.conditions.reference
 import io.github.ayfri.kore.features.predicates.conditions.timeCheck
@@ -920,6 +921,59 @@ fun DataPack.enchantmentTests() {
 								"blocks": "minecraft:water"
 							},
 							"trigger_game_event": "minecraft:block_place"
+						}
+					}
+				]
+			}
+		}
+	""".trimIndent()
+
+	enchantment("location_changed_attribute") {
+		effects {
+			locationChanged {
+				allOf {
+					requirements { enchantmentActiveCheck(true) }
+					attribute("soul_speed", attribute = Attributes.MOVEMENT_SPEED, operation = AttributeModifierOperation.ADD_VALUE, amount = linearLevelBased(0.0405f, 0.0105f))
+					attribute("soul_speed", attribute = Attributes.MOVEMENT_EFFICIENCY, operation = AttributeModifierOperation.ADD_VALUE) {
+						amount(1)
+					}
+				}
+			}
+		}
+	}
+
+	enchantments.last() assertsIs """
+		{
+			$DUMMY_ENCHANTMENT_CONTENT
+			"effects": {
+				"minecraft:location_changed": [
+					{
+						"effect": {
+							"type": "minecraft:all_of",
+							"effects": [
+								{
+									"type": "minecraft:attribute",
+									"id": "minecraft:soul_speed",
+									"attribute": "minecraft:movement_speed",
+									"operation": "add_value",
+									"amount": {
+										"type": "minecraft:linear",
+										"base": 0.0405,
+										"per_level_above_first": 0.0105
+									}
+								},
+								{
+									"type": "minecraft:attribute",
+									"id": "minecraft:soul_speed",
+									"attribute": "minecraft:movement_efficiency",
+									"operation": "add_value",
+									"amount": 1.0
+								}
+							]
+						},
+						"requirements": {
+							"type": "minecraft:enchantment_active_check",
+							"active": true
 						}
 					}
 				]

@@ -69,10 +69,11 @@ fun EnchantmentEffects.knockback(block: ValueEffectBuilder.() -> Unit = {}) =
 
 /**
  * Runs effects when the block position of the holder changes, when it equips the item and when it loads, as Frost
- * Walker does to freeze the water it steps on.
+ * Walker does to freeze the water it steps on. Takes every entity effect plus `attribute`, a modifier kept while the
+ * requirements hold, as Soul Speed does.
  */
-fun EnchantmentEffects.locationChanged(block: EntityEffectBuilder.() -> Unit = {}) =
-	apply { this[EnchantmentEffectComponents.LOCATION_CHANGED] = EntityEffectBuilder().apply(block) }
+fun EnchantmentEffects.locationChanged(block: LocationChangedEffectBuilder.() -> Unit = {}) =
+	apply { this[EnchantmentEffectComponents.LOCATION_CHANGED] = LocationChangedEffectBuilder().apply(block) }
 
 /** Changes how much experience a killed mob drops. */
 fun EnchantmentEffects.mobExperience(block: ValueEffectBuilder.() -> Unit = {}) =
