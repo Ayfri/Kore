@@ -12,6 +12,12 @@ import io.github.ayfri.kore.functions.Function
  * Spreads [targets] across a square region around [center]. When [respectTeams] is `true`, team
  * members stay together.
  *
+ * [center] is a column position (x, z) and [respectTeams] comes before [targets], as in the command.
+ *
+ * ```
+ * spreadPlayers(vec2(0, 0), 10.0, 100.0, false, allPlayers()) // spreadplayers 0 0 10 100 false @a
+ * ```
+ *
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/spreadplayers)
  */
 fun Function.spreadPlayers(
@@ -25,6 +31,10 @@ fun Function.spreadPlayers(
 /**
  * Spreads [targets] across a square region around [center] while keeping the search below
  * [maxHeight]. When [respectTeams] is `true`, team members stay together.
+ *
+ * ```
+ * spreadPlayers(vec2(0, 0), 10.0, 100.0, 64, true, allPlayers()) // spreadplayers 0 0 10 100 under 64 true @a
+ * ```
  *
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/spreadplayers)
  */

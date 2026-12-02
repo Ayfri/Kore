@@ -5,7 +5,7 @@ nav-title: Selectors
 description: Build Minecraft target selectors with typed Kotlin builders, composing entity filters, sorting and score conditions instead of @e[...] strings.
 keywords: minecraft, datapack, kore, selectors, target selectors, entities, players, commands
 date-created: 2026-04-21
-date-modified: 2026-11-11
+date-modified: 2026-12-02
 routeOverride: /docs/concepts/selectors
 ---
 
@@ -80,6 +80,20 @@ Kore exposes the main Java Edition selector filters directly as mutable properti
 - sort and cap: `sort`, `limit`
 - player/entity metadata: `name`, `team`, `tag`, `gamemode`, `type`, `predicate`, `nbt`
 - rotations: `xRotation`, `yRotation`
+
+The filters the game accepts several times add one more entry on each assignment instead of replacing the previous one,
+so two assignments require both. `nbt`, `predicate` and `tag` take several values, `gamemode`, `name`, `team` and
+`type` several inverted ones (`type = !EntityTypes.ZOMBIE`):
+
+```kotlin
+val armedGuards = allEntities {
+	tag = "guard"
+	tag = "armed"
+}
+// @e[tag=guard,tag=armed]
+```
+
+Build a selector from scratch rather than reassigning a filter of a shared one to change it.
 
 Example with position and volume:
 

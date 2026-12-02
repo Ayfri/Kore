@@ -21,7 +21,12 @@ private enum class Type : EnumArgument {
 	}
 }
 
-/** Clone mode controlling how the source region interacts with the destination. */
+/**
+ * Clone mode controlling how the source region interacts with the destination.
+ *
+ * [NORMAL] is what the game does when no mode is written. The game reads a mode after the clone type, so it is passed to
+ * [cloneReplace], [cloneMasked], [cloneFiltered] or the [Clone] builder.
+ */
 @Serializable(CloneMode.Companion.CloneModeSerializer::class)
 enum class CloneMode : EnumArgument {
 	FORCE,
@@ -115,7 +120,12 @@ class Clone(private val fn: Function) {
 /**
  * Copies the region [[begin], [end]] to [destination].
  *
- * This is the simplest `/clone` form and optionally enables `strict` block handling.
+ * This is the simplest `/clone` form, replacing every block, and [strict] makes the command fail on invalid blocks instead of
+ * skipping them.
+ *
+ * ```
+ * clone(vec3(0, 64, 0), vec3(4, 68, 4), vec3(10, 64, 0)) // clone 0 64 0 4 68 4 10 64 0
+ * ```
  *
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/clone)
  */
@@ -127,6 +137,10 @@ fun Function.clone(begin: Vec3, end: Vec3, destination: Vec3, strict: Boolean = 
  *
  * This uses the `filtered` form and supports an optional [CloneMode] to control what
  * happens when the destination already contains blocks.
+ *
+ * ```
+ * cloneFiltered(vec3(0, 64, 0), vec3(4, 68, 4), vec3(10, 64, 0), Blocks.STONE) // clone 0 64 0 4 68 4 10 64 0 filtered minecraft:stone
+ * ```
  *
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/clone)
  */
@@ -150,6 +164,10 @@ fun Function.cloneFiltered(begin: Vec3, end: Vec3, destination: Vec3, filter: Bl
  * This uses the `masked` form, which preserves only non-air blocks from the source
  * region.
  *
+ * ```
+ * cloneMasked(vec3(0, 64, 0), vec3(4, 68, 4), vec3(10, 64, 0), CloneMode.MOVE) // clone 0 64 0 4 68 4 10 64 0 masked move
+ * ```
+ *
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/clone)
  */
 fun Function.cloneMasked(begin: Vec3, end: Vec3, destination: Vec3, mode: CloneMode? = null, strict: Boolean = false) =
@@ -171,6 +189,10 @@ fun Function.cloneMasked(begin: Vec3, end: Vec3, destination: Vec3, mode: CloneM
  * This uses the `replace` form, which copies the source region exactly into the
  * destination area.
  *
+ * ```
+ * cloneReplace(vec3(0, 64, 0), vec3(4, 68, 4), vec3(10, 64, 0), CloneMode.FORCE) // clone 0 64 0 4 68 4 10 64 0 replace force
+ * ```
+ *
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/clone)
  */
 fun Function.cloneReplace(begin: Vec3, end: Vec3, destination: Vec3, mode: CloneMode? = null, strict: Boolean = false) =
@@ -191,6 +213,16 @@ fun Function.cloneReplace(begin: Vec3, end: Vec3, destination: Vec3, mode: Clone
  *
  * This builder is useful when you need `from`/`to` dimensions, `strict` handling, or an explicit
  * clone mode in the same call.
+ *
+ * ```
+ * clone {
+ * 	from = Dimensions.THE_NETHER
+ * 	to = Dimensions.OVERWORLD
+ * 	begin = vec3(0, 64, 0)
+ * 	end = vec3(4, 68, 4)
+ * 	destination = vec3(10, 64, 0)
+ * } // clone from minecraft:the_nether 0 64 0 4 68 4 to minecraft:overworld 10 64 0
+ * ```
  *
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/clone)
  */

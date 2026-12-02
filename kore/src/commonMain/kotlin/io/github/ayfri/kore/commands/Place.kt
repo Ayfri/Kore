@@ -17,7 +17,13 @@ import io.github.ayfri.kore.utils.encodeToDataPackSnbt
 import kotlinx.serialization.Serializable
 import io.github.ayfri.kore.dataPack as dpFunction
 
-/** Places the configured [feature] at the executing position or at [pos]. */
+/**
+ * Places the configured [feature] at the executing position or at [pos].
+ *
+ * ```
+ * placeFeature(Features.BONUS_CHEST, vec3(0, 64, 0)) // place feature minecraft:bonus_chest 0 64 0
+ * ```
+ */
 fun Function.placeFeature(feature: FeatureArgument, pos: Vec3? = null) =
 	addLine(command("place", literal("feature"), feature, pos))
 
@@ -39,6 +45,11 @@ fun Function.placeFeature(pos: Vec3? = null, block: ConfiguredFeatures.() -> Fea
 
 /**
  * Starts jigsaw generation from the given template [pool] and [target] pool element.
+ *
+ * ```
+ * placeJigsaw(TemplatePools.AncientCity.SCULK, JigsawArgument("baz"), 5, vec3(0, 64, 0))
+ * // place jigsaw minecraft:ancient_city/sculk minecraft:baz 5 0 64 0
+ * ```
  *
  * @param maxDepth Maximum jigsaw depth to generate.
  * @param pos Optional starting position (defaults to the executing position).
@@ -62,11 +73,19 @@ fun Function.placeJigsaw(
 	pos: Vec3? = null,
 ) = addLine(command("place", literal("jigsaw"), pool, literal(target), int(maxDepth), pos))
 
-/** Places the configured [structure] at the executing position or at [pos]. */
+/**
+ * Places the configured [structure] at the executing position or at [pos].
+ *
+ * [structure] is a worldgen structure ([ConfiguredStructureArgument]), not a saved template: [placeTemplate] takes those.
+ *
+ * ```
+ * placeStructure(ConfiguredStructures.MINESHAFT, vec3(0, 64, 0)) // place structure minecraft:mineshaft 0 64 0
+ * ```
+ */
 fun Function.placeStructure(structure: ConfiguredStructureArgument, pos: Vec3? = null) =
 	addLine(command("place", literal("structure"), structure, pos))
 
-/** Rotation applied to a placed template. */
+/** Rotation applied to a placed template, written by name except [CLOCKWISE_180] which is written `180`. */
 @Serializable(with = TemplateRotation.Companion.TemplateRotationSerializer::class)
 enum class TemplateRotation : EnumArgument {
 	NONE,
@@ -97,6 +116,11 @@ enum class TemplateMirror : EnumArgument {
  * Places the structure [template] with optional transformation parameters.
  *
  * Grammar: `place template <template> [<pos> [<rotation> [<mirror> [<integrity> [<seed> [strict]]]]]]`.
+ *
+ * ```
+ * placeTemplate(Structures.Fossil.SKULL_1, vec3(0, 64, 0), TemplateRotation.CLOCKWISE_90, TemplateMirror.FRONT_BACK, 0.5f, 42L)
+ * // place template minecraft:fossil/skull_1 0 64 0 clockwise_90 front_back 0.5 42
+ * ```
  *
  * @param integrity Fraction of blocks (0.0 – 1.0) that are actually placed; lower values create a ruined look.
  * @param seed Seed used to randomize which blocks are skipped when [integrity] is below 1.0.

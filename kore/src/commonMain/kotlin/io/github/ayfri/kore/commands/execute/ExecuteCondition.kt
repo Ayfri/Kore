@@ -55,11 +55,26 @@ class ExecuteCondition(private val ex: Execute, isUnless: Boolean) : Scores<Exec
 	fun biome(pos: Vec3, biome: BiomeOrTagArgument) =
 		addArguments(listOf(literal("biome"), literal(pos.toStringTruncated()), biome))
 
-	/** Checks if the block at the given position matches the given block or block tag. */
+	/**
+	 * Checks if the block at the given position matches the given block or block tag. World coordinates are floored to block
+	 * coordinates, so `vec3(1.5, 64.2, -0.5)` is written `1 64 -1`.
+	 *
+	 * ```
+	 * execute { ifCondition { block(vec3(0, 64, 0), Blocks.STONE) } } // execute if block 0 64 0 minecraft:stone
+	 * ```
+	 */
 	fun block(pos: Vec3, block: BlockOrTagArgument) =
 		addArguments(listOf(literal("block"), literal(pos.toStringTruncated()), block))
 
-	/** Checks if the region between [start] and [end] matches the region starting at [destination], using the given [mode]. */
+	/**
+	 * Checks if the region between [start] and [end] matches the region starting at [destination], using the given [mode].
+	 * The [mode] is required, [BlocksTestMode.ALL] compares every block and [BlocksTestMode.MASKED] skips the air of the source.
+	 *
+	 * ```
+	 * execute { ifCondition { blocks(vec3(0, 64, 0), vec3(4, 68, 4), vec3(10, 64, 0), BlocksTestMode.ALL) } }
+	 * // execute if blocks 0 64 0 4 68 4 10 64 0 all
+	 * ```
+	 */
 	fun blocks(start: Vec3, end: Vec3, destination: Vec3, mode: BlocksTestMode) =
 		addArguments(
 			listOf(

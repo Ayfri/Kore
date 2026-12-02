@@ -77,7 +77,15 @@ data class Item(private val fn: Function) {
 	/** Opens the [ItemSlot] DSL for [container] and [slot]. @see [Minecraft wiki](https://minecraft.wiki/w/Commands/item) */
 	fun slot(container: ContainerArgument, slot: SlotsArgument, block: ItemSlot.() -> Command) = ItemSlot(fn, container, slot).block()
 
-	/** Applies [modifier] to the item stacks in [container]'s [slot]. @see [Minecraft wiki](https://minecraft.wiki/w/Commands/item) */
+	/**
+	 * Applies [modifier] to the item stacks in [container]'s [slot].
+	 *
+	 * ```
+	 * items.modify(self(), WEAPON, ItemModifierArgument("baz")) // item modify entity @s weapon minecraft:baz
+	 * ```
+	 *
+	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/item)
+	 */
 	fun modify(container: ContainerArgument, slot: SlotsArgument, modifier: ItemModifierArgument) =
 		fn.addLine(command("item", literal("modify"), *target(container), slot, literal(modifier.asString())))
 
@@ -126,7 +134,15 @@ data class Item(private val fn: Function) {
 	fun override(container: ContainerArgument, slot: SlotsArgument, item: ItemArgument, count: Int? = null) =
 		edit(ItemEditMode.OVERRIDE, container, slot, item, count)
 
-	/** Overrides [container]'s [slot] with the items of [with]'s [withSlot], emptying the slots left over. @see [Minecraft wiki](https://minecraft.wiki/w/Commands/item) */
+	/**
+	 * Overrides [container]'s [slot] with the items of [with]'s [withSlot], emptying the slots left over.
+	 *
+	 * ```
+	 * items.override(self(), ARMOR, vec3(0, 0, 0), CONTAINER) // item override entity @s armor.* from block 0 0 0 container.*
+	 * ```
+	 *
+	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/item)
+	 */
 	fun override(
 		container: ContainerArgument,
 		slot: SlotsArgument,
@@ -135,7 +151,18 @@ data class Item(private val fn: Function) {
 		modifier: ItemModifierArgument? = null,
 	) = edit(ItemEditMode.OVERRIDE, container, slot, with, withSlot, modifier)
 
-	/** Replaces [container]'s [slot] with [item]. @see [Minecraft wiki](https://minecraft.wiki/w/Commands/item) */
+	/**
+	 * Replaces [container]'s [slot] with [item].
+	 *
+	 * A [Vec3] container is written as `block` with its position floored to integers, any other container as `entity`.
+	 *
+	 * ```
+	 * items.replace(self(), ARMOR.HEAD, Items.DIAMOND_HELMET) // item replace entity @s armor.head with minecraft:diamond_helmet
+	 * items.replace(vec3(1.5, 2.5, 3.5), CONTAINER[0], Items.DIRT) // item replace block 1 2 3 container.0 with minecraft:dirt
+	 * ```
+	 *
+	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/item)
+	 */
 	fun replace(container: ContainerArgument, slot: SlotsArgument, item: ItemArgument, count: Int? = null) =
 		edit(ItemEditMode.REPLACE, container, slot, item, count)
 
@@ -177,6 +204,14 @@ data class Item(private val fn: Function) {
 val Function.items get() = Item(this)
 /** Opens the [Item] DSL. @see [Minecraft wiki](https://minecraft.wiki/w/Commands/item) */
 fun Function.items(block: Item.() -> Command) = Item(this).block()
-/** Opens the [ItemSlot] DSL for [container] and [slot]. @see [Minecraft wiki](https://minecraft.wiki/w/Commands/item) */
+/**
+ * Opens the [ItemSlot] DSL for [container] and [slot].
+ *
+ * ```
+ * itemSlot(self(), WEAPON) { replace(Items.BOW, 3) } // item replace entity @s weapon with minecraft:bow 3
+ * ```
+ *
+ * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/item)
+ */
 fun Function.itemSlot(container: ContainerArgument, slot: SlotsArgument, block: ItemSlot.() -> Command) =
 	ItemSlot(this, container, slot).block()

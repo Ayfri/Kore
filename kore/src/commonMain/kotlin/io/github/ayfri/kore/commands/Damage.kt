@@ -29,7 +29,13 @@ class Damage(private val fn: Function, private val selector: EntityArgument) {
 fun Function.damage(targets: EntityArgument, amount: Float, damageType: DamageTypeArgument? = null) =
 	addLine(command("damage", targets, float(amount), damageType))
 
-/** Damages [targets] at [at] using [damageType]. */
+/**
+ * Damages [targets] at [at] using [damageType].
+ *
+ * ```
+ * damage(self(), 5f, DamageTypes.FALL, vec3(0, 64, 0)) // damage @s 5 minecraft:fall at 0 64 0
+ * ```
+ */
 fun Function.damage(targets: EntityArgument, amount: Float, damageType: DamageTypeArgument, at: Vec3) =
 	addLine(command("damage", targets, float(amount), damageType, literal("at"), at))
 
@@ -37,7 +43,13 @@ fun Function.damage(targets: EntityArgument, amount: Float, damageType: DamageTy
 fun Function.damage(targets: EntityArgument, amount: Float, damageType: DamageTypeArgument, by: EntityArgument) =
 	addLine(command("damage", targets, float(amount), damageType, literal("by"), by))
 
-/** Damages [targets] by [by], originating from [from], using [damageType]. */
+/**
+ * Damages [targets] by [by], originating from [from], using [damageType].
+ *
+ * ```
+ * damage(allEntities(), 6f, DamageTypes.EXPLOSION, nearestPlayer(), self()) // damage @e 6 minecraft:explosion by @p from @s
+ * ```
+ */
 fun Function.damage(
 	targets: EntityArgument,
 	amount: Float,
@@ -46,5 +58,11 @@ fun Function.damage(
 	from: EntityArgument
 ) = addLine(command("damage", targets, float(amount), damageType, literal("by"), by, literal("from"), from))
 
-/** Opens the [Damage] DSL for [targets]. */
+/**
+ * Opens the [Damage] DSL for [targets].
+ *
+ * ```
+ * damages(self()) { applyAt(5f, DamageTypes.FALL, vec3(0, 64, 0)) } // damage @s 5 minecraft:fall at 0 64 0
+ * ```
+ */
 fun Function.damages(targets: EntityArgument, block: Damage.() -> Command) = Damage(this, targets).block()

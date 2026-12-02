@@ -21,7 +21,13 @@ class WorldBorder(private val fn: Function) {
 	/** Increases or decreases the border size by [distance] blocks over the given [time]. */
 	fun add(distance: Double, time: TimeNumber) = fn.addLine(command("worldborder", literal("add"), float(distance), time(time)))
 
-	/** Recenters the world border on the given [pos]. */
+	/**
+	 * Recenters the world border on the given [pos], a column position (x, z) whose second component is the world Z axis.
+	 *
+	 * ```
+	 * worldBorder { center(vec2(100, -50)) } // worldborder center 100 -50
+	 * ```
+	 */
 	fun center(pos: Vec2) = fn.addLine(command("worldborder", literal("center"), pos))
 
 	/** Recenters the world border on the given [x]/[z] coordinates. */
@@ -45,7 +51,13 @@ class WorldBorder(private val fn: Function) {
 	/** Sets the border diameter, optionally interpolating over [time] ticks. */
 	fun set(distance: Double, time: Int? = null) = fn.addLine(command("worldborder", literal("set"), float(distance), int(time)))
 
-	/** Sets the border diameter, interpolating over the given [time]. */
+	/**
+	 * Sets the border diameter, interpolating over the given [time] in ticks, seconds or days.
+	 *
+	 * ```
+	 * worldBorder { set(1000.0, 5.seconds) } // worldborder set 1000 5s
+	 * ```
+	 */
 	fun set(distance: Double, time: TimeNumber) = fn.addLine(command("worldborder", literal("set"), float(distance), time(time)))
 
 	/** Sets the warning distance in blocks from the border. */

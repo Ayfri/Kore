@@ -36,10 +36,23 @@ fun Function.fetchprofile(id: UUIDArgument) = addLine(command("fetchprofile", li
 /** Looks up a profile by entity [selector]. Requires a single-entity selector. */
 fun Function.fetchprofile(selector: EntityArgument) = addLine(command("fetchprofile", literal("entity"), selector))
 
-/** Fills the selected area with [biome]. */
+/**
+ * Fills the selected area with [biome].
+ *
+ * ```
+ * fillbiome(vec3(0, 64, 0), vec3(15, 80, 15), Biomes.PLAINS) // fillbiome 0 64 0 15 80 15 minecraft:plains
+ * ```
+ */
 fun Function.fillbiome(from: Vec3, to: Vec3, biome: BiomeArgument) = addLine(command("fillbiome", from, to, biome))
 
-/** Replaces the selected area with [biome] where [filter] matches. */
+/**
+ * Replaces the selected area with [biome] where [filter] matches.
+ *
+ * ```
+ * fillbiome(vec3(0, 64, 0), vec3(15, 80, 15), Biomes.PLAINS, Biomes.FOREST)
+ * // fillbiome 0 64 0 15 80 15 minecraft:plains replace minecraft:forest
+ * ```
+ */
 fun Function.fillbiome(from: Vec3, to: Vec3, biome: BiomeArgument, filter: BiomeArgument) =
 	addLine(command("fillbiome", from, to, biome, literal("replace"), filter))
 
@@ -113,11 +126,23 @@ fun Function.say(message: String) = addLine(command("say", literal(message)))
 /** Returns the world seed. */
 fun Function.seed() = addLine(command("seed"))
 
-/** Sets the world spawn point and optional rotation. */
+/**
+ * Sets the world spawn point and optional rotation.
+ *
+ * ```
+ * setWorldSpawn(vec3(0, 64, 0), rotation(90, 0)) // setworldspawn 0 64 0 90 0
+ * ```
+ */
 fun Function.setWorldSpawn(pos: Vec3? = null, rotation: RotationArgument? = null) =
 	addLine(command("setworldspawn", pos, rotation))
 
-/** Sets the spawn point for [target] or the command source. */
+/**
+ * Sets the spawn point for [target] or the command source.
+ *
+ * ```
+ * spawnPoint(self(), vec3(0, 64, 0), rotation(90, 0)) // spawnpoint @s 0 64 0 90 0
+ * ```
+ */
 fun Function.spawnPoint(target: EntityArgument? = null, pos: Vec3? = null, rotation: RotationArgument? = null) =
 	addLine(command("spawnpoint", target, pos, rotation))
 

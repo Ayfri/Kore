@@ -72,10 +72,22 @@ class Execute {
 	/** Returns the accumulated execute arguments as an array. */
 	fun getArguments() = array.toTypedArray()
 
-	/** Aligns the execution position to the given axes, optionally offsetting the result by [offset] on each aligned axis. */
+	/**
+	 * Floors the execution position onto the block grid on the given axes.
+	 *
+	 * ```
+	 * execute { align(Axes.XZ); run { say("hi") } } // execute align xz run say hi
+	 * ```
+	 */
 	fun align(axis: Axes, offset: Int? = null) = array.addAll(literal("align"), axis, int(offset))
 
-	/** Sets the execution anchor (`FEET` or `EYES`), affecting `^ ^ ^` local coordinates and `facing` behavior. */
+	/**
+	 * Sets the execution anchor (`FEET` or `EYES`), affecting `^ ^ ^` local coordinates and `facing` behavior.
+	 *
+	 * ```
+	 * execute { anchored(Anchor.EYES); run { say("hi") } } // execute anchored eyes run say hi
+	 * ```
+	 */
 	fun anchored(anchor: Anchor) = array.addAll(literal("anchored"), anchor)
 
 	/** Executes as the given target, changing the `@s` selector and the executor of the command. */
@@ -84,27 +96,58 @@ class Execute {
 	/** Executes at the given target, changing the position, rotation and dimension to the target's. */
 	fun at(target: EntityArgument) = array.addAll(literal("at"), targetArg(target))
 
-	/** Rotates the execution to face the given absolute position. */
+	/**
+	 * Rotates the execution to face the given absolute position.
+	 *
+	 * ```
+	 * execute { facing(vec3(0, 64, 0)); run { say("hi") } } // execute facing 0 64 0 run say hi
+	 * ```
+	 */
 	fun facing(target: Vec3) = array.addAll(literal("facing"), target)
 
-	/** Rotates the execution to face the given entity, at its [anchor] (`FEET` or `EYES`). */
+	/**
+	 * Rotates the execution to face the given entity, at its [anchor] (`FEET` or `EYES`).
+	 *
+	 * ```
+	 * execute { facingEntity(nearestPlayer(), Anchor.EYES); run { say("hi") } } // execute facing entity @p eyes run say hi
+	 * ```
+	 */
 	fun facingEntity(target: EntityArgument, anchor: Anchor) =
 		array.addAll(literal("facing"), literal("entity"), targetArg(target), anchor)
 
-	/** Sets the execution dimension to the given one. */
+	/**
+	 * Sets the execution dimension to the given one.
+	 *
+	 * ```
+	 * execute { inDimension(Dimensions.THE_END); run { say("hi") } } // execute in minecraft:the_end run say hi
+	 * ```
+	 */
 	fun inDimension(dimension: DimensionArgument) = array.addAll(literal("in"), dimension)
 
 	/** Sets the execution dimension to a custom dimension, identified by [customDimension] and [namespace]. */
 	fun inDimension(customDimension: String, namespace: String = "minecraft") =
 		array.addAll(literal("in"), DimensionArgument(customDimension, namespace))
 
-	/** Sets the execution position to the given absolute position. */
+	/**
+	 * Sets the execution position to the given absolute position.
+	 *
+	 * ```
+	 * execute { positioned(vec3(0, 64, 0)); run { say("hi") } } // execute positioned 0 64 0 run say hi
+	 * execute { positioned(vec3(0, 0, 1).local); run { say("hi") } } // execute positioned ^ ^ ^1 run say hi
+	 * ```
+	 */
 	fun positioned(pos: Vec3) = array.addAll(literal("positioned"), pos)
 
 	/** Sets the execution position to the given target's position. */
 	fun positionedAs(target: EntityArgument) = array.addAll(literal("positioned"), literal("as"), targetArg(target))
 
-	/** Sets the execution rotation to the given rotation. */
+	/**
+	 * Sets the execution rotation to the given rotation.
+	 *
+	 * ```
+	 * execute { rotated(rotation(90, 0)); run { say("hi") } } // execute rotated 90 0 run say hi
+	 * ```
+	 */
 	fun rotated(rotation: RotationArgument) = array.addAll(literal("rotated"), rotation)
 
 	/** Sets the execution rotation to the given target's rotation. */
@@ -127,7 +170,13 @@ class Execute {
 	/** Executes the command as/at an entity derived from the current executor via the given [relation] (e.g. `OWNER`, `VEHICLE`, `TARGET`). */
 	fun on(relation: Relation) = array.addAll(literal("on"), relation)
 
-	/** Sets the execution Y position to the top block matching the given heightmap at the current X/Z. */
+	/**
+	 * Sets the execution Y position to the top block matching the given heightmap at the current X/Z.
+	 *
+	 * ```
+	 * execute { positionedOver(HeightMap.WORLD_SURFACE); run { say("hi") } } // execute positioned over world_surface run say hi
+	 * ```
+	 */
 	fun positionedOver(heightMap: HeightMap) = array.addAll(literal("positioned"), literal("over"), heightMap)
 
 	/** Stores the return value of the chained command into the destination defined in [block]. */

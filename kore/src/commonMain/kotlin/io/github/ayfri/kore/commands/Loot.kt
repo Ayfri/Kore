@@ -27,12 +27,13 @@ data object LootTarget {
 	fun give(targets: EntityArgument) = listOf(literal("give"), targets)
 	fun insert(pos: Vec3) = listOf(literal("insert"), pos)
 	fun spawn(pos: Vec3) = listOf(literal("spawn"), pos)
+	/** Replaces the [slot] of the container at [pos], the optional [count] being written right after the slot. */
 	fun replaceBlock(pos: Vec3, slot: ItemSlotType, count: Int? = null) = listOfNotNull(literal("replace"), literal("block"), pos, slot, int(count))
 	fun replaceEntity(entity: EntityArgument, slot: ItemSlotType, count: Int? = null) =
 		listOfNotNull(literal("replace"), literal("entity"), entity, slot, int(count))
 }
 
-/** Hand selection used by loot and fishing sources. */
+/** Hand selection used by loot and fishing sources, written `mainhand` and `offhand` without the underscore. */
 @Serializable(Hand.Companion.HandSerializer::class)
 enum class Hand : EnumArgument {
 	MAIN_HAND,
@@ -54,6 +55,14 @@ enum class Hand : EnumArgument {
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/loot)
  */
 data object LootSource {
+	/**
+	 * Fishes from [lootTable] at [pos] with an optional [tool], or with the item of a [Hand] in the other overloads.
+	 *
+	 * ```
+	 * loot(self()) { fish(LootTables.Gameplay.CAT_MORNING_GIFT, vec3(), Items.FISHING_ROD) }
+	 * // loot give @s fish minecraft:gameplay/cat_morning_gift ~ ~ ~ minecraft:fishing_rod
+	 * ```
+	 */
 	fun fish(lootTable: LootTableArgument, pos: Vec3, tool: ItemArgument? = null) = listOfNotNull(literal("fish"), lootTable, pos, tool)
 	fun fish(pos: Vec3, tool: ItemArgument? = null, lootTable: LootTable.() -> Unit) = listOfNotNull(literal("fish"), inlineLootTable(lootTable), pos, tool)
 	fun fish(lootTable: LootTableArgument, pos: Vec3, hand: Hand) = listOf(literal("fish"), lootTable, pos, hand)
@@ -64,6 +73,13 @@ data object LootSource {
 
 	fun kill(targets: EntityArgument) = listOf(literal("kill"), targets)
 
+	/**
+	 * Mines the block at [pos] with an optional [tool], or with the item of a [Hand] in the other overload.
+	 *
+	 * ```
+	 * loot(self()) { mine(vec3(1, 64, 1), Items.DIAMOND_PICKAXE) } // loot give @s mine 1 64 1 minecraft:diamond_pickaxe
+	 * ```
+	 */
 	fun mine(pos: Vec3, tool: ItemArgument? = null) = listOfNotNull(literal("mine"), pos, tool)
 	fun mine(pos: Vec3, hand: Hand) = listOf(literal("mine"), pos, hand)
 
@@ -92,7 +108,14 @@ class Loot {
 }
 
 /**
- * Builds a `/loot` command from explicit target and source clauses.
+ * Builds a `/loot` command from its target and source clauses.
+ *
+ * ```
+ * loot {
+ * 	target { replaceEntity(self(), ARMOR.HEAD, 1) }
+ * 	source { loot(LootTables.Gameplay.CAT_MORNING_GIFT) }
+ * } // loot replace entity @s armor.head 1 loot minecraft:gameplay/cat_morning_gift
+ * ```
  *
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/loot)
  */
@@ -107,5 +130,11 @@ fun Function.loot(target: EntityArgument, source: LootSource.() -> List<Argument
 	source { source() }
 }
 
-/** Gives loot to [target] from [lootTable]. */
+/**
+ * Gives loot to [target] from [lootTable].
+ *
+ * ```
+ * loot(self(), LootTables.Gameplay.CAT_MORNING_GIFT) // loot give @s loot minecraft:gameplay/cat_morning_gift
+ * ```
+ */
 fun Function.loot(target: EntityArgument, lootTable: LootTableArgument) = loot(target) { loot(lootTable) }

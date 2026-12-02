@@ -6,7 +6,18 @@ import io.github.ayfri.kore.functions.Function
 
 /** DSL scope for the `/forceload` command. */
 class ForceLoad(private val fn: Function) {
-	/** Force-loads the chunk at [from], or the range from [from] to [to]. @see [Minecraft wiki](https://minecraft.wiki/w/Commands/forceload) */
+	/**
+	 * Force-loads the chunk at [from], or the range from [from] to [to].
+	 *
+	 * The positions are block columns (x, z), not chunk coordinates: any block of a chunk selects it, and the second component of a
+	 * [Vec2] is the world Z axis. World decimals are floored to blocks.
+	 *
+	 * ```
+	 * forceLoad { add(vec2(0, 0), vec2(31, 31)) } // forceload add 0 0 31 31
+	 * ```
+	 *
+	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/forceload)
+	 */
 	fun add(from: Vec2, to: Vec2? = null) = fn.addLine(
 		command(
 			"forceload",

@@ -38,6 +38,10 @@ fun Function.fill(from: Vec3, to: Vec3, block: BlockArgument, fillOption: FillOp
  * This is the filtered `/fill` form; [fillOption] controls the post-processing mode and [strict]
  * makes the command fail instead of skipping invalid placements.
  *
+ * ```
+ * fill(vec3(0, 64, 0), vec3(4, 68, 4), Blocks.GLASS, Blocks.STONE) // fill 0 64 0 4 68 4 minecraft:glass replace minecraft:stone
+ * ```
+ *
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/fill)
  */
 fun Function.fill(

@@ -31,6 +31,11 @@ fun Function.teleport(target: EntityArgument, destination: EntityArgument) =
  * This is the coordinate form of `/teleport`: the command source is moved to the
  * destination coordinates without targeting another entity.
  *
+ * ```
+ * teleport(vec3(0, 64, 0)) // teleport 0 64 0
+ * teleport(vec3(0, 1, 0).relative) // teleport ~ ~1 ~
+ * ```
+ *
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/teleport)
  */
 fun Function.teleport(location: Vec3) = addLine(command("teleport", location))
@@ -40,6 +45,10 @@ fun Function.teleport(location: Vec3) = addLine(command("teleport", location))
  *
  * Use this overload when you want to move an entity to coordinates and optionally
  * force a final orientation.
+ *
+ * ```
+ * teleport(self(), vec3(0, 64, 0), rotation(90, 0)) // teleport @s 0 64 0 90 0
+ * ```
  *
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/teleport)
  */
@@ -52,6 +61,10 @@ fun Function.teleport(target: EntityArgument, location: Vec3, rotation: Rotation
  * This uses the `facing <position>` form of `/teleport`, which keeps the target at
  * the destination coordinates and rotates it toward the supplied point.
  *
+ * ```
+ * teleport(self(), vec3(0, 64, 0), vec3(10, 64, 10)) // teleport @s 0 64 0 facing 10 64 10
+ * ```
+ *
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/teleport)
  */
 fun Function.teleport(target: EntityArgument, location: Vec3, facing: Vec3) =
@@ -63,6 +76,10 @@ fun Function.teleport(target: EntityArgument, location: Vec3, facing: Vec3) =
  * An optional [facingAnchor] controls whether the target faces the entity's eyes or feet.
  * This is the entity-facing form of `/teleport`, and it is the most flexible overload
  * when the destination should look at another entity.
+ *
+ * ```
+ * teleport(self(), vec3(0, 64, 0), nearestPlayer(), Anchor.EYES) // teleport @s 0 64 0 facing entity @p eyes
+ * ```
  *
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/teleport)
  */

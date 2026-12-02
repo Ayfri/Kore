@@ -5,7 +5,7 @@ nav-title: Getting Started
 description: Build your first Minecraft datapack in Kotlin, from project setup to type-safe commands and functions, generating the pack and testing it in-game.
 keywords: minecraft datapack tutorial, kore getting started, create datapack with kotlin, minecraft datapack generator tutorial, kore setup guide, kotlin datapack beginner, minecraft function generator, datapack development guide
 date-created: 2025-08-21
-date-modified: 2026-11-11
+date-modified: 2026-12-02
 routeOverride: /docs/getting-started
 ---
 
@@ -484,6 +484,11 @@ You can then call `registerWelcome()` inside your `dataPack {}` builder.
 - Check that the dependency exists in the correct module.
 - Confirm you're on Kotlin 2.4 or higher (context parameters are stable there).
 - Refresh/sync Gradle in your IDE.
+- `Items`, `Blocks`, `EntityTypes` and `Tags` live in `io.github.ayfri.kore.generated`, the `*Argument` of a game
+  registry (`RecipeArgument`, `AdvancementArgument`...) in `io.github.ayfri.kore.generated.arguments.types` and the
+  `*OrTagArgument` ones in `io.github.ayfri.kore.generated.arguments`. They are generated from the game data when Kore
+  is built, so they exist in the published jar but not in the Kore repository: searching GitHub finds nothing. Find one
+  with your IDE's class search or its "go to declaration", which opens the sources jar.
 
 ### Java/Kotlin toolchain errors
 

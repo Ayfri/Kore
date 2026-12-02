@@ -17,7 +17,12 @@ import net.benwoodworth.knbt.buildNbtCompound
 fun Function.summon(entity: EntityTypeArgument, pos: Vec3, nbt: NbtCompound?) = addLine(command("summon", entity, pos, compound(nbt)))
 
 /**
- * Summons [entity] at [pos] and serializes the builder output as SNBT.
+ * Summons [entity] at [pos] and serializes the builder output as SNBT. Without a [pos], the entity spawns at the executing position (`~ ~ ~`).
+ *
+ * ```
+ * summon(EntityTypes.ZOMBIE, vec3(0, 64, 0)) { this["NoAI"] = true } // summon minecraft:zombie 0 64 0 {NoAI:1b}
+ * summon(EntityTypes.BAT) // summon minecraft:bat ~ ~ ~
+ * ```
  *
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/summon)
  */
