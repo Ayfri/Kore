@@ -5,7 +5,7 @@ nav-title: Commands
 description: Write any Minecraft command in type-safe Kotlin, from /say, /teleport and /give to /execute, /data and /summon, with the generated mcfunction output.
 keywords: minecraft commands, kore commands, kotlin commands dsl, mcfunction generator, execute command, data command, teleport command, summon command, minecraft command builder, type-safe commands
 date-created: 2026-02-03
-date-modified: 2026-11-11
+date-modified: 2026-12-02
 routeOverride: /docs/commands/commands
 ---
 
@@ -378,9 +378,10 @@ setblock 0 65 0 minecraft:stone replace
 
 ### Fill Command
 
-The `fill` command fills a rectangular region with blocks. `FillOption` picks the mode: `HOLLOW` (outer shell, air
-inside), `OUTLINE` (shell without clearing inside), `KEEP` (only air blocks) and `DESTROY` (drops items). Passing a
-block filter instead emits `replace <filter>`, changing only the blocks that match it.
+The `fill` command fills a rectangular region with blocks. `FillOption` picks one mode: `HOLLOW` (outer shell, air
+inside), `OUTLINE` (shell without clearing inside), `KEEP` (only air blocks), `DESTROY` (drops items), `REPLACE` (every
+block, the default) and `STRICT` (fails instead of skipping invalid placements). Passing a block filter emits
+`replace <filter>`, changing only the blocks that match it, and then takes `DESTROY`, `HOLLOW`, `OUTLINE` or `STRICT`.
 
 ```kotlin
 function("fill_area") {

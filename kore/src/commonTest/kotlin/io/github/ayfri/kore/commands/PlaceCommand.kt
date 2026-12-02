@@ -50,12 +50,20 @@ fun Function.placeTests() {
 		vec3(),
 		TemplateRotation.NONE,
 		strict = true
-	) assertsIs "place template minecraft:fossil/skull_1 ~ ~ ~ none strict"
+	) assertsIs "place template minecraft:fossil/skull_1 ~ ~ ~ none none 1 0 strict"
 
 	placeTemplate(
 		Structures.Fossil.SKULL_1,
 		strict = true
-	) assertsIs "place template minecraft:fossil/skull_1 strict"
+	) assertsIs "place template minecraft:fossil/skull_1 ~ ~ ~ none none 1 0 strict"
+
+	placeTemplate(
+		Structures.Fossil.SKULL_1,
+		mirror = TemplateMirror.LEFT_RIGHT
+	) assertsIs "place template minecraft:fossil/skull_1 ~ ~ ~ none left_right"
+
+	placeTemplate(Structures.Fossil.SKULL_1, vec3(1, 2, 3), integrity = 0.5f, seed = 42) assertsIs
+		"place template minecraft:fossil/skull_1 1 2 3 none none 0.5 42"
 }
 
 class PlaceCommandTests : FunSpec({

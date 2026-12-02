@@ -79,7 +79,7 @@ class Execute {
 	 * execute { align(Axes.XZ); run { say("hi") } } // execute align xz run say hi
 	 * ```
 	 */
-	fun align(axis: Axes, offset: Int? = null) = array.addAll(literal("align"), axis, int(offset))
+	fun align(axis: Axes) = array.addAll(literal("align"), axis)
 
 	/**
 	 * Sets the execution anchor (`FEET` or `EYES`), affecting `^ ^ ^` local coordinates and `facing` behavior.

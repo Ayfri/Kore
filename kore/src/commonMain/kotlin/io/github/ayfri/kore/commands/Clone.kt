@@ -121,7 +121,7 @@ class Clone(private val fn: Function) {
  * Copies the region [[begin], [end]] to [destination].
  *
  * This is the simplest `/clone` form, replacing every block, and [strict] makes the command fail on invalid blocks instead of
- * skipping them.
+ * skipping them. Positions are truncated to block coordinates.
  *
  * ```
  * clone(vec3(0, 64, 0), vec3(4, 68, 4), vec3(10, 64, 0)) // clone 0 64 0 4 68 4 10 64 0
@@ -130,7 +130,7 @@ class Clone(private val fn: Function) {
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/clone)
  */
 fun Function.clone(begin: Vec3, end: Vec3, destination: Vec3, strict: Boolean = false) =
-	addLine(command("clone", begin, end, destination, literal(if (strict) "strict" else null)))
+	addLine(command("clone", begin.truncate(), end.truncate(), destination.truncate(), literal(if (strict) "strict" else null)))
 
 /**
  * Copies the region [[begin], [end]] to [destination] keeping only blocks matching [filter].

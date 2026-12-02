@@ -2,6 +2,7 @@ package io.github.ayfri.kore.commands
 
 import io.github.ayfri.kore.arguments.EnumArgument
 import io.github.ayfri.kore.arguments.maths.Vec3
+import io.github.ayfri.kore.arguments.maths.vec3
 import io.github.ayfri.kore.arguments.types.literals.float
 import io.github.ayfri.kore.arguments.types.literals.int
 import io.github.ayfri.kore.arguments.types.literals.literal
@@ -115,14 +116,13 @@ enum class TemplateMirror : EnumArgument {
 /**
  * Places the structure [template] with optional transformation parameters.
  *
- * Grammar: `place template <template> [<pos> [<rotation> [<mirror> [<integrity> [<seed> [strict]]]]]]`.
- *
  * ```
- * placeTemplate(Structures.Fossil.SKULL_1, vec3(0, 64, 0), TemplateRotation.CLOCKWISE_90, TemplateMirror.FRONT_BACK, 0.5f, 42L)
+ * placeTemplate(Structures.Fossil.SKULL_1, vec3(0, 64, 0), TemplateRotation.CLOCKWISE_90, TemplateMirror.FRONT_BACK, 0.5f, 42)
  * // place template minecraft:fossil/skull_1 0 64 0 clockwise_90 front_back 0.5 42
+ * placeTemplate(Structures.Fossil.SKULL_1, strict = true) // place template minecraft:fossil/skull_1 ~ ~ ~ none none 1 0 strict
  * ```
  *
- * @param integrity Fraction of blocks (0.0 – 1.0) that are actually placed; lower values create a ruined look.
+ * @param integrity Fraction of blocks (0.0 to 1.0) that are actually placed; lower values create a ruined look.
  * @param seed Seed used to randomize which blocks are skipped when [integrity] is below 1.0.
  * @param strict When true, fails hard on invalid block states.
  */
@@ -132,18 +132,25 @@ fun Function.placeTemplate(
 	rotation: TemplateRotation? = null,
 	mirror: TemplateMirror? = null,
 	integrity: Float? = null,
-	seed: Long? = null,
+	seed: Int? = null,
 	strict: Boolean = false,
-) = addLine(
-	command(
-		"place",
-		literal("template"),
-		template,
-		pos,
-		rotation,
-		mirror,
-		float(integrity),
-		int(seed),
-		literal(if (strict) "strict" else null)
+): Command {
+	/* The game reads each argument only after the previous one, so one missing before a given one is written with the game's default. */
+	val hasSeed = seed != null || strict
+	val hasIntegrity = integrity != null || hasSeed
+	val hasMirror = mirror != null || hasIntegrity
+	val hasRotation = rotation != null || hasMirror
+	return addLine(
+		command(
+			"place",
+			literal("template"),
+			template,
+			pos ?: vec3().takeIf { hasRotation },
+			rotation ?: TemplateRotation.NONE.takeIf { hasRotation },
+			mirror ?: TemplateMirror.NONE.takeIf { hasMirror },
+			float(integrity ?: 1f.takeIf { hasIntegrity }),
+			int(seed ?: 0.takeIf { hasSeed }),
+			literal(if (strict) "strict" else null)
+		)
 	)
-)
+}

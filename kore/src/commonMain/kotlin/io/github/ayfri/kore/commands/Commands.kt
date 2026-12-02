@@ -126,29 +126,36 @@ fun Function.say(message: String) = addLine(command("say", literal(message)))
 /** Returns the world seed. */
 fun Function.seed() = addLine(command("seed"))
 
+/** Sets the world spawn point at the executing position. */
+fun Function.setWorldSpawn() = addLine(command("setworldspawn"))
+
 /**
- * Sets the world spawn point and optional rotation.
+ * Sets the world spawn point at [pos], with an optional [rotation].
  *
  * ```
  * setWorldSpawn(vec3(0, 64, 0), rotation(90, 0)) // setworldspawn 0 64 0 90 0
  * ```
  */
-fun Function.setWorldSpawn(pos: Vec3? = null, rotation: RotationArgument? = null) =
-	addLine(command("setworldspawn", pos, rotation))
+fun Function.setWorldSpawn(pos: Vec3, rotation: RotationArgument? = null) = addLine(command("setworldspawn", pos, rotation))
+
+/** Sets the spawn point of [target], the command source by default, at the executing position. */
+fun Function.spawnPoint(target: EntityArgument? = null) = addLine(command("spawnpoint", target))
 
 /**
- * Sets the spawn point for [target] or the command source.
+ * Sets the spawn point of [target] at [pos], with an optional [rotation].
  *
  * ```
  * spawnPoint(self(), vec3(0, 64, 0), rotation(90, 0)) // spawnpoint @s 0 64 0 90 0
  * ```
  */
-fun Function.spawnPoint(target: EntityArgument? = null, pos: Vec3? = null, rotation: RotationArgument? = null) =
+fun Function.spawnPoint(target: EntityArgument, pos: Vec3, rotation: RotationArgument? = null) =
 	addLine(command("spawnpoint", target, pos, rotation))
 
-/** Makes [target] spectate [player], or stops spectating when [player] is omitted. */
-fun Function.spectate(target: EntityArgument? = null, player: EntityArgument? = null) =
-	addLine(command("spectate", target, player))
+/** Stops spectating. */
+fun Function.spectate() = addLine(command("spectate"))
+
+/** Makes [player], the command source by default, spectate [target]. */
+fun Function.spectate(target: EntityArgument, player: EntityArgument? = null) = addLine(command("spectate", target, player))
 
 /** Stops the [sound] event from playing for [targets] on the selected [source], every source when only [sound] is given. */
 fun Function.stopSound(

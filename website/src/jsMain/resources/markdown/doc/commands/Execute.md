@@ -69,7 +69,7 @@ execute {
 
 | Subcommand                                      | Effect                                                                      |
 |-------------------------------------------------|-----------------------------------------------------------------------------|
-| `align(axes, offset?)`                          | Floors the position onto the block grid on the given axes                   |
+| `align(axes)`                                   | Floors the position onto the block grid on the given axes                   |
 | `anchored(anchor)`                              | Sets `EYES`/`FEET` anchor for `^ ^ ^` and `facing`                          |
 | `asTarget(target)`                              | Runs as each matched entity, changing `@s` and the executor                 |
 | `at(target)`                                    | Sets position, rotation, and dimension to the target's                      |
