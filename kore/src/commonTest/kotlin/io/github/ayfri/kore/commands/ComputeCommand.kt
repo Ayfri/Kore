@@ -8,10 +8,12 @@ import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.features.predicates.providers.add
 import io.github.ayfri.kore.features.predicates.providers.constant
+import io.github.ayfri.kore.features.predicates.providers.numberProvider
 import io.github.ayfri.kore.features.predicates.providers.plus
 import io.github.ayfri.kore.features.predicates.providers.reference
 import io.github.ayfri.kore.features.predicates.providers.score
 import io.github.ayfri.kore.features.predicates.providers.sqrt
+import io.github.ayfri.kore.features.predicates.providers.times
 import io.github.ayfri.kore.features.predicates.types.EntityTarget
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.load
@@ -58,6 +60,12 @@ fun Function.computeTests() {
 	compute(self()) { add(reference(bonus), reference(bonus)) } assertsIs "compute entity @s integer {type:\"minecraft:add\",inputs:[\"my_pack:bonus\",\"my_pack:bonus\"]}"
 
 	compute(self()) { add(reference(bonus), constant(1)) } assertsIs "compute entity @s integer {type:\"minecraft:add\",inputs:[\"my_pack:bonus\",1]}"
+
+	val namedKills = numberProvider { score("kills", EntityTarget.TARGET_ENTITY) }
+	compute(self()) { namedKills } assertsIs "compute entity @s integer $kills"
+	compute(self()) { namedKills * 2 } assertsIs "compute entity @s integer {type:\"minecraft:mul\",inputs:[$kills,2]}"
+	val root = numberProvider { sqrt(constant(4f)) }
+	compute(2f) { root } assertsIs "compute default float {type:\"minecraft:sqrt\",input:4} 2"
 
 	compute { constant(5f) } assertsIs "compute default float $fiveFloat"
 	compute(3f) { constant(5f) } assertsIs "compute default float $fiveFloat 3"

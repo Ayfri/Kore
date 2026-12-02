@@ -15,6 +15,7 @@ import io.github.ayfri.kore.features.predicates.providers.ContextFloatProvider
 import io.github.ayfri.kore.features.predicates.providers.ContextFloatProviderReference
 import io.github.ayfri.kore.features.predicates.providers.ContextIntProvider
 import io.github.ayfri.kore.features.predicates.providers.ContextIntProviderReference
+import io.github.ayfri.kore.features.predicates.providers.DefaultNumberProviderScope
 import io.github.ayfri.kore.features.predicates.providers.NumberProviderScope
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.generated.arguments.types.ContextFloatProviderArgument
@@ -139,36 +140,36 @@ object DataModifyOperation {
 	@OverloadResolutionByLambdaReturnType
 	@JvmName("computeInt")
 	fun compute(provider: NumberProviderScope.() -> ContextIntProvider) =
-		ComputeSource(ComputeTarget.default(), ComputeScope.provider().asArguments())
+		ComputeSource(ComputeTarget.default(), DefaultNumberProviderScope.provider().asArguments())
 
 	/** Reads the context int provider built by [provider] at the block at [pos], see [compute]. */
 	@OptIn(ExperimentalTypeInference::class)
 	@OverloadResolutionByLambdaReturnType
 	@JvmName("computeInt")
 	fun compute(pos: Vec3, provider: NumberProviderScope.() -> ContextIntProvider) =
-		ComputeSource(ComputeTarget.block(pos), ComputeScope.provider().asArguments())
+		ComputeSource(ComputeTarget.block(pos), DefaultNumberProviderScope.provider().asArguments())
 
 	/** Reads the context int provider built by [provider] on the single entity [entity], see [compute]. */
 	@OptIn(ExperimentalTypeInference::class)
 	@OverloadResolutionByLambdaReturnType
 	@JvmName("computeInt")
 	fun compute(entity: EntityArgument, provider: NumberProviderScope.() -> ContextIntProvider) =
-		ComputeSource(ComputeTarget.entity(entity), ComputeScope.provider().asArguments())
+		ComputeSource(ComputeTarget.entity(entity), DefaultNumberProviderScope.provider().asArguments())
 
 	/** Reads the context float provider built by [provider], see [compute]. */
 	@JvmName("computeFloat")
 	fun compute(provider: NumberProviderScope.() -> ContextFloatProvider) =
-		ComputeSource(ComputeTarget.default(), ComputeScope.provider().asArguments())
+		ComputeSource(ComputeTarget.default(), DefaultNumberProviderScope.provider().asArguments())
 
 	/** Reads the context float provider built by [provider] at the block at [pos], see [compute]. */
 	@JvmName("computeFloat")
 	fun compute(pos: Vec3, provider: NumberProviderScope.() -> ContextFloatProvider) =
-		ComputeSource(ComputeTarget.block(pos), ComputeScope.provider().asArguments())
+		ComputeSource(ComputeTarget.block(pos), DefaultNumberProviderScope.provider().asArguments())
 
 	/** Reads the context float provider built by [provider] on the single entity [entity], see [compute]. */
 	@JvmName("computeFloat")
 	fun compute(entity: EntityArgument, provider: NumberProviderScope.() -> ContextFloatProvider) =
-		ComputeSource(ComputeTarget.entity(entity), ComputeScope.provider().asArguments())
+		ComputeSource(ComputeTarget.entity(entity), DefaultNumberProviderScope.provider().asArguments())
 
 	fun insert(index: Int, compute: ComputeSource) = listOf(literal("insert"), int(index)) + compute.arguments()
 

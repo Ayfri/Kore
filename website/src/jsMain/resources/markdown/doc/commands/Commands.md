@@ -706,6 +706,18 @@ compute entity @s float {type:"minecraft:sqrt",input:{type:"minecraft:add",input
 
 The Kotlin [operators of context providers](/docs/data-driven/loot-tables#expressions) (`+`, `-`, `*`, `/`, `%`, `toFloat()`, `coerceIn`...) build the provider of a lambda: `score + 3 + 4` is one `add` with the constant `7`, and a `+ 0` or a `* 1` disappears.
 
+To name a provider once and reuse it in several commands, build it with `numberProvider { }`, which gives the same
+builders outside of a block:
+
+```kotlin
+val kills = numberProvider { score("kills", EntityTarget.TARGET_ENTITY) }
+
+function("rewards") {
+	compute(self()) { kills * 2 }
+	data(storage("stats")).compute("kills", self()) { kills }
+}
+```
+
 `compute` fails when a provider gives Infinity, NaN or hits an error (a division by zero, an overflow), where the same provider read by
 a loot table, a predicate or an item modifier gives `0`. `execute store result score <holder> <objective> run compute ...` keeps the result in a score:
 
