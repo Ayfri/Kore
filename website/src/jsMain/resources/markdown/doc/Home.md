@@ -96,6 +96,7 @@ Real projects built with Kore, useful to see the DSL used at full project scale:
 - [OreCrops](https://github.com/e-psi-lon/OreCrops)
 - [realms-map](https://github.com/Aeltumn/realms-maps)
 - [jumpr](https://github.com/LluisJM/jumpr)
+- [Redstone Additions](https://github.com/AnCarsenat/Redstone-Additions)
 
 To add your project to the list, open an issue on the
 [repository](https://github.com/Ayfri/Kore/issues) or ping me on [Discord](https://discord.ayfri.com).

@@ -182,6 +182,7 @@ fun main() {
 -   [OreCrops](https://github.com/e-psi-lon/OreCrops)
 -   [realms-map](https://github.com/Aeltumn/realms-maps)
 -   [jumpr](https://github.com/LluisJM/jumpr)
+-   [Redstone Additions](https://github.com/AnCarsenat/Redstone-Additions)
 
 _How to add your project to the list ?_
 
