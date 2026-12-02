@@ -5,7 +5,7 @@ nav-title: Cookbook
 description: "Working Kore patterns to copy: bootstrap and tick structure, reusable functions, selector and predicate helpers, scheduled actions, and module choice."
 keywords: minecraft datapack patterns, kore examples, kotlin datapack code, datapack bootstrap, reusable mcfunction, datapack selectors, scheduled function, kore cookbook
 date-created: 2026-04-21
-date-modified: 2026-11-11
+date-modified: 2026-12-02
 routeOverride: /docs/guides/cookbook
 ---
 
@@ -207,6 +207,36 @@ Worth it for large internal libraries or third-party packs you track across vers
 compile error rather than a silent no-op in-game.
 
 See [Importing Datapacks](/docs/advanced/bindings), which is **experimental**, and [Functions](/docs/commands/functions).
+
+## Write a resource Kore has no builder for
+
+**Problem:** the pack needs a JSON file whose type or field Kore doesn't cover yet.
+
+Model it as a `Generator` and register it with `addGenerator`, the file lands at
+`data/<namespace>/<resourceFolder>/<fileName>.json`:
+
+```kotlin
+@Serializable
+data class Battery(@Transient override var fileName: String = "", val capacity: Int) : Generator("battery") {
+	override fun generateJson(dataPack: DataPack) = dataPack.jsonEncoder.encodeToString(serializer(), this)
+}
+
+dataPack("my_pack") {
+	addGenerator(Battery("small", capacity = 100)) // data/my_pack/battery/small.json
+}
+```
+
+When the shape is a one-off, `rawResource` writes the JSON text as is, reformatted with the pack's JSON style:
+
+```kotlin
+rawResource("enchantment", "swift", namespace = "my_pack") {
+	"""{"description": "Swift", "max_level": 3, ...}"""
+}
+```
+
+Prefer `addGenerator`: the compiler checks a typed class, while only the game checks raw JSON, and malformed JSON
+throws at build time. Both take part in the duplicate-path check, so writing two different contents at one path still
+fails. Missing a type or field? [Open an issue](https://github.com/Ayfri/Kore/issues) so it gets a real builder.
 
 ## Principles behind these
 

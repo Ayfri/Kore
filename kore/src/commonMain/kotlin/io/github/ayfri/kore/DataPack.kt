@@ -112,6 +112,8 @@ class DataPack(val name: String) {
 	val contextIntProviders = registerGenerator<ContextIntProviderFile>()
 	val cowSoundVariants = registerGenerator<CowSoundVariant>()
 	val cowVariants = registerGenerator<CowVariant>()
+	/** The resources added with [addGenerator], of types Kore has no builder for. */
+	val customGenerators = registerGenerator<Generator>()
 	val damageTypes = registerGenerator<DamageType>()
 	val decoratedPotPatterns = registerGenerator<DecoratedPotPattern>()
 	val densityFunctions = registerGenerator<DensityFunction>()
@@ -204,6 +206,23 @@ class DataPack(val name: String) {
 	/** Returns the state stored under [key] on this pack, or `null` when nothing created it yet. */
 	@Suppress("UNCHECKED_CAST")
 	fun <T : Any> stateOrNull(key: DataPackStateKey<T>) = states[key] as T?
+
+	/**
+	 * Adds [generator] to the files of the pack, for a resource type Kore has no builder for. It is written to
+	 * `data/<namespace>/<resourceFolder>/<fileName>.json` and checked against the other files like any resource.
+	 *
+	 * ```
+	 * @Serializable
+	 * data class MyResource(@Transient override var fileName: String = "", val power: Int) : Generator("my_resource") {
+	 *     override fun generateJson(dataPack: DataPack) = dataPack.jsonEncoder.encodeToString(serializer(), this)
+	 * }
+	 *
+	 * addGenerator(MyResource("strong", 5)) // data/<pack>/my_resource/strong.json
+	 * ```
+	 *
+	 * Prefer it over [rawResource][io.github.ayfri.kore.features.rawResource]: a typed class is checked by the compiler.
+	 */
+	fun <T : Generator> addGenerator(generator: T) = generator.also { customGenerators += it }
 
 	/**
 	* Adds a user-defined function to the datapack.
