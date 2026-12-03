@@ -23,6 +23,7 @@ import io.github.ayfri.kore.features.worldgen.intproviders.constant
 import io.github.ayfri.kore.features.worldgen.intproviders.uniform
 import io.github.ayfri.kore.generated.Activities
 import io.github.ayfri.kore.generated.EntityTypes
+import io.github.ayfri.kore.generated.EnvironmentAttributes
 import io.github.ayfri.kore.generated.Particles
 import io.github.ayfri.kore.generated.SoundEvents
 import io.github.ayfri.kore.generated.Textures
@@ -502,7 +503,7 @@ fun DataPack.environmentAttributesTests() {
 
 	dimensionType("env_attr_blend_to_gray") {
 		attributes {
-			fogColor(rgb(255, 170, 0), EnvironmentAttributeModifier.BlendToGray(brightness = 0.5f, factor = 0.8f))
+			blendToGray(EnvironmentAttributes.Visual.FOG_COLOR, brightness = 0.5f, factor = 0.8f)
 		}
 		monsterSpawnLightLevel(0)
 	}
@@ -511,12 +512,11 @@ fun DataPack.environmentAttributesTests() {
 		{
 			"attributes": {
 				"minecraft:visual/fog_color": {
-					"argument": 16755200,
-					"modifier": {
-						"type": "blend_to_gray",
+					"argument": {
 						"brightness": 0.5,
 						"factor": 0.8
-					}
+					},
+					"modifier": "blend_to_gray"
 				}
 			},
 			"has_skylight": true,

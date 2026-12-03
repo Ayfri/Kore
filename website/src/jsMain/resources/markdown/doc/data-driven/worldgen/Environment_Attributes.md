@@ -5,7 +5,7 @@ nav-title: Environment Attributes
 description: Data-driven visual, audio and gameplay rules for Minecraft biomes and dimensions - fog, sky, music, mob behavior - with Kore's DSL.
 keywords: minecraft, datapack, kore, worldgen, environment attributes, biome, dimension type, fog, sky color, music, modifiers
 date-created: 2026-02-09
-date-modified: 2026-11-11
+date-modified: 2026-12-03
 routeOverride: /docs/data-driven/worldgen/environment-attributes
 ---
 
@@ -52,22 +52,22 @@ Which modifiers apply depends on the value type of the attribute:
 |------------------------|-------------------------------------------------------------------------|
 | **Boolean**            | `OVERRIDE`, `AND`, `NAND`, `OR`, `NOR`, `XOR`, `XNOR`                   |
 | **Float**              | `OVERRIDE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `MINIMUM`, `MAXIMUM`         |
-| **Color**              | `OVERRIDE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `ALPHA_BLEND`, `BlendToGray` |
+| **Color**              | `OVERRIDE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `ALPHA_BLEND`, `BLEND_TO_GRAY` |
 | **List**               | `OVERRIDE`, `APPEND`                                                    |
 | **Natural mob spawns** | `OVERRIDE`, `OVERLAY`                                                   |
 | **Object**             | `OVERRIDE` only                                                         |
 
-`ALPHA_BLEND` takes an ARGB argument and does traditional alpha blending; an alpha of `1` behaves as an override. `BlendToGray` is the one
-modifier carrying data of its own:
+`ALPHA_BLEND` takes an ARGB argument and does traditional alpha blending; an alpha of `1` behaves as an override. `BLEND_TO_GRAY` takes no
+color: its argument is a brightness and a factor (both from `0` to `1`), so it has its own builder taking the attribute:
 
 ```kotlin
-fogColor(rgb(255, 170, 0), EnvironmentAttributeModifier.BlendToGray(brightness = 0.5f, factor = 0.8f))
+blendToGray(EnvironmentAttributes.Visual.FOG_COLOR, brightness = 0.5f, factor = 0.8f)
 ```
 
 ```json
 {
-	"argument": 16755200,
-	"modifier": { "type": "blend_to_gray", "brightness": 0.5, "factor": 0.8 }
+	"argument": { "brightness": 0.5, "factor": 0.8 },
+	"modifier": "blend_to_gray"
 }
 ```
 

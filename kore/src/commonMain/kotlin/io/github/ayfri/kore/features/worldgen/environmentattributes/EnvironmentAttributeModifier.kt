@@ -8,8 +8,8 @@ import kotlinx.serialization.Serializable
  * Sealed interface representing all available modifiers for Environment Attributes.
  * Modifiers control how an attribute value from one source is applied on top of a preceding value.
  *
- * Enum-like modifiers serialize as their lowercase name. Configurable modifiers (those carrying extra data,
- * like [BlendToGray]) serialize as an object with a `type` discriminator. See [EnumLikeSerializer].
+ * Modifiers serialize as their lowercase name. A modifier with parameters, like [BLEND_TO_GRAY], takes them from the attribute
+ * argument. See [EnumLikeSerializer].
  */
 @GeneratedSealedSerializer
 @Serializable(with = EnvironmentAttributeModifier.Companion.EnvironmentAttributeModifierSerializer::class)
@@ -94,12 +94,9 @@ sealed interface EnvironmentAttributeModifier {
 	@Serializable
 	data object ALPHA_BLEND : Color
 
-	/** Blends the preceding color value toward gray with the given brightness and factor. */
+	/** Blends the preceding color value toward gray. The argument is a [BlendToGray][io.github.ayfri.kore.features.worldgen.environmentattributes.types.BlendToGray]. */
 	@Serializable
-	data class BlendToGray(
-		var brightness: kotlin.Float,
-		var factor: kotlin.Float,
-	) : Color
+	data object BLEND_TO_GRAY : Color
 
 	companion object {
 		data object EnvironmentAttributeModifierSerializer :
