@@ -8,14 +8,19 @@ import io.github.ayfri.kore.data.item.ItemStack
 import io.github.ayfri.kore.data.item.builders.itemStack
 import io.github.ayfri.kore.features.itemmodifiers.InlinableItemModifier
 import io.github.ayfri.kore.features.itemmodifiers.ItemModifier
+import io.github.ayfri.kore.features.itemmodifiers.functions.ItemModifierReference
 import io.github.ayfri.kore.features.predicates.conditions.PredicateCondition
 import io.github.ayfri.kore.features.predicates.providers.ContextFloatProvider
+import io.github.ayfri.kore.features.predicates.providers.ContextFloatProviderReference
 import io.github.ayfri.kore.features.predicates.providers.ContextIntProvider
+import io.github.ayfri.kore.features.predicates.providers.ContextIntProviderReference
 import io.github.ayfri.kore.features.predicates.providers.NumberProviderScope
 import io.github.ayfri.kore.features.predicates.providers.constant
 import io.github.ayfri.kore.features.predicates.providers.utils.toUniformProvider
 import io.github.ayfri.kore.generated.Items
 import io.github.ayfri.kore.generated.arguments.EnchantmentOrTagArgument
+import io.github.ayfri.kore.generated.arguments.types.ContextFloatProviderArgument
+import io.github.ayfri.kore.generated.arguments.types.ContextIntProviderArgument
 import io.github.ayfri.kore.generated.arguments.types.VillagerTradeArgument
 import io.github.ayfri.kore.serializers.InlinableList
 import kotlinx.serialization.Serializable
@@ -44,7 +49,24 @@ data class VillagerTrade(
 	var wants: TradeCost,
 	var xp: ContextIntProvider? = null,
 ) : Generator("villager_trade"), NumberProviderScope {
-	override fun generateJson(dataPack: DataPack) = dataPack.jsonEncoder.encodeToString(this)
+	/** Int and float providers can't be referenced by ID here: the game loads trades before those registries exist. */
+	@Deprecated("The game can't resolve a provider ID in a villager trade, write the provider inline.", level = DeprecationLevel.ERROR)
+	fun reference(id: ContextIntProviderArgument): ContextIntProvider = error("Provider references aren't possible in a villager trade.")
+
+	/** Int and float providers can't be referenced by ID here: the game loads trades before those registries exist. */
+	@Deprecated("The game can't resolve a provider ID in a villager trade, write the provider inline.", level = DeprecationLevel.ERROR)
+	fun reference(id: ContextFloatProviderArgument): ContextFloatProvider = error("Provider references aren't possible in a villager trade.")
+
+	override fun generateJson(dataPack: DataPack): String {
+		val providers = listOfNotNull(maxUses, reputationDiscount, wants.count, additionalWants?.count, xp)
+		require(providers.none { it is ContextIntProviderReference || it is ContextFloatProviderReference }) {
+			"Villager trade '$fileName' can't reference a provider by ID: the game loads trades before those registries exist."
+		}
+		require(givenItemModifier?.modifiers.orEmpty().none { it is ItemModifierReference }) {
+			"Villager trade '$fileName' can't reference an item modifier by ID: the game loads trades before that registry exists."
+		}
+		return dataPack.jsonEncoder.encodeToString(this)
+	}
 }
 
 /**
@@ -93,8 +115,8 @@ fun VillagerTrade.additionalWants(id: ItemArgument, count: IntRange, block: Comp
 }
 
 /**
- * Set the item modifier applied to the output item: one function is written as an object, several as a list, and an
- * item modifier ID through `reference(...)`.
+ * Set the item modifier applied to the output item: one function is written as an object, several as a list. A
+ * `reference(...)` to an item modifier file isn't possible, the game loads trades before item modifiers.
  */
 fun VillagerTrade.givenItemModifier(block: ItemModifier.() -> Unit) {
 	givenItemModifier = ItemModifier().apply(block)

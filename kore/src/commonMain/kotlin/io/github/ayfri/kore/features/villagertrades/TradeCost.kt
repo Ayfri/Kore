@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 /**
  * An item a villager requests in a [VillagerTrade], with a count that is rolled when the trade is offered.
  *
- * [count] is an int provider written as a bare number, a provider file ID or a typed provider, and defaults to 1.
+ * [count] is an int provider written as a bare number or an inline typed provider, never a provider file ID, and defaults to 1.
  * [components] must match the traded item's components exactly, any item matches when it is unset.
  *
  * Docs: https://kore.ayfri.com/docs/data-driven/villager-trades

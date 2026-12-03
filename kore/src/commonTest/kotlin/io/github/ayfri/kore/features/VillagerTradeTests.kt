@@ -7,8 +7,9 @@ import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.features.itemmodifiers.functions.explosionDecay
 import io.github.ayfri.kore.features.itemmodifiers.functions.limitCount
 import io.github.ayfri.kore.features.itemmodifiers.functions.reference
+import io.github.ayfri.kore.features.predicates.providers.ContextFloatProviderReference
+import io.github.ayfri.kore.features.predicates.providers.ContextIntProviderReference
 import io.github.ayfri.kore.features.predicates.providers.constant
-import io.github.ayfri.kore.features.predicates.providers.reference
 import io.github.ayfri.kore.features.predicates.providers.uniform
 import io.github.ayfri.kore.features.villagertrades.*
 import io.github.ayfri.kore.generated.Items
@@ -16,7 +17,9 @@ import io.github.ayfri.kore.generated.arguments.types.ContextFloatProviderArgume
 import io.github.ayfri.kore.generated.arguments.types.ContextIntProviderArgument
 import io.github.ayfri.kore.generated.arguments.types.ItemModifierArgument
 import io.github.ayfri.kore.utils.pretty
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.string.shouldContain
 
 fun DataPack.villagerTradeTests() {
 	villagerTrade("test_trade") {
@@ -40,28 +43,23 @@ fun DataPack.villagerTradeTests() {
 		}
 	""".trimIndent()
 
-	villagerTrade("trade_with_references") {
-		wants(Items.EMERALD)
-		gives(Items.DIAMOND)
-		maxUses = reference(ContextIntProviderArgument("uses", "p"))
-		reputationDiscount = reference(ContextFloatProviderArgument("discount", "p"))
-		xp = reference(ContextIntProviderArgument("xp", "p"))
-	}
-
-	villagerTrades.last() assertsIs """
-		{
-			"gives": {
-				"id": "minecraft:diamond"
-			},
-			"max_uses": "p:uses",
-			"reputation_discount": "p:discount",
-			"wants": {
-				"id": "minecraft:emerald"
-			},
-			"xp": "p:xp"
+	val intReference = ContextIntProviderReference(ContextIntProviderArgument("uses", "p"))
+	val floatReference = ContextFloatProviderReference(ContextFloatProviderArgument("discount", "p"))
+	listOf<VillagerTrade.() -> Unit>(
+		{ maxUses = intReference },
+		{ reputationDiscount = floatReference },
+		{ xp = intReference },
+		{ wants(Items.WHEAT, intReference) },
+		{ additionalWants(Items.PAPER, intReference) },
+		{ givenItemModifier { reference(ItemModifierArgument("enchant_boots", "p")) } },
+	).forEach { setter ->
+		villagerTrade("trade_with_references") {
+			wants(Items.EMERALD)
+			gives(Items.DIAMOND)
+			setter()
 		}
-	""".trimIndent()
-	roundTrip(villagerTrades.last())
+		shouldThrow<IllegalArgumentException> { villagerTrades.last().generateJson(this) }.message shouldContain "can't reference"
+	}
 
 	villagerTrade("trade_with_provider_setters") {
 		wants(Items.EMERALD)
@@ -174,14 +172,14 @@ fun DataPack.villagerTradeTests() {
 
 	villagerTrade("trade_with_count_providers") {
 		wants(Items.WHEAT, uniform(16, 24))
-		additionalWants(Items.PAPER, reference(ContextIntProviderArgument("paper", "p")))
+		additionalWants(Items.PAPER, constant(4))
 		gives(Items.EMERALD)
 	}
 
 	villagerTrades.last() assertsIs """
 		{
 			"additional_wants": {
-				"count": "p:paper",
+				"count": 4,
 				"id": "minecraft:paper"
 			},
 			"gives": {
@@ -247,26 +245,6 @@ fun DataPack.villagerTradeTests() {
 					"type": "minecraft:explosion_decay"
 				}
 			],
-			"gives": {
-				"id": "minecraft:iron_boots"
-			},
-			"wants": {
-				"id": "minecraft:emerald"
-			}
-		}
-	""".trimIndent()
-
-	villagerTrade("trade_with_modifier_id") {
-		wants(Items.EMERALD)
-		gives(Items.IRON_BOOTS)
-		givenItemModifier {
-			reference(ItemModifierArgument("enchant_boots", "my_pack"))
-		}
-	}
-
-	villagerTrades.last() assertsIs """
-		{
-			"given_item_modifier": "my_pack:enchant_boots",
 			"gives": {
 				"id": "minecraft:iron_boots"
 			},
