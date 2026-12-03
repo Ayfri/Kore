@@ -1,5 +1,6 @@
 package io.github.ayfri.kore.serializers
 
+import io.github.ayfri.kore.arguments.types.TaggedResourceLocationArgument
 import io.github.ayfri.kore.utils.decodeFromNbtTag
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -30,8 +31,19 @@ open class InlinableListSerializer<T>(private val kSerializer: KSerializer<T>) :
 		} ?: decoder.decodeSerializableValue(listSerializer)
 	}
 
+	/**
+	 * The game reads a tag as the whole field (`"#tag"`) or a list of plain ids, never a tag next to other entries.
+	 * A decoded id is a proxy implementing every argument interface, so the `#` of its id tells a tag apart.
+	 */
 	override fun serialize(encoder: Encoder, value: List<T>) = when (value.size) {
 		1 -> encoder.encodeSerializableValue(kSerializer, value[0])
-		else -> encoder.encodeSerializableValue(listSerializer, value)
+		else -> {
+			val tags = value.filterIsInstance<TaggedResourceLocationArgument>().map { it.asId() }.filter { it.startsWith('#') }
+			require(tags.isEmpty()) {
+				"A tag can't be mixed with other entries: the game takes either one tag or a list of ids. " +
+					"Tags: ${tags.joinToString()}, entries: ${value.size}."
+			}
+			encoder.encodeSerializableValue(listSerializer, value)
+		}
 	}
 }

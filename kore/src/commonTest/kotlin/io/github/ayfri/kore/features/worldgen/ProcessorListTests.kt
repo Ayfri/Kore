@@ -31,7 +31,7 @@ fun DataPack.processorListTests() {
 		blockAge(0.5)
 		blockIgnore(Blocks.AIR, Blocks.STRUCTURE_BLOCK)
 		blockIgnore(listOf(blockState(Blocks.CHEST, "facing" to "north")))
-		blockRot(0.75, Blocks.STONE_BRICKS, Tags.Block.STAIRS)
+		blockRot(0.75, Blocks.STONE_BRICKS, Blocks.STONE_BRICK_STAIRS)
 		blockRot(0.25)
 		capped(6, Nop)
 		capped(uniform(1, 4)) {
@@ -79,7 +79,7 @@ fun DataPack.processorListTests() {
 					"integrity": 0.75,
 					"rottable_blocks": [
 						"minecraft:stone_bricks",
-						"#minecraft:stairs"
+						"minecraft:stone_brick_stairs"
 					]
 				},
 				{

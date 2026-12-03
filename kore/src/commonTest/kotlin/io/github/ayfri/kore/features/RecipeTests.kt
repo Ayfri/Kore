@@ -532,7 +532,7 @@ private fun DataPack.allRecipeTypesTests() {
 
 	recipesBuilder.brewing("test_brewing_tag") {
 		input(Items.POTION)
-		reagent(Tags.Item.SMELTS_TO_GLASS, Items.SUGAR)
+		reagent(Tags.Item.SMELTS_TO_GLASS)
 		output(Items.SPLASH_POTION, count = 2)
 	}
 	recipes.last() assertsIs """
@@ -546,10 +546,7 @@ private fun DataPack.allRecipeTypesTests() {
 				"count": 2
 			},
 			"reagent": {
-				"item": [
-					"#minecraft:smelts_to_glass",
-					"minecraft:sugar"
-				]
+				"item": "#minecraft:smelts_to_glass"
 			}
 		}
 	""".trimIndent()

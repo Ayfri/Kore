@@ -303,6 +303,23 @@ craftingShapeless("any_planks_to_sticks") {
 }
 ```
 
+## One tag or a list of ids
+
+In every field taking ids or a tag (recipe ingredients, `timelines`, `rottable_blocks`, predicate `items`...), the game reads
+either one `"#tag"` or a list of plain ids, never a tag inside a list:
+
+```kotlin
+predicate("any_pickaxe") {
+	matchTool { items(Tags.Item.PICKAXES) }  // "items": "#minecraft:pickaxes"
+}
+
+predicate("diamond_tools") {
+	matchTool { items(Items.DIAMOND_PICKAXE, Items.DIAMOND_AXE) }  // "items": ["minecraft:diamond_pickaxe", "minecraft:diamond_axe"]
+}
+```
+
+`items(Tags.Item.PICKAXES, Items.STICK)` throws when the pack is generated, since the game would refuse the file.
+
 ## Generated JSON
 
 A basic tag generates JSON like this:

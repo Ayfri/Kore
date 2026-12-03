@@ -45,7 +45,7 @@ fun DataPack.tradeSetTests() {
 	""".trimIndent()
 
 	tradeSet("farmer_trades") {
-		trades(wheatTrade, Tags.VillagerTrade.Armorer.LEVEL_1, VillagerTrades.Fletcher.`1`.EMERALD_ARROW)
+		trades(wheatTrade, VillagerTrades.Armorer.`1`.EMERALD_IRON_BOOTS, VillagerTrades.Fletcher.`1`.EMERALD_ARROW)
 		amount(2)
 		allowDuplicates = false
 	}
@@ -55,7 +55,7 @@ fun DataPack.tradeSetTests() {
 			"amount": 2,
 			"trades": [
 				"tradeSet:emerald_for_wheat",
-				"#minecraft:armorer/level_1",
+				"minecraft:armorer/1/emerald_iron_boots",
 				"minecraft:fletcher/1/emerald_arrow"
 			]
 		}
@@ -126,6 +126,11 @@ fun DataPack.tradeSetTests() {
 	shouldThrow<IllegalArgumentException> {
 		tradeSet("inverted_bounds_amount") { amount(3, 1) }
 	}.message assertsIs "Cannot draw from the empty range 3..1."
+
+	shouldThrow<IllegalArgumentException> {
+		tradeSet("tag_among_trades") { trades = listOf(wheatTrade, Tags.VillagerTrade.Farmer.LEVEL_1) }
+		tradeSets.last().generateJson(this)
+	}
 
 	val subFolder = tradeSet("farmer/level_1") {
 		trades(Tags.VillagerTrade.Farmer.LEVEL_1)

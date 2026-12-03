@@ -208,7 +208,8 @@ class NestedReferenceTests : FunSpec({
 					modifier { reference(ItemModifierArgument("m_pool", "v")) }
 					entries {
 						lootTable(LootTableArgument("t_one", "v"))
-						lootTable(LootTableArgument("t_two", "v"), LootTableArgument("t_three", "v"), LootTableTagArgument("t_tag", "v"))
+						lootTable(LootTableArgument("t_two", "v"), LootTableArgument("t_three", "v"))
+							lootTable(LootTableTagArgument("t_tag", "v"))
 						alternatives { children { item(Items.APPLE) { condition(PredicateArgument("p_entry", "v")) } } }
 					}
 				}
@@ -223,7 +224,7 @@ class NestedReferenceTests : FunSpec({
 			}
 
 			dialogBuilder.notice("template", "title") {
-				action("go") { action { dynamicRunCommand("function v:f_template") } }
+				action("go") { action { dynamicRunCommand($$"function v:f_template {name:\"$(name)\"}") } }
 			}
 
 			configuration.validation.enabled = false

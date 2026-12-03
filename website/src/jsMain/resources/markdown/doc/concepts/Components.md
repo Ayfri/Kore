@@ -229,12 +229,13 @@ When a line is styled, every line is written as a compound, since a list holds a
 
 ### Mob visibility
 
-`mobVisibility` scales the range at which mobs detect whoever carries the item, for the entity types and entity type tags it lists.
+`mobVisibility` scales the range at which mobs detect whoever carries the item, for the entity types it lists or for one entity type tag.
 `0.0` reduces the range to 2 blocks, `10.0` multiplies it by ten (values outside 0 to 10 throw), and stacked items never exceed `10.0`.
 
 ```kotlin
 val mask = Items.CARVED_PUMPKIN {
-	mobVisibility(0f, EntityTypes.ENDERMAN, Tags.EntityType.SKELETONS)
+	mobVisibility(0f, EntityTypes.ENDERMAN, EntityTypes.SKELETON)
+	// or one tag: mobVisibility(0f, Tags.EntityType.SKELETONS)
 }
 ```
 

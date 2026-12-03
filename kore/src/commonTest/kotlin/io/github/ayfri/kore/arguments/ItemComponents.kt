@@ -140,10 +140,10 @@ fun itemComponentsTests() {
 
 	val blocksAttacksMultiBypassTest = Items.DIAMOND_SWORD {
 		blocksAttacks {
-			bypassedBy(Tags.DamageType.DAMAGES_HELMET, Tags.DamageType.IS_PLAYER_ATTACK)
+			bypassedBy(DamageTypes.MOB_ATTACK, DamageTypes.PLAYER_ATTACK)
 		}
 	}
-	blocksAttacksMultiBypassTest.asString() assertsIs """minecraft:diamond_sword[blocks_attacks={bypassed_by:["#minecraft:damages_helmet","#minecraft:is_player_attack"]}]"""
+	blocksAttacksMultiBypassTest.asString() assertsIs """minecraft:diamond_sword[blocks_attacks={bypassed_by:["minecraft:mob_attack","minecraft:player_attack"]}]"""
 
 	val blockStateTest = stone {
 		blockState {
@@ -368,9 +368,9 @@ fun itemComponentsTests() {
 	damageResistantTest.asString() assertsIs """minecraft:stone_sword[damage_resistant={types:"#minecraft:damages_helmet"}]"""
 
 	val damageResistantMultiTest = stoneSword {
-		damageResistant(Tags.DamageType.DAMAGES_HELMET, Tags.DamageType.IS_PLAYER_ATTACK)
+		damageResistant(DamageTypes.MOB_ATTACK, DamageTypes.PLAYER_ATTACK)
 	}
-	damageResistantMultiTest.asString() assertsIs """minecraft:stone_sword[damage_resistant={types:["#minecraft:damages_helmet","#minecraft:is_player_attack"]}]"""
+	damageResistantMultiTest.asString() assertsIs """minecraft:stone_sword[damage_resistant={types:["minecraft:mob_attack","minecraft:player_attack"]}]"""
 
 	val damageTypeTest = stoneSword {
 		damageType(DamageTypes.PLAYER_ATTACK)
@@ -589,9 +589,9 @@ fun itemComponentsTests() {
 	minimumAttackChargeTest.asString() assertsIs """minecraft:stone_sword[minimum_attack_charge=0.5f]"""
 
 	val mobVisibilityTest = Items.CARVED_PUMPKIN {
-		mobVisibility(0f, EntityTypes.ZOMBIE, Tags.EntityType.SKELETONS)
+		mobVisibility(0f, EntityTypes.ZOMBIE, EntityTypes.SKELETON)
 	}
-	mobVisibilityTest.asString() assertsIs """minecraft:carved_pumpkin[mob_visibility={targeting_entity_types:["minecraft:zombie","#minecraft:skeletons"],visibility:0.0f}]"""
+	mobVisibilityTest.asString() assertsIs """minecraft:carved_pumpkin[mob_visibility={targeting_entity_types:["minecraft:zombie","minecraft:skeleton"],visibility:0.0f}]"""
 
 	val mobVisibilitySingleTest = Items.CARVED_PUMPKIN {
 		mobVisibility(2.5f, EntityTypes.ENDERMAN)
@@ -697,11 +697,6 @@ fun itemComponentsTests() {
 	}
 	providesBannerPatternsTest.asString() assertsIs """minecraft:player_head[provides_banner_patterns="#minecraft:pattern_item/creeper"]"""
 
-	val providesBannerPatternsMultiTest = Items.PLAYER_HEAD {
-		providesBannerPatterns(Tags.BannerPattern.PatternItem.CREEPER, Tags.BannerPattern.PatternItem.SKULL)
-	}
-	providesBannerPatternsMultiTest.asString() assertsIs """minecraft:player_head[provides_banner_patterns=["#minecraft:pattern_item/creeper","#minecraft:pattern_item/skull"]]"""
-
 	val providesPotteryPatternTest = Items.BRICK {
 		providesPotteryPattern(DecoratedPotPatterns.ANGLER)
 	}
@@ -790,14 +785,13 @@ fun itemComponentsTests() {
 			rule(
 				speed = 0.5f,
 				correctForDrops = true,
-				Tags.Block.BASE_STONE_OVERWORLD,
-				Tags.Block.LOGS,
+				Blocks.COBWEB,
 				Blocks.HAY_BLOCK
 			)
 			defaultMiningSpeed = 2.0f
 		}
 	}
-	toolTest.asString() assertsIs """minecraft:stone_sword[tool={rules:[{blocks:["#minecraft:base_stone_overworld","#minecraft:logs","minecraft:hay_block"],speed:0.5f,correct_for_drops:1b}],default_mining_speed:2.0f}]"""
+	toolTest.asString() assertsIs """minecraft:stone_sword[tool={rules:[{blocks:["minecraft:cobweb","minecraft:hay_block"],speed:0.5f,correct_for_drops:1b}],default_mining_speed:2.0f}]"""
 
 	val tooltipDisplayTest = stoneSword {
 		tooltipDisplay(false, ItemComponentTypes.BANNER_PATTERNS, ItemComponentTypes.INSTRUMENT)

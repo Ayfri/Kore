@@ -12,7 +12,6 @@ import io.github.ayfri.kore.features.worldgen.dimensiontype.monsterSpawnLightLev
 import io.github.ayfri.kore.features.worldgen.environmentattributes.types.cloudHeight
 import io.github.ayfri.kore.features.worldgen.intproviders.*
 import io.github.ayfri.kore.generated.Tags
-import io.github.ayfri.kore.generated.Timelines
 import io.github.ayfri.kore.generated.WorldClocks
 import io.github.ayfri.kore.utils.pretty
 import io.kotest.core.spec.style.FunSpec
@@ -82,7 +81,7 @@ fun DataPack.dimensionTypeTests() {
 		cardinalLight = CardinalLight.NETHER
 		hasFixedTime = true
 		skybox = SkyboxType.END
-		timelines = listOf(Timelines.DAY, Tags.Timeline.IN_OVERWORLD)
+		timelines = listOf(Tags.Timeline.IN_OVERWORLD)
 		monsterSpawnLightLevel(0)
 	}
 
@@ -102,10 +101,7 @@ fun DataPack.dimensionTypeTests() {
 			"monster_spawn_light_level": 0,
 			"monster_spawn_block_light_limit": 0,
 			"skybox": "end",
-			"timelines": [
-				"minecraft:day",
-				"#minecraft:in_overworld"
-			]
+			"timelines": "#minecraft:in_overworld"
 		}
 	""".trimIndent()
 

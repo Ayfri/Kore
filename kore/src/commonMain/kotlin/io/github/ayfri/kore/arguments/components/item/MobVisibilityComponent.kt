@@ -23,7 +23,8 @@ data class MobVisibilityComponent(
  * Scales the range at which the mobs of [targetingEntityTypes] detect the wearer, from `0.0` (reduced to 2 blocks) to `10.0` (tenfold). Stacked items never exceed `10.0`.
  *
  * ```
- * mobVisibility(0f, EntityTypes.ZOMBIE, Tags.EntityType.SKELETONS)
+ * mobVisibility(0f, EntityTypes.ZOMBIE, EntityTypes.SKELETON)
+ * mobVisibility(0f, Tags.EntityType.SKELETONS)  // a tag stands alone, never next to other entries
  * ```
  */
 fun ComponentsScope.mobVisibility(visibility: Float, vararg targetingEntityTypes: EntityTypeOrTagArgument) = apply {

@@ -9,7 +9,9 @@ import io.github.ayfri.kore.features.predicates.providers.NumberProviderScope
 import io.github.ayfri.kore.features.predicates.providers.constant
 import io.github.ayfri.kore.features.predicates.providers.utils.toUniformProvider
 import io.github.ayfri.kore.generated.arguments.VillagerTradeOrTagArgument
+import io.github.ayfri.kore.generated.arguments.tagged.VillagerTradeTagArgument
 import io.github.ayfri.kore.generated.arguments.types.TradeSetArgument
+import io.github.ayfri.kore.generated.arguments.types.VillagerTradeArgument
 import io.github.ayfri.kore.serializers.InlinableList
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -31,7 +33,8 @@ import kotlinx.serialization.Transient
  * @property allowDuplicates Whether one trade can be rolled several times, the same offer then showing up twice.
  * @property amount How many trades are rolled out of the set, `1` by default.
  * @property randomSequence The random sequence the rolls are seeded from, the rolls being non-deterministic when unset.
- * @property trades The trades and trade tags rolled from, a lone entry serializing as a plain string.
+ * @property trades The trades rolled from, or one trade tag. A lone entry serializes as a plain string and a tag can't
+ * sit in a list of several trades.
  */
 @Serializable
 data class TradeSet(
@@ -50,7 +53,7 @@ data class TradeSet(
  *
  * ```kotlin
  * tradeSet("farmer/level_1") {
- *     trades(wheatForEmerald, Tags.VillagerTrade.Farmer.LEVEL_1)
+ *     trades(wheatForEmerald, VillagerTrades.Farmer.`1`.WHEAT_EMERALD)  // or trades(Tags.VillagerTrade.Farmer.LEVEL_1)
  *     amount(2)
  *     allowDuplicates = false
  * }
@@ -101,16 +104,25 @@ fun TradeSet.randomSequence(name: String, namespace: String = "minecraft") {
 }
 
 /** Appends [trade] to the trades rolled from. */
-fun TradeSet.trade(trade: VillagerTradeOrTagArgument) {
+fun TradeSet.trade(trade: VillagerTradeArgument) {
 	trades += trade
 }
 
 /** Sets the trades rolled from to [trades], replacing the ones already there. */
-fun TradeSet.trades(vararg trades: VillagerTradeOrTagArgument) {
+fun TradeSet.trades(vararg trades: VillagerTradeArgument) {
 	this.trades = trades.toList()
 }
 
 /** Sets the trades rolled from to [trades], replacing the ones already there. */
-fun TradeSet.trades(trades: List<VillagerTradeOrTagArgument>) {
+fun TradeSet.trades(trades: List<VillagerTradeArgument>) {
 	this.trades = trades
+}
+
+/**
+ * Sets the trades rolled from to every trade of the [tag], replacing the ones already there.
+ *
+ * The game reads a tag as the whole field, so it can't sit next to other trades.
+ */
+fun TradeSet.trades(tag: VillagerTradeTagArgument) {
+	trades = listOf(tag)
 }
