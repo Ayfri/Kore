@@ -5,11 +5,14 @@ import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.functions.function
 import io.github.ayfri.kore.generation.zip.endOfCentralDirectoryEntryCount
 import io.github.ayfri.kore.generation.zip.parseLocalEntries
+import io.github.ayfri.kore.validation.checks.InvalidPathCheck
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 suspend fun generateZipBytesTests() {
 	val dp = dataPack("gen_zip_bytes_test") {
+		configuration.validation -= InvalidPathCheck
+
 		function("my_function", directory = "sub\\dir") {
 			say("Hello, world!")
 		}

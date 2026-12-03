@@ -77,6 +77,7 @@ import io.github.ayfri.kore.serializers.DataPackJson
 import io.github.ayfri.kore.serializers.JsonNamingSnakeCaseStrategy
 import io.github.ayfri.kore.utils.*
 import io.github.ayfri.kore.utils.KoreLogger.warn
+import io.github.ayfri.kore.validation.runValidation
 import kotlinx.io.files.Path
 import kotlinx.serialization.json.Json
 
@@ -392,7 +393,10 @@ fun DataPack.folderName(folderName: String) {
 
 /**
  * Exports the whole datapack as an in-memory map of relative path (`data/...` or `pack.mcmeta`) to file content,
- * after running the enabled optimization passes like [generate] does.
+ * after running the enabled optimization passes and validating the pack like [generate] does.
+ *
+ * @throws io.github.ayfri.kore.validation.PackValidationException when a check reports a problem at or above
+ * [io.github.ayfri.kore.validation.Validation.failOn]
  *
  * This is the platform-neutral distribution path (works on JS): it never touches the filesystem, so the host
  * is free to write the returned entries however it wants. For on-disk/archive generation on the JVM, use
@@ -400,6 +404,7 @@ fun DataPack.folderName(folderName: String) {
  */
 fun DataPack.exportAsStrings(): Map<String, String> {
 	runOptimizationPasses()
+	runValidation()
 	return resourceFiles(linkedMapOf("pack.mcmeta" to generatePackMCMetaFile()))
 }
 

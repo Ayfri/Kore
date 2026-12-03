@@ -113,6 +113,26 @@ class OptimizationTests : FunSpec({
 		}
 	}
 
+	test("a kore:ignore comment goes with the pruned call below it, and only with it") {
+		dataPack("optimization_tests") {
+			val empty = function("empty") {}
+
+			function("caller") {
+				comment("kore:ignore undefined-function")
+				say("hello")
+				comment("kore:ignore undefined-function")
+				function(empty)
+				say("bye")
+				comment("a note")
+				function(empty)
+			}
+
+			PruneEmptyFunctionsPass.run(this).changes shouldBe 3
+
+			functions.single().lines shouldBe listOf("# kore:ignore undefined-function", "say hello", "say bye", "# a note")
+		}
+	}
+
 	test("a function only left empty by pruning is pruned too") {
 		dataPack("optimization_tests") {
 			val empty = function("empty") {}

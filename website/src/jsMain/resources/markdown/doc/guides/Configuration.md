@@ -5,15 +5,16 @@ nav-title: Configuration
 description: Tune how Kore serializes your datapack - pretty-printed JSON, indentation, the generated functions folder, and debug comments on generated function calls.
 keywords: kore configuration, datapack pretty print, datapack json formatting, generated functions folder, kore settings, minecraft datapack debug, generated_scopes, mcfunction output
 date-created: 2024-04-06
-date-modified: 2026-11-11
+date-modified: 2026-12-02
 routeOverride: /docs/guides/configuration
 ---
 
 # DataPack configuration
 
 The `configuration { }` block controls **how Kore writes** your pack: JSON formatting, the naming of the functions
-Kore generates on your behalf, and the [optimization passes](/docs/guides/optimization) run before writing. All options
-are listed at the bottom of this page.
+Kore generates on your behalf, the [optimization passes](/docs/guides/optimization) and the
+[validation](/docs/guides/validation) of the finished pack, both run before writing. All options are listed at the bottom
+of this page.
 
 It does **not** control *where* output goes or *what shape* it takes - that is `path` plus your choice of `generate()`,
 `generateZip()` or `generateJar()`, covered in [Pack Setup & Output](/docs/guides/creating-a-datapack).
@@ -133,6 +134,7 @@ dataPack("mypack") {
 | `optimization`                           | Whole-pack passes run before writing, see [Optimization](/docs/guides/optimization). | disabled             |
 | `prettyPrint`                            | Pretty-print JSON resources.                                                         | `false`              |
 | `prettyPrintIndent`                      | Indent string when pretty-printing JSON.                                             | `"\t"`               |
+| `validation`                             | Checks run on the finished pack, see [Validation](/docs/guides/validation).          | enabled              |
 
 ## What to read next
 
@@ -140,3 +142,4 @@ dataPack("mypack") {
 - [Functions](/docs/commands/functions) - what produces the generated functions this page names
 - [Execute](/docs/commands/execute) - the main source of generated scope functions
 - [Optimization](/docs/guides/optimization) - the passes cleaning up the finished pack
+- [Validation](/docs/guides/validation) - the checks failing the build on a missing function or a broken tag

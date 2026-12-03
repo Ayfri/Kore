@@ -11,6 +11,7 @@ import io.github.ayfri.kore.resourceFiles
 import io.github.ayfri.kore.utils.*
 import io.github.ayfri.kore.utils.KoreLogger.info
 import io.github.ayfri.kore.utils.KoreLogger.warn
+import io.github.ayfri.kore.validation.runValidation
 import kotlinx.io.files.Path
 
 enum class DatapackGenerationMode {
@@ -66,6 +67,7 @@ class DataPackGenerator(
 		}
 
 		datapack.runOptimizationPasses()
+		datapack.runValidation(isComplete = options.mergeWithPacks.isEmpty())
 
 		val packMCMeta = datapack.generatePackMCMetaFile()
 

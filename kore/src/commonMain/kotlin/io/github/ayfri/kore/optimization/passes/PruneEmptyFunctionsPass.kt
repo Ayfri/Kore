@@ -6,6 +6,7 @@ import io.github.ayfri.kore.optimization.DataPackPass
 import io.github.ayfri.kore.optimization.PassResult
 import io.github.ayfri.kore.optimization.utils.idsReferencedByResources
 import io.github.ayfri.kore.optimization.utils.mentionedIds
+import io.github.ayfri.kore.validation.ignoreComment
 
 /**
  * `store` writes a result even when the call does nothing, `summon`/`on` change the executor, `return` exits the caller,
@@ -15,7 +16,7 @@ private val UNSAFE_CLAUSES = listOf("store ", "summon ", " on ", "return ", " if
 private val CALL_PATTERN = Regex("""^(?:execute\s+.*\brun\s+)?function\s+(\S+)(?:\s.*)?$""")
 
 /**
- * Removes user functions containing no command, and the calls made to them.
+ * Removes user functions containing no command, and the calls made to them, with the `# kore:ignore` comment right above a call.
  *
  * A function is kept when any resource still mentions its id (a function tag, an advancement reward, an item
  * modifier...), or when a line other than a removable call mentions it (`schedule function`, `return run function`,
@@ -47,10 +48,14 @@ data object PruneEmptyFunctionsPass : DataPackPass {
 			prunedFunctions += pruned.size
 
 			(dataPack.functions + dataPack.generatedFunctions).forEach { function ->
-				val kept = function.lines.filterNot { isRemovableCall(it, prunedIds) }
-				if (kept.size == function.lines.size) return@forEach
+				val calls = function.lines.indices.filterTo(HashSet()) { isRemovableCall(function.lines[it], prunedIds) }
+				if (calls.isEmpty()) return@forEach
 
-				removedCalls += function.lines.size - kept.size
+				/* A `# kore:ignore` goes with the call below it, else it would silence the line taking the place of that call. */
+				val kept = function.lines.filterIndexed { index, line ->
+					index !in calls && !(index + 1 in calls && ignoreComment.matches(line.trim()))
+				}
+				removedCalls += calls.size
 				function.lines.clear()
 				function.lines += kept
 			}

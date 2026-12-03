@@ -5,7 +5,7 @@ nav-title: Optimization
 description: Run whole-pack optimization passes before Kore writes your datapack to prune dead functions, shorten execute chains and sort selectors, or add your own.
 keywords: kore optimization, datapack dead code, prune empty mcfunction, datapack size, minecraft datapack optimization, kore configuration passes
 date-created: 2026-09-05
-date-modified: 2026-11-11
+date-modified: 2026-12-03
 routeOverride: /docs/guides/optimization
 ---
 
@@ -18,6 +18,7 @@ an empty block generates no function at all, and two generated functions with th
 Optimization passes are the opposite: they run once, on the finished pack, right before it is written, when every
 function, tag and resource is known. Every output path runs them, `generate()`, `generateZip()`, `generateJar()`,
 `generateZipBytes()` and `exportAsStrings()` alike. They are disabled by default, since a pass deletes content.
+[Validation](/docs/guides/validation) runs right after them, on the optimized pack.
 
 ## Enabling them
 
@@ -59,7 +60,9 @@ advancement reward or targeted by an item modifier survives even while empty.
 A call is only removed when removing it changes nothing. Lines carrying `store`, `summon`, `on`, `return` or an
 `if function` condition keep their call, because the `execute` chain itself has an effect there, and macro lines
 (starting with `$`) are left alone. A function mentioned by any line that isn't a removable call (`schedule function`,
-`return run function`, a kept call) is kept too, so no line ever points at a missing function.
+`return run function`, a kept call) is kept too, so no line ever points at a missing function. A
+[`# kore:ignore`](/docs/guides/validation#silencing-a-problem) comment right above a removed call is removed with it, so it
+doesn't silence the next line instead.
 
 Pruning repeats until nothing changes, so a function left empty by the removal of its own calls is pruned in turn:
 

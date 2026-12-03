@@ -25,6 +25,7 @@
 				"/docs/guides/configuration",
 				"/docs/guides/debugging",
 				"/docs/guides/optimization",
+				"/docs/guides/validation",
 				"/docs/advanced/test-features",
 				"/docs/advanced/github-actions-publishing",
 				"/docs/advanced/bindings",

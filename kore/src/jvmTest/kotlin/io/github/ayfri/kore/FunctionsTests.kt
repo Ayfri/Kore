@@ -154,6 +154,8 @@ fun functionsTests() = testDataPack("function_tests") {
 		say("Hello with required entry!")
 	}
 
+	functionTag("inside_tag_is_tag_entry")
+
 	function("inside_tag_is_tag_entry") {
 		setTag("tag_entry_tag", entryIsTag = true)
 		say("Hello as tag entry!")

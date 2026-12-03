@@ -39,6 +39,7 @@ import io.github.ayfri.kore.pack.filter
 import io.github.ayfri.kore.pack.pack
 import io.github.ayfri.kore.pack.packFormat
 import io.github.ayfri.kore.utils.*
+import io.github.ayfri.kore.validation.checks.InvalidPathCheck
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.io.files.Path
@@ -60,6 +61,7 @@ fun generatePack(name: String, init: DataPack.() -> Unit = {}) = testDataPack(na
 
 fun mergeDatapacksTests() {
 	var dp1 = generatePack("dp1") {
+		configuration.validation -= InvalidPathCheck
 		function("test space") {
 			say("Hello, world!")
 		}
@@ -74,6 +76,7 @@ fun mergeDatapacksTests() {
 	}
 
 	dp1 = generatePack("dp1") {
+		configuration.validation -= InvalidPathCheck
 		function("test space") {
 			say("Hello, world!")
 		}
