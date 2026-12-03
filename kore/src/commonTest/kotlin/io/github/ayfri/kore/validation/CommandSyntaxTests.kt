@@ -119,11 +119,11 @@ class CommandSyntaxTests : FunSpec({
 
 	test("a selector that may select other entities than players is reported where only players are accepted") {
 		val players = "a selector of players only (`@a`, `@p`, `@r`, `@s` or `type=player`)"
-		listOf("@e", "@e[team=red]", "@n", "@e[type=!player]", "@e[type=zombie]").forEach {
+		listOf("@e", "@e[team=red]", "@n", "@e[scores={a=1}]", "@e[type=!player]", "@e[type=zombie]").forEach {
 			errorOf("bossbar set a:b players $it") shouldBe listOf("column 25: expected $players, found `$it`")
 		}
 		diagnosticsOfFile(
-			listOf("@a", "@p", "@r", "@s", "@e[type=player]", "@e[type=minecraft:player]", "@e[level=1..]", "@e[gamemode=!creative]", "@n[scores={a=1}]", "Steve")
+			listOf("@a", "@p", "@r", "@s", "@e[type=player]", "@e[type=minecraft:player]", "@e[level=1..]", "@e[gamemode=!creative]", "@n[advancements={a:b=true}]", "Steve")
 				.joinToString("\n") { "bossbar set a:b players $it" }
 		).shouldBeEmpty()
 	}
@@ -133,7 +133,9 @@ class CommandSyntaxTests : FunSpec({
 		team("team=red,team=") shouldBe listOf("column 6: expected no second `team` option, found `@e[team=red,team=]`")
 		team("limit=1,limit=2") shouldBe listOf("column 6: expected no second `limit` option, found `@e[limit=1,limit=2]`")
 		team("type=!zombie,type=skeleton").size shouldBe 1
-		listOf("team=!a,team=!b", "type=!zombie,type=!skeleton", "tag=a,tag=b", "nbt={},nbt={}", "predicate=a:b,predicate=a:c").forEach {
+		team("team=!a,team=b").size shouldBe 1
+		team("name=!a,name=b").size shouldBe 1
+		listOf("team=!a,team=!b", "type=!zombie,type=!skeleton", "type=#a,type=#b", "type=#a,type=!zombie", "tag=a,tag=b", "nbt={},nbt={}", "predicate=a:b,predicate=a:c").forEach {
 			team(it).shouldBeEmpty()
 		}
 	}

@@ -47,6 +47,23 @@ private fun logged(block: () -> Unit): List<Pair<KoreLogger.Level, String>> {
 	return logs
 }
 
+private object CrashingCheck : PackCheck {
+	override val defaultSeverity = Severity.WARNING
+	override val id = "crashing"
+
+	override fun check(index: PackIndex): List<Diagnostic> = error("boom")
+}
+
+private object MixedCheck : PackCheck {
+	override val defaultSeverity = Severity.WARNING
+	override val id = "mixed"
+
+	override fun check(index: PackIndex) = index.functions.flatMap {
+		val location = DiagnosticLocation(it.id, ResourceKinds.FUNCTION)
+		listOf(Diagnostic(this, location, "default"), Diagnostic(this, location, "remark", Severity.INFO))
+	}
+}
+
 private object RemarkCheck : PackCheck {
 	override val defaultSeverity = Severity.INFO
 	override val id = "remark"
@@ -216,6 +233,88 @@ class ValidationTests : FunSpec({
 				addLine("\$say b")
 			}
 		}.diagnostics() shouldBe listOf("[macro] function v:late, line 3: $MACRO_WITHOUT_VARIABLE")
+	}
+
+	test("ignore-file works after blank lines and indented comments") {
+		dataPack("v") {
+			function("spaced") {
+				addBlankLine()
+				addLine("  # kore:ignore-file macro")
+				addLine("\$say a")
+			}
+		}.diagnostics().shouldBeEmpty()
+	}
+
+	test("suppress on several resources writing one path adds up") {
+		dataPack("v") {
+			function("same") {
+				suppress(MacroCheck)
+				addLine("\$say a")
+				addLine("function v:missing")
+			}
+			function("same") {
+				suppress(UndefinedReferenceCheck)
+				addLine("\$say a")
+				addLine("function v:missing")
+			}
+		}.diagnostics().shouldBeEmpty()
+	}
+
+	test("ignore-file works after the start marker of a debug function") {
+		dataPack("v") {
+			function("traced") {
+				startDebug()
+				comment("kore:ignore-file macro")
+				addLine("\$say a")
+			}
+		}.diagnostics().shouldBeEmpty()
+	}
+
+	test("suppress on generated functions merged into one adds up") {
+		dataPack("v") {
+			generatedFunction("g") {
+				suppress(MacroCheck)
+				addLine("\$say a")
+				addLine("function v:missing")
+			}
+			generatedFunction("g") {
+				suppress(UndefinedReferenceCheck)
+				addLine("\$say a")
+				addLine("function v:missing")
+			}
+		}.diagnostics().shouldBeEmpty()
+	}
+
+	test("a check that throws is one warning that no severity override promotes, and the other checks still run") {
+		val pack = dataPack("v") {
+			function("main") { addLine("\$say hi") }
+			configuration {
+				validation {
+					this += CrashingCheck
+					this[CrashingCheck] = Severity.ERROR
+				}
+			}
+		}
+
+		pack.diagnostics() shouldBe listOf(
+			"[macro] function v:main, line 1: $MACRO_WITHOUT_VARIABLE",
+			"[crashing] file pack.mcmeta: check crashed: boom",
+		)
+		pack.validate().last().severity shouldBe Severity.WARNING
+	}
+
+	test("a severity override only replaces the diagnostics that carry the default severity of the check") {
+		val pack = dataPack("v") {
+			function("main") {}
+			configuration {
+				validation {
+					this += MixedCheck
+					this[MixedCheck] = Severity.ERROR
+				}
+			}
+		}
+
+		pack.validate().map { it.severity to it.message } shouldBe listOf(Severity.ERROR to "default", Severity.INFO to "remark")
 	}
 
 	test("suppress silences a check for the file of one resource only, in a function and a generated function with a header") {

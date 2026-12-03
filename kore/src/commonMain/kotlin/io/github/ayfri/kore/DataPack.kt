@@ -240,13 +240,17 @@ class DataPack(val name: String) {
 	* Throws when another generated function already uses the same path with a different body.
 	*/
 	fun addGeneratedFunction(function: Function): FunctionArgument {
-		generatedFunctionsByBody[function.lines]?.takeIf { it.lines == function.lines }?.let { return it }
+		generatedFunctionsByBody[function.lines]?.takeIf { it.lines == function.lines }?.let {
+			it.suppressedChecks += function.suppressedChecks
+			return it
+		}
 
 		val path = function.getFinalPath()
 		generatedFunctionsByPath[path]?.let { existing ->
 			check(existing.lines == function.lines) {
 				"Generated function '${function.asId()}' already exists with a different body, give one of them another name."
 			}
+			existing.suppressedChecks += function.suppressedChecks
 			return existing
 		}
 
@@ -410,7 +414,7 @@ fun DataPack.exportAsStrings(): Map<String, String> {
  * Every file of the pack, and the checks each one suppresses.
  *
  * @property files the pack-relative path (`pack.mcmeta`, `data/...`) to the content, the `pack.mcmeta` first
- * @property suppressed the ids of the checks silenced by `suppress(...)`, by path
+ * @property suppressed the ids of the checks silenced by `suppress(...)`, by path, the union of what the resources writing one path name
  */
 internal data class PackFiles(val files: Map<String, String>, val suppressed: Map<String, Set<String>>)
 
@@ -423,7 +427,7 @@ internal fun DataPack.packFiles(): PackFiles {
 		check(files.getOrPut(path) { content } == content) {
 			"Two resources of datapack '$name' write '$path' with different contents, rename one of them."
 		}
-		if (suppressedChecks.isNotEmpty()) suppressed[path] = suppressedChecks
+		if (suppressedChecks.isNotEmpty()) suppressed[path] = suppressed[path].orEmpty() + suppressedChecks
 	}
 
 	val callers = if (configuration.generateCommentOfGeneratedFunctionCall) functionCallers() else emptyMap()

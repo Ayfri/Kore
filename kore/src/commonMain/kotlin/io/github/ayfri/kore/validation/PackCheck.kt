@@ -22,7 +22,7 @@ package io.github.ayfri.kore.validation
  * Docs: https://kore.ayfri.com/docs/guides/validation
  */
 interface PackCheck {
-	/** The severity of the diagnostics of this check that don't carry another one, unless [Validation.severities] overrides it. */
+	/** The severity of the diagnostics of this check that don't carry another one, which [Validation.severities] can override. */
 	val defaultSeverity: Severity
 
 	/** Kebab-case name used by `# kore:ignore <id>` and in messages, e.g. `undefined-reference`. */

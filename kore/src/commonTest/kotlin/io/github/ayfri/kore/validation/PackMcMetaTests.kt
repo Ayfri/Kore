@@ -21,7 +21,8 @@ private const val INCOMPATIBLE = "the game can't read the format of the pack and
 private const val NOT_A_FORMAT = "that is neither a positive integer nor a `[major, minor]` list"
 
 private fun diagnostics(content: String) = Validation.validatePack(mapOf("pack.mcmeta" to content)) {
-	checks = mutableListOf(PackMcMetaCheck)
+	checks.clear()
+	checks += PackMcMetaCheck
 }
 
 private fun messages(content: String) = diagnostics(content).map { it.message }

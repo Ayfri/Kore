@@ -14,6 +14,7 @@ import io.github.ayfri.kore.validation.checks.MacroCheck
 import io.github.ayfri.kore.validation.checks.PackMcMetaCheck
 import io.github.ayfri.kore.validation.checks.UndeclaredSymbolCheck
 import io.github.ayfri.kore.validation.checks.UndefinedReferenceCheck
+import io.github.ayfri.kore.validation.utils.PACK_MCMETA
 import io.github.ayfri.kore.validation.utils.isValidatedFile
 import io.github.ayfri.kore.validation.utils.packIndexOfFiles
 import kotlinx.io.files.Path
@@ -40,12 +41,12 @@ import kotlinx.io.files.Path
  * @property enabled whether the checks run when the pack is written
  * @property externalNamespaces namespaces of other packs this pack adds files to, never reported as missing
  * @property knownPacks folders or `.zip` files of other packs whose ids count as defined, e.g. a library installed next to the pack
- * @property severities the severity of a check by [PackCheck.id], replacing its [PackCheck.defaultSeverity]
+ * @property severities the severity of a check by [PackCheck.id], replacing its [PackCheck.defaultSeverity] on the diagnostics that carry it
  */
 data class Validation(
-	var checks: MutableList<PackCheck> = defaultChecks(),
+	val checks: MutableList<PackCheck> = defaultChecks(),
 	var enabled: Boolean = true,
-	var externalNamespaces: MutableSet<String> = mutableSetOf(),
+	val externalNamespaces: MutableSet<String> = mutableSetOf(),
 	val knownPacks: MutableList<Path> = mutableListOf(),
 	val severities: MutableMap<String, Severity> = mutableMapOf(),
 ) {
@@ -59,7 +60,10 @@ data class Validation(
 		checks.removeAll { it == check || it.id == check.id }
 	}
 
-	/** Reports every diagnostic of [check] with [severity], whatever its own. */
+	/**
+	 * Reports the diagnostics of [check] that carry its [PackCheck.defaultSeverity] with [severity]. The ones a check gives
+	 * another severity on purpose keep it, so `this[CommandSyntaxCheck] = Severity.ERROR` leaves its `INFO` remarks alone.
+	 */
 	operator fun set(check: PackCheck, severity: Severity) {
 		severities[check.id] = severity
 	}
@@ -85,7 +89,7 @@ data class Validation(
 		 *
 		 * The `data` folder is checked, and what the overlays listed in `pack.mcmeta` define counts as defined without being checked.
 		 * A pack nested in a folder (`repo-main/data/...`) is found. `# kore:ignore <id>` above a line and `# kore:ignore-file <id>`
-		 * on the first line of a function silence a check. Synchronous: only where there is a real filesystem, JVM and Node.js.
+		 * among the blank and comment lines opening a function silence a check. Synchronous: only where there is a real filesystem, JVM and Node.js.
 		 * In the browser, give the files to the overload taking a map.
 		 *
 		 * Docs: https://kore.ayfri.com/docs/guides/validation
@@ -147,27 +151,43 @@ private fun Validation.collect(packFiles: PackFiles, mergedPacks: List<Path> = e
 	val suppressed = packFiles.suppressed.mapNotNull { (path, ids) -> parsePackFilePath(path)?.let { DiagnosticLocation(it.id, it.folder) to ids } }.toMap()
 
 	return checks
-		.flatMap { it.check(index) }
-		.map { diagnostic -> severities[diagnostic.check.id]?.let { diagnostic.copy(severity = it) } ?: diagnostic }
+		.flatMap { check ->
+			runCatching { check.check(index).map { it.withSeverityOf(severities) } }.getOrElse { listOf(it.asDiagnostic(check)) }
+		}
 		.filterNot { it.isSuppressed(index, suppressed[it.location.copy(line = null)].orEmpty()) }
 }
+
+private fun Diagnostic.withSeverityOf(severities: Map<String, Severity>): Diagnostic {
+	val override = severities[check.id]
+	return if (override != null && severity == check.defaultSeverity) copy(severity = override) else this
+}
+
+/** A check that throws must not abort the build it is only there to inspect, so its crash is one warning that no override changes. */
+private fun Throwable.asDiagnostic(check: PackCheck) = Diagnostic(
+	check,
+	DiagnosticLocation(PACK_MCMETA, ResourceKinds.ROOT_FILE),
+	"check crashed: ${message ?: this::class.simpleName}",
+	Severity.WARNING,
+)
 
 /** A trimmed `# kore:ignore <ids>` line, the ids being its first group. */
 internal val ignoreComment = Regex("""#\s*kore:ignore\s+(.+)""")
 private val ignoreFile = Regex("""#\s*kore:ignore-file\s+(.+)""")
+private val debugStartMarker = Regex("""^tellraw @a .*Running function """)
 private val ignoreSeparator = Regex("""[\s,]+""")
 
 private fun ignoredIds(line: String, comment: Regex) = comment.matchEntire(line.trim())?.groupValues?.get(1)?.split(ignoreSeparator).orEmpty()
 
 /**
  * Whether this diagnostic is silenced by [suppressed], the ids `suppress(...)` names for its file, by a `# kore:ignore-file <id>`
- * comment among the first lines of its function, or by a `# kore:ignore <id>` comment on the line above it.
+ * comment among the blank and `#` lines opening its function (after the start marker of a debug function), or by a
+ * `# kore:ignore <id>` comment on the line above it.
  */
 private fun Diagnostic.isSuppressed(index: PackIndex, suppressed: Set<String>): Boolean {
 	if (check.id in suppressed) return true
 
 	val function = index.functionsById[location.id]?.takeIf { location.kind == ResourceKinds.FUNCTION } ?: return false
-	if (function.lines.takeWhile { it.startsWith('#') }.any { check.id in ignoredIds(it, ignoreFile) }) return true
+	if (function.lines.dropWhile(debugStartMarker::containsMatchIn).takeWhile { it.isBlank() || it.trim().startsWith('#') }.any { check.id in ignoredIds(it, ignoreFile) }) return true
 
 	val lineAbove = location.line?.let { function.lines.getOrNull(it - 2) } ?: return false
 	return check.id in ignoredIds(lineAbove, ignoreComment)

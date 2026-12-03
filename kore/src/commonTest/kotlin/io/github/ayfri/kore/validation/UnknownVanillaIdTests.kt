@@ -11,7 +11,8 @@ private const val MAIN = "data/v/function/main.mcfunction"
 /** The messages of `unknown-vanilla-id` for a pack made of [files], a `v:main` function holding [main] included when given. */
 private fun unknown(main: String? = null, files: Map<String, String> = emptyMap()) =
 	Validation.validatePack(files + listOfNotNull(main?.let { MAIN to it })) {
-		checks = mutableListOf(UnknownVanillaIdCheck)
+		checks.clear()
+		checks += UnknownVanillaIdCheck
 	}.map { "${it.location.line ?: it.location} ${it.message}" }
 
 private fun missing(label: String, id: String, hint: String = "") = "uses the $label `$id`, which doesn't exist in Minecraft $MINECRAFT_VERSION$hint"

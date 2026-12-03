@@ -12,7 +12,8 @@ private fun undeclared(main: String, setup: String = DECLARATIONS, files: Map<St
 	Validation.validatePack(
 		files + mapOf("data/v/function/main.mcfunction" to main, "data/v/function/setup.mcfunction" to setup)
 	) {
-		checks = mutableListOf(UndeclaredSymbolCheck)
+		checks.clear()
+		checks += UndeclaredSymbolCheck
 		externalNamespaces += "bs"
 	}.map { "${it.location.line} ${it.message}" }
 

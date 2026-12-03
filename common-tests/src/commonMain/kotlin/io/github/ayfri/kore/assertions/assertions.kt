@@ -68,7 +68,10 @@ infix fun Command.assertsIs(string: String) = also {
 	val command = toString()
 	command shouldBeAcrossPlatforms string
 
-	val problems = Validation.validatePack(mapOf("data/t/function/c.mcfunction" to command)) { checks = mutableListOf(CommandSyntaxCheck) }
+	val problems = Validation.validatePack(mapOf("data/t/function/c.mcfunction" to command)) {
+		checks.clear()
+		checks += CommandSyntaxCheck
+	}
 	check(problems.isEmpty()) { "The game can't read `$command`: ${problems.joinToString { it.message }}. Use assertsIsInvalid if that is on purpose." }
 	recordCommand(command)
 }

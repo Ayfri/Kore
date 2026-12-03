@@ -75,7 +75,8 @@ class ExternalPackFilesTests : FunSpec({
 		File(library, "data/minecraft/tags/item/from_library.json").apply { parentFile.mkdirs() }.writeText("""{"values":["minecraft:stick"]}""")
 
 		fun messages(block: Validation.() -> Unit) = Validation.validatePack(main.absolutePath) {
-			checks = mutableListOf(UnknownVanillaIdCheck)
+			checks.clear()
+			checks += UnknownVanillaIdCheck
 			block()
 		}.map { it.message }
 

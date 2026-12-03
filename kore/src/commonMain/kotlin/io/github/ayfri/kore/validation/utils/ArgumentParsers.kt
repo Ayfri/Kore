@@ -177,14 +177,14 @@ private val swizzle = ArgumentParser { reader, _ ->
 	if (axes.all { it in "xyz" } && axes.toSet().size == axes.length) null else "axes among `x`, `y` and `z`".also { reader.cursor = start }
 }
 
-/** The options the game takes once, and the ones taking a positive value once, then only negated ones (`team=!a,team=!b`). */
+/** The options the game takes once, and the ones taking a positive value once, then only negated ones (`team=!a,team=!b`) or, for `type`, tags. */
 private val onceOptions = setOf(
 	"advancements", "distance", "dx", "dy", "dz", "level", "limit", "scores", "sort", "x", "x_rotation", "y", "y_rotation", "z",
 )
 private val invertableOptions = setOf("gamemode", "name", "team", "type")
 
 /** The options that leave only players to the selector, the others letting `@e` and `@n` select any entity. */
-private val playerOptions = setOf("gamemode", "level", "scores")
+private val playerOptions = setOf("advancements", "gamemode", "level")
 
 /**
  * Reads a selector, the cursor being on its `@`. The names of its options aren't checked. Like the game, a selector that may
@@ -215,7 +215,7 @@ private fun CommandReader.readSelector(isSingle: Boolean, isPlayersOnly: Boolean
 	}
 
 	val repeated = options.groupBy({ it.first }, { it.second }).entries.firstOrNull { (key, values) ->
-		values.size > 1 && (key in onceOptions || key in invertableOptions && values.any { !it.startsWith('!') })
+		values.size > 1 && (key in onceOptions || key in invertableOptions && values.any { !it.startsWith('!') && !(key == "type" && it.startsWith('#')) })
 	}?.key
 	if (repeated != null) {
 		cursor = start
