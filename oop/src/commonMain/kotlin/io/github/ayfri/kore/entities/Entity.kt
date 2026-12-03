@@ -203,7 +203,10 @@ fun Entity.giveItem(item: ItemArgument, count: Int = 1) = fn.give(asSelector(), 
 /** Adds this entity to the team named [team]. */
 context(fn: Function)
 fun Entity.joinTeam(team: String) = fn.teams {
-	join(team, asSelector { this.team = null })
+	join(team, asSelector {
+		clearTeams()
+		this.team = null
+	})
 }.also { this.team = team }
 
 /** Adds this entity to an existing [Team] handle. */

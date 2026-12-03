@@ -4,6 +4,7 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.arguments.chatcomponents.ChatComponents
 import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.arguments.colors.BossBarColor
+import io.github.ayfri.kore.arguments.types.literals.allPlayers
 import io.github.ayfri.kore.arguments.types.resources.BossBarArgument
 import io.github.ayfri.kore.commands.BossBarStyle
 import io.github.ayfri.kore.commands.bossBar
@@ -11,7 +12,6 @@ import io.github.ayfri.kore.entities.Entity
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.load
 import io.github.ayfri.kore.teams.Team
-import io.github.ayfri.kore.teams.members
 
 /** Configures a boss bar before it is registered into the datapack. */
 data class BossBarConfig(
@@ -56,7 +56,7 @@ data class BossBarHandle(val config: BossBarConfig) {
 
 	/** Sets the players that should currently see this boss bar from all members of [team]. */
 	context(fn: Function)
-	fun setPlayers(team: Team) = setPlayers(team.members())
+	fun setPlayers(team: Team) = fn.bossBar(argument) { setPlayers(allPlayers { this.team = team.name }) }
 
 	/** Changes the vanilla boss bar rendering style. */
 	context(fn: Function)

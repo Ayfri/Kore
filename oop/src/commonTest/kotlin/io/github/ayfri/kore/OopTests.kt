@@ -144,7 +144,7 @@ fun oopTests() = dataPack("oop") {
 			run {
 				player.joinTeam("red")
 			}
-		} assertsIs "execute if score @e[gamemode=survival,limit=1,name=Ayfri,team=red,type=minecraft:player] deathCount matches 2.. run team join red @e[gamemode=survival,limit=1,name=Ayfri,team=red,team=,type=minecraft:player]"
+		} assertsIs "execute if score @e[gamemode=survival,limit=1,name=Ayfri,team=red,type=minecraft:player] deathCount matches 2.. run team join red @e[gamemode=survival,limit=1,name=Ayfri,team=,type=minecraft:player]"
 		lines.size assertsIs 1
 	}
 
@@ -189,7 +189,7 @@ fun oopTests() = dataPack("oop") {
 				bold = true
 			}) assertsIs """team modify red prefix {"type":"text","bold":true,"color":"dark_red","text":"RED "}"""
 			addMembers(player)
-			teamBar.setPlayers(this) assertsIs "bossbar set oop:team_bar players @e[team=red]"
+			teamBar.setPlayers(this) assertsIs "bossbar set oop:team_bar players @a[team=red]"
 			clearMembers() assertsIs "team empty red"
 		}
 

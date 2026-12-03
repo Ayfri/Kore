@@ -134,6 +134,9 @@ data class SelectorArguments(
 			else _teams += StringOption(value)
 		}
 
+	/** Drops every `team` filter, e.g. to select by identity an entity whose team is about to change. */
+	fun clearTeams() = _teams.clear()
+
 	/** Filter by entity type or entity type tag for this selector (maps to the `type` argument). */
 	var type
 		get() = (_types.firstOrNull() ?: EntityTypeOption()).value
