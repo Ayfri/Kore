@@ -8,7 +8,6 @@ import io.github.ayfri.kore.features.advancements.AdvancementReward
 import io.github.ayfri.kore.features.advancements.advancement
 import io.github.ayfri.kore.features.tags.functionTag
 import io.github.ayfri.kore.functions.function
-import io.github.ayfri.kore.generated.arguments.tagged.LootTableTagArgument
 import io.github.ayfri.kore.generated.arguments.types.AdvancementArgument
 import io.github.ayfri.kore.generated.arguments.types.LootTableArgument
 import io.github.ayfri.kore.generated.arguments.types.RecipeArgument
@@ -67,7 +66,7 @@ class ExternalPackTests : FunSpec({
 				MAIN to "say hi",
 				"data/v/advancement/a.json" to """{"parent":"v:typo","rewards":{"function":"v:nofn","loot":"v:l","recipes":["v:r","minecraft:stick"]}}""",
 				"data/v/advancement/b.json" to """{"rewards":{"loot":["v:l1","minecraft:chests/igloo_chest"]}}""",
-				"data/v/advancement/c.json" to """{"rewards":{"loot":["#v:lt",{"pools":[]}]}}""",
+				"data/v/advancement/c.json" to """{"rewards":{"loot":["minecraft:chests/igloo_chest",{"pools":[]}]}}""",
 				"data/v/advancement/d.json" to """{"rewards":{"loot":{"pools":[]}}}""",
 			)
 		) shouldBe listOf(
@@ -76,7 +75,6 @@ class ExternalPackTests : FunSpec({
 			"[undefined-reference] advancement v:a: uses the loot table `v:l`, which the pack never defines",
 			"[undefined-reference] advancement v:a: uses the recipe `v:r`, which the pack never defines",
 			"[undefined-reference] advancement v:b: uses the loot table `v:l1`, which the pack never defines",
-			"[undefined-reference] advancement v:c: uses the loot table tag `#v:lt`, which the pack never defines",
 		)
 	}
 
@@ -255,12 +253,12 @@ class ExternalPackTests : FunSpec({
 				parent = AdvancementArgument("typo", "v")
 				rewards = AdvancementReward(function = FunctionArgument("nofn", "v"), recipes = listOf(RecipeArgument("r", "v")))
 			}
-			advancement("tagged") { rewards = AdvancementReward(loot = listOf(LootTableTagArgument("lt", "v"), LootTableArgument("l", "v"))) }
+			advancement("tagged") { rewards = AdvancementReward(loot = listOf(LootTableArgument("l", "v"))) }
 			configuration.validation.enabled = false
 		}
 
 		val fromPack = pack.validate().map(Diagnostic::toString)
-		fromPack.size shouldBe 11
+		fromPack.size shouldBe 10
 		diagnostics(pack.exportAsStrings()) shouldBe fromPack
 	}
 })

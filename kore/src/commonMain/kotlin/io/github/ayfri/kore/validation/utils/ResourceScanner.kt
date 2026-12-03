@@ -1,22 +1,11 @@
 package io.github.ayfri.kore.validation.utils
 
-import io.github.ayfri.kore.validation.DiagnosticLocation
 import io.github.ayfri.kore.validation.ResourceKinds
 import io.github.ayfri.kore.validation.ValidatedResource
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-
-/**
- * An id called or used somewhere in the pack.
- *
- * @property id the id, without the `#` of a tag
- * @property kind the data folder of [id], as [io.github.ayfri.kore.validation.PackIndex.isDefined] takes it
- * @property location where it is written
- * @property isRequired `false` for a tag entry the game skips when it doesn't exist
- */
-internal data class ResourceReference(val id: String, val kind: String, val location: DiagnosticLocation, val isRequired: Boolean)
 
 /**
  * Finds the ids the JSON of a resource calls or uses, only at the positions that can't be anything else:
@@ -57,7 +46,7 @@ internal object ResourceScanner {
 			ResourceKinds.ADVANCEMENT -> {
 				ids(ResourceKinds.ADVANCEMENT, root?.get("parent"))
 				ids(ResourceKinds.FUNCTION, rewards?.get("function"))
-				ids(ResourceKinds.LOOT_TABLE, rewards?.get("loot"), ResourceKinds.LOOT_TABLE_TAG)
+				ids(ResourceKinds.LOOT_TABLE, rewards?.get("loot"))
 				ids(ResourceKinds.RECIPE, rewards?.get("recipes"))
 			}
 

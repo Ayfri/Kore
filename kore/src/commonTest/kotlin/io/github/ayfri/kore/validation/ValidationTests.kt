@@ -18,7 +18,6 @@ import io.github.ayfri.kore.functions.generatedFunction
 import io.github.ayfri.kore.functions.load
 import io.github.ayfri.kore.functions.macro
 import io.github.ayfri.kore.functions.tick
-import io.github.ayfri.kore.generated.arguments.tagged.LootTableTagArgument
 import io.github.ayfri.kore.generated.arguments.types.AdvancementArgument
 import io.github.ayfri.kore.generated.arguments.types.LootTableArgument
 import io.github.ayfri.kore.generated.arguments.types.RecipeArgument
@@ -204,6 +203,48 @@ class ValidationTests : FunSpec({
 		}.diagnostics() shouldBe listOf("[macro] function v:main, line 1: $MACRO_WITHOUT_VARIABLE")
 	}
 
+	test("ignore-file works after leading comments, and not after a command") {
+		dataPack("v") {
+			function("documented") {
+				comment("Written by hand")
+				comment("kore:ignore-file macro")
+				addLine("\$say a")
+			}
+			function("late") {
+				addLine("say a")
+				comment("kore:ignore-file macro")
+				addLine("\$say b")
+			}
+		}.diagnostics() shouldBe listOf("[macro] function v:late, line 3: $MACRO_WITHOUT_VARIABLE")
+	}
+
+	test("suppress silences a check for the file of one resource only, in a function and a generated function with a header") {
+		dataPack("v") {
+			configuration { generateCommentOfGeneratedFunctionCall = true }
+			function("main") {
+				suppress(MacroCheck)
+				addLine("\$say a")
+				addLine("function v:generated_scopes/g")
+				addLine("function v:generated_scopes/h")
+			}
+			function("other") { addLine("\$say b") }
+			generatedFunction("g") {
+				suppress(MacroCheck)
+				addLine("\$say c")
+			}
+			generatedFunction("h") { addLine("\$say d") }
+			advancement("orphan") {
+				suppress(UndefinedReferenceCheck)
+				parent = AdvancementArgument("typo", "v")
+			}
+			advancement("other_orphan") { parent = AdvancementArgument("typo", "v") }
+		}.diagnostics() shouldBe listOf(
+			"[macro] function v:other, line 1: $MACRO_WITHOUT_VARIABLE",
+			"[macro] function v:generated_scopes/h, line 2: $MACRO_WITHOUT_VARIABLE",
+			"[undefined-reference] advancement v:other_orphan: uses the advancement `v:typo`, which the pack never defines",
+		)
+	}
+
 	test("a call to a function the pack never defines is an error, and validating twice gives the same result") {
 		val pack = dataPack("v") { function("main") { function("missing") } }
 
@@ -326,7 +367,7 @@ class ValidationTests : FunSpec({
 			advancement("rewarded") {
 				rewards = AdvancementReward(
 					function = FunctionArgument("nofn", "v"),
-					loot = listOf(LootTableArgument("l", "v"), LootTableTagArgument("lt", "v"), LootTableArgument("chests/igloo_chest")),
+					loot = listOf(LootTableArgument("l", "v"), LootTableArgument("chests/igloo_chest")),
 					recipes = listOf(RecipeArgument("r", "v"), RecipeArgument("stick")),
 				)
 			}
@@ -334,7 +375,6 @@ class ValidationTests : FunSpec({
 			"[undefined-reference] advancement v:orphan: uses the advancement `v:typo`, which the pack never defines",
 			"[undefined-reference] advancement v:rewarded: calls `v:nofn`, which the pack never defines",
 			"[undefined-reference] advancement v:rewarded: uses the loot table `v:l`, which the pack never defines",
-			"[undefined-reference] advancement v:rewarded: uses the loot table tag `#v:lt`, which the pack never defines",
 			"[undefined-reference] advancement v:rewarded: uses the recipe `v:r`, which the pack never defines",
 		)
 	}

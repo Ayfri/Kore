@@ -28,11 +28,13 @@ data object UndefinedReferenceCheck : PackCheck {
 	override val defaultSeverity = Severity.ERROR
 	override val id = "undefined-reference"
 
-	override fun check(index: PackIndex) = index.references.filter { it.isRequired && index.isMissing(it.kind, it.id) }.map {
-		val isTag = it.kind.startsWith("tags/")
-		val label = it.kind.removePrefix("tags/").replace('_', ' ') + if (isTag) " tag" else ""
-		val id = if (isTag) "#${it.id}" else it.id
-		val use = if (it.kind == ResourceKinds.FUNCTION) "calls `$id`" else "uses the $label `$id`"
-		Diagnostic(this, it.location, "$use, which the pack never defines${index.undefinedHint(it.kind, it.id)}")
-	}.distinct()
+	override fun check(index: PackIndex) = index.references.filter { (reference, _) -> reference.isRequired && index.isMissing(reference.kind, reference.id) }
+		.map { (reference, location) ->
+			val (_, id, kind) = reference
+			val isTag = kind.startsWith("tags/")
+			val label = kind.removePrefix("tags/").replace('_', ' ') + if (isTag) " tag" else ""
+			val shown = if (isTag) "#$id" else id
+			val use = if (kind == ResourceKinds.FUNCTION) "calls `$shown`" else "uses the $label `$shown`"
+			Diagnostic(this, location, "$use, which the pack never defines${index.undefinedHint(kind, id)}")
+		}.distinct()
 }

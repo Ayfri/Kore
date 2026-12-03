@@ -5,7 +5,7 @@ import io.github.ayfri.kore.utils.logicalLines
 import io.github.ayfri.kore.validation.utils.CommandSyntax
 import io.github.ayfri.kore.validation.utils.CommandTree
 import io.github.ayfri.kore.validation.utils.ParsedLine
-import io.github.ayfri.kore.validation.utils.ResourceReference
+import io.github.ayfri.kore.validation.utils.Reference
 import io.github.ayfri.kore.validation.utils.ResourceScanner
 import io.github.ayfri.kore.validation.utils.Symbol
 import kotlinx.serialization.json.JsonElement
@@ -116,8 +116,8 @@ class PackIndex internal constructor(
 	}
 
 	/** Every id the [functions], then the [resources], call or use, once per place writing it. */
-	internal val references: List<ResourceReference> by lazy {
-		uses.flatMap { (location, parsed) -> parsed.references.map { ResourceReference(it.id, it.kind, location, it.isRequired) } }.distinct()
+	internal val references: List<Pair<Reference, DiagnosticLocation>> by lazy {
+		uses.flatMap { (location, parsed) -> parsed.references.map { it to location } }.distinct()
 	}
 
 	/** The objectives, teams and bossbars the [functions], then the [resources], create or use, with where they are written. */

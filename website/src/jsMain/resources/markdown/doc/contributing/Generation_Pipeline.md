@@ -22,7 +22,7 @@ folder. The folder is gitignored: every `kore` compilation regenerates it throug
 
 1. Clear `kore/src/commonMain/kotlin/io/github/ayfri/kore/generated` and (with `--reload-cache`) the download cache.
 2. Download the command tree (`minecraft-generated/reports/commands.json`) and write it as `GeneratedCommandTree`, which
-   the [`command-syntax` check](/docs/guides/validation#command-syntax) parses function lines against.
+   the [`command-syntax` check](/docs/guides/validation#bad-command-syntax) parses function lines against.
 3. Download datapacks, the default datapack version, gamerules and item component types.
 4. Run every simple generator ([`launchAllSimpleGenerators`](https://github.com/ayfri/kore/blob/master/generation/src/main/kotlin/generators/generators.kt)) - lists and registries that become
    enums or enum trees.

@@ -40,7 +40,7 @@ data object UndeclaredSymbolCheck : PackCheck {
 		val declared = declarations.filterValues { kind -> kind.none { it.name == null } }
 			.mapValues { (_, kind) -> kind.mapNotNullTo(linkedSetOf()) { it.name } }
 
-		val siblings = index.references.mapTo(mutableSetOf()) { it.id.substringBefore(':', "minecraft") } - index.ownNamespaces
+		val siblings = index.references.mapTo(mutableSetOf()) { (reference, _) -> reference.id.substringBefore(':', "minecraft") } - index.ownNamespaces
 
 		return symbols.filterNot { it.first.isDeclaration }.distinctBy { it.first }.mapNotNull { (symbol, location) ->
 			val name = symbol.name ?: return@mapNotNull null

@@ -4,8 +4,12 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.arguments.maths.vec3
 import io.github.ayfri.kore.arguments.types.literals.allPlayers
+import io.github.ayfri.kore.arguments.types.literals.literal
 import io.github.ayfri.kore.arguments.types.literals.self
+import io.github.ayfri.kore.assertions.assertsIs
+import io.github.ayfri.kore.assertions.assertsIsInvalid
 import io.github.ayfri.kore.commands.PlaySoundMixer
+import io.github.ayfri.kore.commands.command
 import io.github.ayfri.kore.commands.effect
 import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.kill
@@ -27,9 +31,11 @@ import io.github.ayfri.kore.pack.maxFormat
 import io.github.ayfri.kore.pack.minFormat
 import io.github.ayfri.kore.pack.pack
 import io.github.ayfri.kore.validation.checks.CommandSyntaxCheck
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 
 private val current get() = DataPack.DEFAULT_PACK_FORMAT.major
 
@@ -65,6 +71,14 @@ class CommandSyntaxTests : FunSpec({
 				"      run kill @s",
 			).joinToString("\n")
 		).shouldBeEmpty()
+	}
+
+	test("assertsIs refuses a command the game can't read and assertsIsInvalid accepts it") {
+		val invalid = command("kill", literal("not a target"))
+
+		shouldThrow<IllegalStateException> { invalid assertsIs "kill not a target" }.message!! shouldContain "Use assertsIsInvalid"
+		invalid assertsIsInvalid "kill not a target"
+		shouldThrow<AssertionError> { invalid assertsIsInvalid "kill" }
 	}
 
 	test("numbers and coordinates are read like the game does, on every platform") {
