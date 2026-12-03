@@ -316,7 +316,7 @@ predicate("entity_check") {
 		components {
 			axolotlVariant(AxolotlVariants.CYAN)
 			damage(12)
-			!unbreakable()  // Negated component check
+			unbreakable()  // The game has no negated form in a predicate, `!unbreakable()` only exists in component patches
 		}
 
 		// Check effects
@@ -808,7 +808,8 @@ predicate("any_night_like") {
 }
 ```
 
-A list can mix IDs and inline conditions, but a tag can't be one of its terms, only the whole list.
+A list can mix IDs and inline conditions, but a tag can't be one of its terms, only the whole list: `anyOf` and `allOf`
+throw when a tag sits next to other terms.
 
 A predicate file can't be a bare reference because the game reads the file as an inline condition: Kore throws when it
 generates one. Cyclic references (predicate A references B, which references A) make the pack fail to load.

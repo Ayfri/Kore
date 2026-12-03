@@ -1,6 +1,7 @@
 package io.github.ayfri.kore.features.predicates.conditions
 
 import io.github.ayfri.kore.DataPack
+import io.github.ayfri.kore.arguments.types.TaggedResourceLocationArgument
 import io.github.ayfri.kore.features.predicates.Predicate
 import io.github.ayfri.kore.generated.arguments.PredicateOrTagArgument
 import io.github.ayfri.kore.generated.arguments.tagged.PredicateTagArgument
@@ -30,6 +31,12 @@ data class PredicateReference(var id: PredicateOrTagArgument) : PredicateConditi
 		)
 	}
 }
+
+/** The game reads `terms` as a holder set, so a `#tag` is valid as the whole field and never next to other terms. */
+internal fun List<PredicateCondition>.requireTagOnlyAlone() =
+	require(size == 1 || none { it is PredicateReference && it.id is TaggedResourceLocationArgument }) {
+		"A predicate tag can only be the whole terms of a condition, not one of its terms."
+	}
 
 /**
  * Adds a [PredicateReference] condition pointing at [predicate].

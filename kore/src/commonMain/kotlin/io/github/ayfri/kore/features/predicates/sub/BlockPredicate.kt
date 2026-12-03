@@ -1,6 +1,6 @@
 package io.github.ayfri.kore.features.predicates.sub
 
-import io.github.ayfri.kore.arguments.components.ComponentsPatch
+import io.github.ayfri.kore.arguments.components.Components
 import io.github.ayfri.kore.arguments.components.matchers.DataComponentPredicate
 import io.github.ayfri.kore.arguments.types.BlockOrTagArgument
 import io.github.ayfri.kore.serializers.InlinableList
@@ -21,7 +21,7 @@ import net.benwoodworth.knbt.NbtCompoundBuilder
 @Serializable
 data class BlockPredicate(
 	var blocks: InlinableList<BlockOrTagArgument>? = null,
-	var components: ComponentsPatch? = null,
+	var components: Components? = null,
 	@Serializable(NbtCompoundAsJsonSerializer::class) var nbt: NbtCompound? = null,
 	var predicates: DataComponentPredicate? = null,
 	override var state: Map<String, String>? = null,
@@ -37,8 +37,8 @@ fun BlockPredicate.blocks(vararg blocks: BlockOrTagArgument) {
 }
 
 /** Matches exact data component values on the block entity. */
-fun BlockPredicate.components(block: ComponentsPatch.() -> Unit) {
-	components = ComponentsPatch().apply(block)
+fun BlockPredicate.components(block: Components.() -> Unit) {
+	components = Components().apply(block)
 }
 
 /** Matches the block entity NBT. */

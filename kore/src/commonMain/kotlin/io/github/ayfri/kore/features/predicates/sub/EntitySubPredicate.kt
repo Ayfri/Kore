@@ -2,7 +2,7 @@ package io.github.ayfri.kore.features.predicates.sub
 
 import io.github.ayfri.kore.arguments.ItemSlot
 import io.github.ayfri.kore.arguments.ItemSlotType
-import io.github.ayfri.kore.arguments.components.ComponentsPatch
+import io.github.ayfri.kore.arguments.components.Components
 import io.github.ayfri.kore.arguments.components.matchers.DataComponentPredicate
 import io.github.ayfri.kore.generated.arguments.EntityTypeOrTagArgument
 import io.github.ayfri.kore.generated.arguments.types.MobEffectArgument
@@ -45,10 +45,10 @@ sealed class EntitySubPredicate {
 
 /** Matches exact data component values on the entity, keyed under `minecraft:components`. */
 @Serializable(with = ComponentsSubPredicate.Companion.Serializer::class)
-data class ComponentsSubPredicate(val components: ComponentsPatch) : EntitySubPredicate() {
+data class ComponentsSubPredicate(val components: Components) : EntitySubPredicate() {
 	companion object {
-		data object Serializer : InlineAutoSerializer<ComponentsSubPredicate, ComponentsPatch>(
-			ComponentsPatch.serializer(), ComponentsSubPredicate::components, ::ComponentsSubPredicate, "ComponentsSubPredicate"
+		data object Serializer : InlineAutoSerializer<ComponentsSubPredicate, Components>(
+			Components.serializer(), ComponentsSubPredicate::components, ::ComponentsSubPredicate, "ComponentsSubPredicate"
 		)
 	}
 }
@@ -269,8 +269,8 @@ internal data object EntitySlotsSerializer : KSerializer<Map<ItemSlot, ItemStack
 }
 
 /** Matches exact data component values on the entity. */
-fun EntityPredicate.components(init: ComponentsPatch.() -> Unit) {
-	subPredicates += ComponentsSubPredicate(ComponentsPatch().apply(init))
+fun EntityPredicate.components(init: Components.() -> Unit) {
+	subPredicates += ComponentsSubPredicate(Components().apply(init))
 }
 
 /** Matches the distance between the entity and the loot context origin. */

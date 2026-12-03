@@ -14,7 +14,11 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class AllOf(
 	var terms: InlinableList<PredicateCondition> = emptyList(),
-) : PredicateCondition()
+) : PredicateCondition() {
+	init {
+		terms.requireTagOnlyAlone()
+	}
+}
 
 /** Adds an [AllOf] condition passing when every condition declared in [terms] passes. */
 fun Predicate.allOf(terms: Predicate.() -> Unit = {}) {

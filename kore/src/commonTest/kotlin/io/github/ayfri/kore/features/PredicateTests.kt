@@ -248,7 +248,7 @@ fun DataPack.predicateTests() {
 			components {
 				axolotlVariant(AxolotlVariants.CYAN)
 				damage(12)
-				!unbreakable()
+				unbreakable()
 			}
 
 			effects {
@@ -347,7 +347,7 @@ fun DataPack.predicateTests() {
 				"minecraft:components": {
 					"axolotl/variant": "cyan",
 					"damage": 12,
-					"!unbreakable": {}
+					"unbreakable": {}
 				},
 				"minecraft:effects": {
 					"minecraft:invisibility": {
@@ -774,11 +774,20 @@ fun DataPack.predicateTests() {
 	""".trimIndent()
 	roundTrip(predicates.last())
 
+	shouldThrowAny {
+		predicate("reference_mixed_any_of") {
+			anyOf {
+				randomChance(0.5f)
+				reference("my_pack:a")
+				reference(PredicateTagArgument("t", "my_pack"))
+			}
+		}
+	}
+
 	predicate("reference_mixed_any_of") {
 		anyOf {
 			randomChance(0.5f)
 			reference("my_pack:a")
-			reference(PredicateTagArgument("t", "my_pack"))
 		}
 	}
 
@@ -790,8 +799,7 @@ fun DataPack.predicateTests() {
 					"type": "minecraft:random_chance",
 					"chance": 0.5
 				},
-				"my_pack:a",
-				"#my_pack:t"
+				"my_pack:a"
 			]
 		}
 	""".trimIndent()
