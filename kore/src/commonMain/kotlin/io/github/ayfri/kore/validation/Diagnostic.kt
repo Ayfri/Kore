@@ -23,7 +23,7 @@ data class DiagnosticLocation(val id: String, val kind: String, val line: Int? =
  * @property check the check that reported it
  * @property location where it was found
  * @property message what is wrong and what the game does about it
- * @property severity defaults to [PackCheck.defaultSeverity], replaced by [Validation.severityOf] when a pack is validated
+ * @property severity defaults to [PackCheck.defaultSeverity], replaced when a pack is validated by the one set in [Validation.severities]
  *
  * ```
  * [undefined-function] function my_pack:main, line 3: calls `my_pack:missing`, which the pack never defines

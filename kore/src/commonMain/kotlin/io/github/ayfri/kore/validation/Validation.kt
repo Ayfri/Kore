@@ -58,12 +58,12 @@ data class Validation(
 		checks.removeAll { it == check || it.id == check.id }
 	}
 
-	/** Reports the diagnostics of [check] with [severity] instead of its [PackCheck.defaultSeverity]. */
+	/** Reports every diagnostic of [check] with [severity], whatever its own. */
 	operator fun set(check: PackCheck, severity: Severity) {
 		severities[check.id] = severity
 	}
 
-	/** The severity the diagnostics of [check] are reported with. */
+	/** The severity set for [check], else its [PackCheck.defaultSeverity]. A check can give a single diagnostic a lower one. */
 	fun severityOf(check: PackCheck) = severities[check.id] ?: check.defaultSeverity
 
 	companion object {
@@ -149,7 +149,7 @@ private fun DataPack.collectDiagnostics(isComplete: Boolean) = configuration.val
 
 private fun Validation.collect(index: PackIndex) = checks
 	.flatMap { it.check(index) }
-	.map { it.copy(severity = severityOf(it.check)) }
+	.map { diagnostic -> severities[diagnostic.check.id]?.let { diagnostic.copy(severity = it) } ?: diagnostic }
 	.filterNot { it.isSuppressed(index) }
 
 /** A trimmed `# kore:ignore <ids>` line, the ids being its first group. */

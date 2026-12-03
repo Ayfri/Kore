@@ -8,6 +8,7 @@ import io.github.ayfri.kore.validation.ResourceKinds
 import io.github.ayfri.kore.validation.ValidatedAdvancement
 import io.github.ayfri.kore.validation.ValidatedFunction
 import io.github.ayfri.kore.validation.ValidatedFunctionTag
+import io.github.ayfri.kore.validation.ValidatedResource
 import io.github.ayfri.kore.validation.ValidatedTagEntry
 
 /** The data folder of this resource, the type of the tag included for a tag. */
@@ -19,11 +20,11 @@ private fun Generator.idIn(pack: DataPack) = "${namespace ?: pack.name}:$fileNam
 /** Reads the model of this pack, the typed functions and resources, into the source-neutral [PackIndex] the checks run on. */
 internal fun DataPack.toPackIndex(isComplete: Boolean): PackIndex {
 	val allFunctions = functions + generatedFunctions
-	val resources = generators.flatten()
+	val files = generators.flatten()
 	val definedIds = mutableMapOf<String, MutableSet<String>>()
 
 	allFunctions.forEach { definedIds.getOrPut(ResourceKinds.FUNCTION, ::linkedSetOf) += it.asId() }
-	resources.forEach { definedIds.getOrPut(it.kind, ::linkedSetOf) += it.idIn(this) }
+	files.forEach { definedIds.getOrPut(it.kind, ::linkedSetOf) += it.idIn(this) }
 
 	return PackIndex(
 		advancements = advancements.map { advancement ->
@@ -43,7 +44,12 @@ internal fun DataPack.toPackIndex(isComplete: Boolean): PackIndex {
 			ValidatedFunctionTag(tag.idIn(this), tag.values.map { ValidatedTagEntry(it.name, it.required != false) })
 		},
 		isComplete = isComplete,
+		legacyIds = emptyMap(),
 		overlayIds = emptyMap(),
+		/* A resource that can't be serialized is left out: writing the pack fails on it with its own message. */
+		lazyResources = lazy {
+			files.mapNotNull { runCatching { ValidatedResource(it.idIn(this), it.generateJsonElement(this), it.kind) }.getOrNull() }
+		},
 		unreadableResources = emptyList(),
 	)
 }

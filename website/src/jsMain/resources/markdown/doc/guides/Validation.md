@@ -24,7 +24,7 @@ dataPack("my_pack") {
 
 ```
 Datapack 'my_pack' failed validation with 1 problem(s):
-[undefined-function] function my_pack:main, line 1: calls `my_pack:mian`, which the pack never defines
+[undefined-function] function my_pack:main, line 1: calls `my_pack:mian`, which the pack never defines, did you mean `my_pack:main`?
 Put `# kore:ignore <check>` above a line, or change the check in `configuration { validation { } }`.
 ```
 
@@ -37,17 +37,17 @@ them, so one run shows every problem. Lesser ones are logged through `KoreLogger
 
 Each check has a kebab-case id, used in the messages, in `# kore:ignore` and in the configuration.
 
-| Id                                | Default | What it catches                                                                                                       |
-|-----------------------------------|---------|-----------------------------------------------------------------------------------------------------------------------|
-| `undefined-function`              | error   | A `function`, `schedule function`, `execute if function` or function tag call the pack never defines.                 |
-| `undefined-resource`              | error   | A predicate, loot table or item modifier used by a command that the pack never defines.                               |
-| `broken-function-tag`             | error   | A function tag the game fails to load: a required entry that doesn't exist, a required tag that fails, or a cycle.    |
-| `undefined-advancement-reference` | error   | An advancement whose parent, reward function, reward loot tables or reward recipes the pack never defines.            |
-| `missing-macro-argument`          | error   | A call of a macro function with a literal compound lacking one of its `$(variable)`s, which does nothing in game.     |
-| `macro-line-without-variable`     | error   | A line starting with `$` that uses no `$(variable)`, which makes the game drop the whole function.                    |
-| `variable-outside-macro-line`     | warning | A `$(variable)` on a line that doesn't start with `$`, written as plain text instead of being replaced.               |
-| `invalid-path`                    | error   | A namespace or a path with a character outside `a-z 0-9 _ . -` (and `/` in a path), which the game skips.             |
-| `invalid-json`                    | error   | A function tag or advancement file with malformed JSON or the wrong shape. Only on [external packs](#external-packs). |
+| Id                                | Default | What it catches                                                                                                    |
+|-----------------------------------|---------|--------------------------------------------------------------------------------------------------------------------|
+| `undefined-function`              | error   | A call of a function or a function tag the pack never defines, in a [command or a resource](#where-references-are-read). |
+| `undefined-resource`              | error   | A predicate, loot table or item modifier the pack never defines, used by a [command or a resource](#where-references-are-read). |
+| `broken-function-tag`             | error   | A function tag the game fails to load: a required entry that doesn't exist, a required tag that fails, or a cycle. |
+| `undefined-advancement-reference` | error   | An advancement whose parent, reward function, reward loot tables or reward recipes the pack never defines.         |
+| `missing-macro-argument`          | error   | A call of a macro function with a literal compound lacking one of its `$(variable)`s, which does nothing in game.  |
+| `macro-line-without-variable`     | error   | A line starting with `$` that uses no `$(variable)`, which makes the game drop the whole function.                 |
+| `variable-outside-macro-line`     | warning | A `$(variable)` on a line that doesn't start with `$`, written as plain text instead of being replaced.            |
+| `invalid-path`                    | error   | A namespace or a path with a character outside `a-z 0-9 _ . -` (and `/` in a path), which the game skips.          |
+| `invalid-json`                    | error   | A malformed JSON file, or a function tag or advancement of the wrong shape. Only on [external packs](#external-packs). A trailing comma or a comment is only a warning: the game may reject it, and the file is still read. |
 
 Like the game, the checks read a line ending with `\` together with the next one, so a
 [command split over several lines](https://minecraft.wiki/w/Function_(Java_Edition)) is checked as one and reported on its
@@ -61,6 +61,48 @@ The reference checks only look at the namespaces the pack owns, so a missing id 
 - `minecraft` is never owned, and neither is a namespace that only holds tags, since adding to the tag of a library
   (`#bs.load:...`) is the normal way to hook into it.
 - Calls to a function of another pack or of the game are never reported, whatever their id.
+
+## Where references are read
+
+A function called from a button is as easy to misspell as one called from a function. `undefined-function` and
+`undefined-resource` read the commands of the functions, the `run_command`
+[click events](https://minecraft.wiki/w/Text_component_format#Click_event) and
+[dialog actions](https://minecraft.wiki/w/Dialog) written in them or in a resource, and the places of a resource that can
+only hold an id:
+
+```kotlin
+dataPack("my_pack") {
+	function("main") {
+		tellraw(allPlayers(), textComponent("Play") { clickEvent { runCommand("function my_pack:strat") } })
+	}
+	function("start") {}
+}
+// [undefined-function] function my_pack:main, line 1: calls `my_pack:strat`, which the pack never defines, did you mean `my_pack:start`?
+```
+
+| Resource                                   | Ids read                                                                                                         |
+|--------------------------------------------|------------------------------------------------------------------------------------------------------------------|
+| Any                                        | What the commands of its `run_command` actions call or use                                                       |
+| `enchantment`                              | The `function` of a `run_function` effect                                                                        |
+| `predicate`, `loot_table`, `item_modifier` | Predicates written as an id in a `condition`, in the `term` of `inverted` and in the `terms` of `all_of`/`any_of` |
+| `loot_table`, `item_modifier`              | Item modifiers in a `modifier`, in the `functions` of `sequence` and in the `on_pass`/`on_fail` of `filtered`     |
+| `loot_table`, `item_modifier`              | Loot tables in the `value` of a `loot_table` entry                                                               |
+
+What sits under `components`, `custom_data` or `tag` is data of its own and is never read.
+
+## Did you mean
+
+A message about an undefined id names the one probably meant, when the pack defines an id of the same kind two edits away
+or less, at the same path in another of its namespaces, or with the same file name in another folder. The closest one is
+suggested.
+
+On an [external pack](#external-packs), the file of a missing id may sit in a folder that
+[Java Edition 1.21](https://minecraft.wiki/w/Java_Edition_1.21) renamed and the game no longer reads: `functions`,
+`tags/functions`, `predicates`, `loot_tables`, `advancements`, `item_modifiers` or `recipes`. The message then says so:
+
+```
+[undefined-function] function my_pack:main, line 1: calls `my_pack:old`, which the pack never defines, the file is in `data/my_pack/functions/`, a folder the game no longer reads, move it to `data/my_pack/function/`
+```
 
 ## Configuring
 
@@ -123,7 +165,7 @@ optimization pass, logs nothing and throws nothing, and ignores `enabled`:
 val pack = dataPack("my_pack") { function("main") { function("mian") } }
 
 pack.validate().forEach { println(it) }
-// [undefined-function] function my_pack:main, line 1: calls `my_pack:mian`, which the pack never defines
+// [undefined-function] function my_pack:main, line 1: calls `my_pack:mian`, which the pack never defines, did you mean `my_pack:main`?
 ```
 
 A `Diagnostic` holds its `check`, its `location` (the `id` of the resource, its `kind` and the 1-based `line` in a function),
@@ -166,8 +208,8 @@ Validation.validateExternalPack(mapOf("data/my_pack/function/main.mcfunction" to
 
 ## Writing your own check
 
-A check is an object implementing `PackCheck`. It reads a `PackIndex`, plain data about the functions, tags, advancements and
-the ids the pack defines, and returns diagnostics:
+A check is an object implementing `PackCheck`. It reads a `PackIndex`, plain data about the functions, tags, advancements,
+JSON `resources` and ids the pack defines, and returns diagnostics:
 
 ```kotlin
 object NoTodoLines : PackCheck {
@@ -192,18 +234,24 @@ it is `true` only for an id of an owned namespace that the pack never defines, s
 
 - **Merged packs.** With `mergeWithPacks`, the reference checks are skipped, because the files of the merged packs are only
   copied after the pack is checked. The path and macro checks still run.
-- **Text components and nested references.** The commands inside JSON (a `click_event` that runs a command, a `tellraw`
-  component) aren't read, and neither are the references nested in other resources. Only the advancement parent and rewards
-  and the function tag entries are checked.
 - **Which commands.** The calls found are `function`, `schedule function`, `return run`, `execute if function`,
   `execute if predicate`, `execute run`, `loot ... loot|fish` and `item modify`. A function called with arguments from data
-  (`function ns:f with storage ns:s`) isn't checked for its macro variables.
+  (`function ns:f with storage ns:s`) or from a `run_command` action isn't checked for its macro variables.
+- **Click events and dialog actions.** The `clickEvent` form of versions before 1.21.5, a text component written as a string,
+  a `dynamic/run_command` template and a command with an escape such as `A` aren't read.
+- **Resources.** Only the [places listed above](#where-references-are-read) are read. A predicate, loot table or item modifier
+  tag isn't checked there, and neither is the predicate of an advancement, an enchantment or a villager trade, or the loot table
+  of a function such as `set_loot_table`. Besides those places, the advancement parent and rewards and the function tag entries
+  are checked.
+- **Unwritable resources.** `validate()` leaves out a resource of a Kore pack that can't be serialized, like an item modifier
+  without any function: writing the pack fails on it.
 - **Overlays.** A function or a resource defined only in an overlay listed in `pack.mcmeta`
   (`overlays.entries[].directory`) counts as defined, whatever the format range of the overlay. The overlay files themselves
   aren't checked, function tags included, since they may target another game version, and a namespace only an overlay defines
   isn't owned. Without a readable `pack.mcmeta`, no folder is treated as an overlay.
-- **External packs.** The JSON is only parsed for function tags and advancements, so a broken recipe or loot table isn't
-  reported.
+- **External packs.** Beyond its syntax, only the shape of function tags and advancements is checked, so a recipe with a wrong
+  field isn't reported. The `.json` files under `function` and `structure` aren't parsed, since the game doesn't read them, and
+  the files of the folders renamed in 1.21 define nothing.
 - **Invalid ids.** An id with a character outside `a-z 0-9 _ . -` is an error, since the game skips the file.
 - **Overriding a library.** A function you override in the namespace of a library makes that namespace look owned, so its
   missing ids are reported. Declare the namespace in `externalNamespaces`.

@@ -3,9 +3,12 @@ package io.github.ayfri.kore.validation
 import io.github.ayfri.kore.utils.logicalLines
 import io.github.ayfri.kore.validation.utils.CommandScanner
 import io.github.ayfri.kore.validation.utils.LineReference
+import io.github.ayfri.kore.validation.utils.ResourceReference
+import io.github.ayfri.kore.validation.utils.ResourceScanner
+import kotlinx.serialization.json.JsonElement
 
 /**
- * The data folders of the resources the built-in checks look up: the kinds [PackIndex.isDefined], [PackIndex.isMissing] and
+ * The data folders of the resources the built-in checks read or look up: the kinds [PackIndex.isDefined], [PackIndex.isMissing] and
  * [DiagnosticLocation] take. Any other data folder of the pack works too, e.g. `worldgen/biome` or `tags/block`.
  *
  * ```
@@ -16,6 +19,7 @@ import io.github.ayfri.kore.validation.utils.LineReference
  */
 object ResourceKinds {
 	const val ADVANCEMENT = "advancement"
+	const val ENCHANTMENT = "enchantment"
 	const val FUNCTION = "function"
 	const val FUNCTION_TAG = "tags/function"
 	const val ITEM_MODIFIER = "item_modifier"
@@ -71,13 +75,23 @@ data class ValidatedAdvancement(
 )
 
 /**
- * A JSON file of an external pack that was read but couldn't be understood.
+ * A JSON file of an external pack that isn't valid JSON, or doesn't have the shape of its resource.
  *
  * @property id the namespaced id
  * @property kind the data folder of the resource
  * @property reason what is wrong with the file
+ * @property isLenientJson whether only a trailing comma or a comment is wrong with it, the file being read nonetheless
  */
-data class UnreadableResource(val id: String, val kind: String, val reason: String)
+data class UnreadableResource(val id: String, val kind: String, val reason: String, val isLenientJson: Boolean = false)
+
+/**
+ * A JSON resource of the validated pack, tags and advancements included.
+ *
+ * @property id the namespaced id, without the `#` of a tag
+ * @property json the content of the file
+ * @property kind the data folder of the resource, e.g. `loot_table` or `tags/block`
+ */
+data class ValidatedResource(val id: String, val json: JsonElement, val kind: String)
 
 /**
  * What the checks know about a pack, built once per validation run and shared by every [PackCheck].
@@ -90,7 +104,10 @@ data class UnreadableResource(val id: String, val kind: String, val reason: Stri
  * @property functions the functions of the pack, in pack order
  * @property functionTags the function tags of the pack, in pack order
  * @property isComplete `false` when files are merged into the pack after it is validated, so an id the pack doesn't define may still exist
- * @property unreadableResources the function tags and advancements of an external pack that couldn't be read, always empty for a pack
+ * @property resources the JSON resources of the pack, in pack order, without those of its overlays. For a pack built with Kore they
+ * are serialized on the first read, and one that can't be serialized is left out. For an external pack, the files no JSON parser
+ * reads are in [unreadableResources] instead
+ * @property unreadableResources the JSON files of an external pack that are malformed or wrongly shaped, always empty for a pack
  * built with Kore
  *
  * Docs: https://kore.ayfri.com/docs/guides/validation
@@ -102,9 +119,14 @@ class PackIndex internal constructor(
 	val functions: List<ValidatedFunction>,
 	val functionTags: List<ValidatedFunctionTag>,
 	val isComplete: Boolean,
+	/** The ids of an external pack sitting in a folder the game no longer reads, by the data folder that replaced it. */
+	internal val legacyIds: Map<String, Set<String>>,
 	private val overlayIds: Map<String, Set<String>>,
+	lazyResources: Lazy<List<ValidatedResource>>,
 	val unreadableResources: List<UnreadableResource>,
 ) {
+	val resources: List<ValidatedResource> by lazyResources
+
 	/** The [functions] by id. */
 	val functionsById: Map<String, ValidatedFunction> = functions.associateBy { it.id }
 
@@ -122,6 +144,13 @@ class PackIndex internal constructor(
 
 	/** The commands of the [functions] that call a function or use a resource, in function order then line order. */
 	internal val lineReferences: List<LineReference> by lazy { functions.flatMap(CommandScanner::references) }
+
+	/** Every id the [functions], then the [resources], call or use, once per place writing it. */
+	internal val references: List<ResourceReference> by lazy {
+		val inFunctions = lineReferences.map { ResourceReference(it.id, it.kind, DiagnosticLocation(it.function.id, ResourceKinds.FUNCTION, it.line)) }
+		/* Nothing is missing from an incomplete pack, so its resources aren't even serialized. */
+		(inFunctions + if (isComplete) resources.flatMap(ResourceScanner::references) else emptyList()).distinct()
+	}
 
 	/** Whether the pack, or one of its overlays, defines the [id] (without the `#` of a tag) in the data folder [kind]. */
 	fun isDefined(kind: String, id: String) = id in definedIds[kind].orEmpty() || id in overlayIds[kind].orEmpty()

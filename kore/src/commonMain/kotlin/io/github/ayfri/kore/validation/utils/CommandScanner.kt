@@ -6,19 +6,102 @@ import io.github.ayfri.kore.validation.ValidatedFunction
 /**
  * A command of [function] calling a function or using a resource.
  *
- * @property arguments the literal compound passed to a function call, `null` when there is none or the arguments come from data
+ * @property arguments the literal compound passed to a function call, `null` when there is none, the arguments come from data or
+ * the call is inside a `run_command` action
  * @property id the id called or used, without the `#` of a tag
  * @property kind the data folder of [id], as [io.github.ayfri.kore.validation.PackIndex.isDefined] takes it
  * @property line the 1-based line in [function] where the command starts
  */
 internal class LineReference(val arguments: String?, val function: ValidatedFunction, val id: String, val kind: String, val line: Int)
 
-/** Finds the ids the commands of a function call or use, from the command text alone. */
+/** Finds the ids commands call or use, from the command text alone. */
 internal object CommandScanner {
-	private val idPattern = Regex("[a-z0-9_.-]+:[a-z0-9_./-]+")
-	private val mentions = listOf("function", "item modify", "loot ", "predicate")
+	/** What ends an unquoted key or value of a compound. */
+	private const val DELIMITERS = " \"',:=~[]{}"
 
-	private data class Reference(val arguments: String?, val id: String, val kind: String)
+	val idPattern = Regex("[a-z0-9_.-]+:[a-z0-9_./-]+")
+	private val mentions = listOf("function", "item modify", "loot ", "predicate", "run_command")
+
+	/** What a player or the server stores in these is data of their own, not references of the pack. */
+	private val userDataKeys = setOf("components", "custom_data", "tag")
+
+	data class Reference(val arguments: String?, val id: String, val kind: String)
+
+	private class Frame(val isUserData: Boolean) {
+		var key: String? = null
+		var value: String? = null
+		val values = mutableMapOf<String, String>()
+
+		fun endEntry() {
+			val key = key ?: return
+			value?.let { values[key] = it }
+			this.key = null
+			value = null
+		}
+	}
+
+	/** Whether an object with these `action` and `type` fields is a `run_command` click event or dialog action. */
+	fun isRunCommand(action: String?, type: String?) = action == "run_command" || type?.removePrefix("minecraft:") == "run_command"
+
+	/** Whether the subtree under [key] is user data, which isn't read. */
+	fun isUserData(key: String) = key.removePrefix("minecraft:") in userDataKeys
+
+	/**
+	 * The commands of the `run_command` click events and dialog actions written inline in [line], in SNBT or JSON, without their
+	 * leading `/`.
+	 * ```
+	 * textCommands("""tellraw @a {text:"x",click_event:{action:run_command,command:"/function v:a"}}""") // ["function v:a"]
+	 * ```
+	 */
+	fun textCommands(line: String): List<String> {
+		if ("run_command" !in line) return emptyList()
+
+		val commands = mutableListOf<String>()
+		val frames = mutableListOf<Frame>()
+		var index = 0
+
+		while (index < line.length) {
+			when (val char = line[index]) {
+				'"', '\'' -> {
+					val end = closingQuote(line, index) ?: break
+					frames.lastOrNull()?.value = unescape(line.substring(index + 1, end))
+					index = end
+				}
+
+				'{', '[' -> {
+					val parent = frames.lastOrNull()
+					frames += Frame(parent != null && (parent.isUserData || parent.key?.let(::isUserData) == true))
+				}
+
+				'}', ']' -> {
+					val frame = frames.removeLastOrNull()
+					frame?.endEntry()
+					if (char == '}' && frame != null && !frame.isUserData && isRunCommand(frame.values["action"], frame.values["type"])) {
+						frame.values["command"]?.let { commands += it.removePrefix("/") }
+					}
+				}
+
+				/* `=` and `~` follow the key of an item component, `[minecraft:custom_data={...}]`, whose last `:` leaves `custom_data`. */
+				':', '=', '~' -> frames.lastOrNull()?.let {
+					it.key = it.value
+					it.value = null
+				}
+
+				',' -> frames.lastOrNull()?.endEntry()
+				' ' -> {}
+				else -> {
+					var end = index
+					while (end + 1 < line.length && line[end + 1] !in DELIMITERS) end++
+					frames.lastOrNull()?.value = line.substring(index, end + 1)
+					index = end
+				}
+			}
+
+			index++
+		}
+
+		return commands
+	}
 
 	/**
 	 * Splits [line] on the spaces outside quotes, brackets and braces, with the quote and escape rules of the selector scanner.
@@ -53,12 +136,33 @@ internal object CommandScanner {
 		return tokens
 	}
 
-	/** The function calls and resource uses of [function]: `function`, `schedule function`, `return run`, `execute` and its `run`, `loot` and `item modify`. */
-	fun references(function: ValidatedFunction) = function.logicalLines.flatMap { logical ->
-		val line = logical.text.removePrefix("$")
-		if (line.isEmpty() || line.startsWith('#') || mentions.none { it in line }) return@flatMap emptyList<LineReference>()
+	/**
+	 * The function calls and resource uses of [command]: `function`, `schedule function`, `return run`, `execute` and its `run`,
+	 * `loot`, `item modify`, and the same in the commands of its [textCommands].
+	 */
+	fun references(command: String): List<Reference> {
+		val line = command.removePrefix("$")
+		if (line.isEmpty() || line.startsWith('#') || mentions.none { it in line }) return emptyList()
 
-		scan(tokens(line).orEmpty()).distinct().map { LineReference(it.arguments, function, it.id, it.kind, logical.number) }
+		return scan(tokens(line).orEmpty()) + textCommands(line).flatMap { nested -> references(nested).map { it.copy(arguments = null) } }
+	}
+
+	/** The [references] of every command of [function]. */
+	fun references(function: ValidatedFunction) = function.logicalLines.flatMap { logical ->
+		references(logical.text).distinct().map { LineReference(it.arguments, function, it.id, it.kind, logical.number) }
+	}
+
+	private fun closingQuote(line: String, open: Int): Int? {
+		var index = open + 1
+		while (index < line.length) {
+			when (line[index]) {
+				'\\' -> index++
+				line[open] -> return index
+			}
+			index++
+		}
+
+		return null
 	}
 
 	private fun reference(kind: String, token: String?, arguments: String? = null): Reference? {
@@ -92,5 +196,22 @@ internal object CommandScanner {
 			tokens[index] == "run" -> scan(tokens.drop(index + 1))
 			else -> emptyList()
 		}
+	}
+
+	/** The text of a quoted string, `null` for an escape such as `\n` or `A` that this doesn't decode. */
+	private fun unescape(text: String): String? {
+		if ('\\' !in text) return text
+
+		val result = StringBuilder()
+		var index = 0
+		while (index < text.length) {
+			var char = text[index++]
+			if (char == '\\') {
+				char = text.getOrNull(index++)?.takeIf { it in "\\\"'/" } ?: return null
+			}
+			result.append(char)
+		}
+
+		return result.toString()
 	}
 }

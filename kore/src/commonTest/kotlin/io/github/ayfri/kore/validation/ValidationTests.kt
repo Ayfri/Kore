@@ -211,13 +211,13 @@ class ValidationTests : FunSpec({
 		pack.validate() shouldBe pack.validate()
 	}
 
-	test("other namespaces, minecraft, macros and text components are not checked") {
+	test("other namespaces, minecraft and macro ids are not checked, in click events either") {
 		dataPack("v") {
 			function("main") {
 				function("other:x")
 				function("minecraft:x")
 				addLine("\$function v:\$(f)")
-				addLine("""tellraw @a {"text":"x","click_event":{"action":"run_command","command":"/function v:nope"}}""")
+				addLine("""tellraw @a {"text":"x","click_event":{"action":"run_command","command":"/function other:nope"}}""")
 			}
 		}.diagnostics().shouldBeEmpty()
 	}
