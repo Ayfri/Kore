@@ -177,9 +177,7 @@ val menuDialog = dialogBuilder.multiAction("main_menu", "Server Menu") {
 
 		action("Quit") {
 			action {
-				dynamicRunCommand {
-					tellraw(allPlayers(), textComponent("Thanks for playing!"))
-				}
+				runCommand("tellraw @a \"Thanks for playing!\"")
 			}
 		}
 	}
@@ -203,9 +201,7 @@ val listDialog = dialogBuilder.dialogList("dialog_menu", "Available Dialogs") {
 
 	exitAction("Back to Game") {
 		action {
-			dynamicRunCommand {
-				say("Returning to game...")
-			}
+			runCommand("say Returning to game...")
 		}
 	}
 }
@@ -222,9 +218,7 @@ val linksDialog = dialogBuilder.serverLinks("server_links", "Server Links") {
 
 	exitAction("Close") {
 		action {
-			dynamicRunCommand {
-				say("Links closed")
-			}
+			runCommand("say Links closed")
 		}
 	}
 }
@@ -394,7 +388,7 @@ action {
 	// Change page in a book
 	changePage(5)
 
-	// Dynamic commands with macros named after the inputs
+	// Dynamic commands: one command holding at least one macro named after an input, the game refuses it otherwise
 	dynamicRunCommand {
 		say("Player name is ${macro("username")}")
 	}
@@ -495,8 +489,7 @@ val registrationForm = dialogBuilder.multiAction("register", "Player Registratio
 		action("Register") {
 			action {
 				dynamicRunCommand {
-					say("Registration submitted!")
-					give(allPlayers(), Items.WRITTEN_BOOK)
+					say("Registered ${macro("display_name")}")
 				}
 			}
 		}

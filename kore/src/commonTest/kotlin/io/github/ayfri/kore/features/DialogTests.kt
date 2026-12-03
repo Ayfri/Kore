@@ -16,10 +16,12 @@ import io.github.ayfri.kore.features.dialogs.control.numberRange
 import io.github.ayfri.kore.features.dialogs.control.text
 import io.github.ayfri.kore.features.dialogs.dialogBuilder
 import io.github.ayfri.kore.features.dialogs.types.*
+import io.github.ayfri.kore.functions.macro
 import io.github.ayfri.kore.generated.Items
 import io.github.ayfri.kore.generated.Tags
 import io.github.ayfri.kore.utils.pretty
 import io.github.ayfri.kore.utils.set
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 
 fun DataPack.dialogTests() {
@@ -222,7 +224,7 @@ fun DataPack.dialogTests() {
 		exitAction("cancelled") {
 			action {
 				dynamicRunCommand(this@dialogTests) {
-					say("cancelled")
+					say("cancelled by ${macro("player")}")
 				}
 			}
 		}
@@ -238,38 +240,29 @@ fun DataPack.dialogTests() {
 			"exit_action": {
 				"action": {
 					"type": "minecraft:dynamic/run_command",
-					"template": "say cancelled"
+					"template": "say cancelled by $(player)"
 				},
 				"label": "cancelled"
 			}
 		}
 	""".trimIndent()
 
-	dialogBuilder.serverLinks("multi_command_links", "links") {
-		exitAction("cancelled") {
-			action {
-				dynamicRunCommand(this@dialogTests) {
-					say("a")
-					say("b")
+	shouldThrow<IllegalArgumentException> {
+		dialogBuilder.serverLinks("multi_command_links", "links") {
+			exitAction("cancelled") {
+				action {
+					dynamicRunCommand(this@dialogTests) {
+						say("a")
+						say("b")
+					}
 				}
 			}
 		}
 	}
 
-	dialogs.last() assertsIs """
-		{
-			"type": "minecraft:server_links",
-			"title": "links",
-			"inputs": [],
-			"exit_action": {
-				"action": {
-					"type": "minecraft:dynamic/run_command",
-					"template": "function dialog:generated_scopes/generated_d04e3142"
-				},
-				"label": "cancelled"
-			}
-		}
-	""".trimIndent()
+	shouldThrow<IllegalArgumentException> {
+		DynamicRunCommand("say no variable")
+	}.message assertsIs "A dynamic/run_command template needs at least one \$(variable), the game refuses it otherwise, got 'say no variable'."
 
 	dialogBuilder.notice("round_trip_notice", "Welcome!") {}
 	roundTrip(dialogs.last().data)
