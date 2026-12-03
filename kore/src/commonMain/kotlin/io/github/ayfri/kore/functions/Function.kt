@@ -273,7 +273,13 @@ private fun DataPack.addToMinecraftTag(
 	return generatedFunction
 }
 
-/** Registers the function in a tag. */
+/**
+ * Registers the function in a tag.
+ *
+ * ```
+ * function("tick", directory = "game") { setTag("tick", "minecraft") } // adds `my_pack:game/tick` to `#minecraft:tick`
+ * ```
+ */
 fun Function.setTag(
 	tagFile: String,
 	tagNamespace: String = namespace,
@@ -281,15 +287,21 @@ fun Function.setTag(
 	entryIsTag: Boolean = false,
 	entryIsRequired: Boolean? = null,
 ) = datapack.functionTag(tagFile, tagNamespace) {
-	add(name, entryNamespace, entryIsTag, entryIsRequired)
+	add(asId().substringAfter(':'), entryNamespace, entryIsTag, entryIsRequired)
 }
 
-/** Registers the function in a tag. */
+/**
+ * Registers the function in a tag.
+ *
+ * ```
+ * function("setup", directory = "game") { setTag(FunctionTagArgument("hooks", "lib")) } // adds `my_pack:game/setup` to `#lib:hooks`
+ * ```
+ */
 fun Function.setTag(
 	tag: FunctionTagArgument,
 	entryNamespace: String = namespace,
 	entryIsTag: Boolean = false,
 	entryIsRequired: Boolean? = null,
 ) = datapack.functionTag(tag.name, tag.namespace) {
-	add(name, entryNamespace, entryIsTag, entryIsRequired)
+	add(asId().substringAfter(':'), entryNamespace, entryIsTag, entryIsRequired)
 }
