@@ -225,7 +225,7 @@ predicate("full_moon") {
    // Builder block: call exactly one typed helper from EnvironmentAttributesScope.
    // It sets both the attribute ID and the expected value automatically.
    environmentAttributeCheck {
-      moonPhase(Textures.Environment.Celestial.Moon.FULL_MOON)
+      moonPhase(MoonPhase.FULL_MOON)
    }
 }
 ```

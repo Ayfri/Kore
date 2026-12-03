@@ -634,7 +634,7 @@ fun DataPack.environmentAttributesTests() {
 
 	dimensionType("env_attr_moon_phase") {
 		attributes {
-			moonPhase(Textures.Environment.Celestial.Moon.FULL_MOON, EnvironmentAttributeModifier.OVERRIDE)
+			moonPhase(MoonPhase.FULL_MOON, EnvironmentAttributeModifier.OVERRIDE)
 		}
 		monsterSpawnLightLevel(0)
 	}
@@ -643,7 +643,7 @@ fun DataPack.environmentAttributesTests() {
 		{
 			"attributes": {
 				"minecraft:visual/moon_phase": {
-					"argument": "minecraft:environment/celestial/moon/full_moon",
+					"argument": "full_moon",
 					"modifier": "override"
 				}
 			},

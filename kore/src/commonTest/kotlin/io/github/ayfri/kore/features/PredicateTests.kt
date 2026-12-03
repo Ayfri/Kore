@@ -24,6 +24,7 @@ import io.github.ayfri.kore.generated.arguments.tagged.PredicateTagArgument
 import io.github.ayfri.kore.generated.arguments.types.ContextFloatProviderArgument
 import io.github.ayfri.kore.generated.arguments.types.ContextIntProviderArgument
 import io.github.ayfri.kore.generated.arguments.types.PredicateArgument
+import io.github.ayfri.kore.features.worldgen.environmentattributes.types.MoonPhase
 import io.github.ayfri.kore.features.worldgen.environmentattributes.types.MoonPhaseValue
 import io.github.ayfri.kore.features.worldgen.environmentattributes.types.beesStayInHive
 import io.github.ayfri.kore.features.worldgen.environmentattributes.types.moonPhase
@@ -484,7 +485,7 @@ fun DataPack.predicateTests() {
 	predicate("environment_attribute_check_moon_phase") {
 		environmentAttributeCheck(
 			EnvironmentAttributes.Visual.MOON_PHASE,
-			MoonPhaseValue(Textures.Environment.Celestial.Moon.FULL_MOON)
+			MoonPhaseValue(MoonPhase.FULL_MOON)
 		)
 	}
 
@@ -492,13 +493,13 @@ fun DataPack.predicateTests() {
 		{
 			"type": "minecraft:environment_attribute_check",
 			"attribute": "minecraft:visual/moon_phase",
-			"value": "minecraft:environment/celestial/moon/full_moon"
+			"value": "full_moon"
 		}
 	""".trimIndent()
 
 	predicate("environment_attribute_check_scope") {
 		environmentAttributeCheck {
-			moonPhase(Textures.Environment.Celestial.Moon.FULL_MOON)
+			moonPhase(MoonPhase.FULL_MOON)
 			beesStayInHive(true)
 		}
 	}
@@ -510,7 +511,7 @@ fun DataPack.predicateTests() {
 				{
 					"type": "minecraft:environment_attribute_check",
 					"attribute": "minecraft:visual/moon_phase",
-					"value": "minecraft:environment/celestial/moon/full_moon"
+					"value": "full_moon"
 				},
 				{
 					"type": "minecraft:environment_attribute_check",

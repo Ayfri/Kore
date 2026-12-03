@@ -102,7 +102,6 @@ suspend fun launchAllSimpleGenerators(): List<Generator> {
 			transform { it.removeSuffix(".png") }
 			subInterfacesParents(
 				"DecoratedPot" to "arguments.types.DecoratedPotPatternAssetArgument",
-				"Moon" to "arguments.types.MoonPhaseArgument",
 				"Painting" to "arguments.types.PaintingAssetArgument",
 				"Slim" to "arguments.types.PlayerSkinTextureArgument",
 				"Trim" to "arguments.types.TrimColorPaletteArgument",

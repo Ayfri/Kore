@@ -91,7 +91,7 @@ blocks of the camera. The others snap to the biome at the exact position.
 | `fogEndDistance(float)`          | Float, >= 0    | `1024.0`        | Yes     | Camera           | Distance in blocks at which fog ends.                            |
 | `fogStartDistance(float)`        | Float, >= 0    | `0.0`           | Yes     | Camera           | Distance in blocks at which fog starts.                          |
 | `moonAngle(float)`               | Float, degrees | `0.0`           | Yes     | Overworld camera | Angle of the moon.                                               |
-| `moonPhase(texture)`             | Moon phase     | `full_moon`     | No      | Overworld camera | Which moon phase texture is drawn.                               |
+| `moonPhase(phase)`             | Moon phase     | `full_moon`     | No      | Overworld camera | Which moon phase is drawn.                               |
 | `nightVisionColor(color)`        | RGB color      | `#000000`       | Yes     | Camera           | Tint applied under the Night Vision effect.                      |
 | `skyColor(color)`                | RGB color      | `#000000`       | Yes     | Camera           | Sky color, Overworld sky only. Time and weather affect it too.   |
 | `skyFogEndDistance(float)`       | Float, >= 0    | `512.0`         | Yes     | Camera           | Distance in blocks at which sky fog ends.                        |
@@ -111,7 +111,7 @@ attributes {
 	fogColor(rgb(255, 170, 0), EnvironmentAttributeModifier.ADD)
 	cloudColor(ARGB(255, 128, 64, 32))
 	blockLightTint(rgb(255, 180, 80), EnvironmentAttributeModifier.MULTIPLY)
-	moonPhase(Textures.Environment.Celestial.Moon.FULL_MOON)
+	moonPhase(MoonPhase.FULL_MOON)
 	defaultDripstoneParticle(simpleParticle(Particles.DRIPPING_LAVA))
 }
 ```
