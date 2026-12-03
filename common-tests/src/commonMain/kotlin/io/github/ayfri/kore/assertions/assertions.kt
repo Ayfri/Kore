@@ -7,6 +7,7 @@ import io.github.ayfri.kore.arguments.chatcomponents.ChatComponents
 import io.github.ayfri.kore.commands.Command
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldMatch
+import kotlinx.io.files.Path
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNamingStrategy
 
@@ -85,7 +86,9 @@ infix fun Argument.assertsIs(string: String) {
 
 context(dp: DataPack)
 infix fun Generator.assertsIs(expected: String) {
-	generateJson(dp) shouldBeAcrossPlatforms expected
+	val json = generateJson(dp)
+	json shouldBeAcrossPlatforms expected
+	recordResource(getPathFromDataDir(Path("data"), namespace ?: dp.name).toString().replace('\\', '/'), json)
 }
 
 fun assertsThrows(message: String, function: () -> Any) {
