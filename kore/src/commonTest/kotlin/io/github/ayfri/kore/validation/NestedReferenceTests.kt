@@ -54,13 +54,13 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 
-private fun diagnostics(files: Map<String, String>) = Validation.checkExternalPack(files).map(Diagnostic::toString)
+private fun diagnostics(files: Map<String, String>) = Validation.validatePack(files).map(Diagnostic::toString)
 
 private const val MAIN = "data/v/function/main.mcfunction"
 private const val NEVER = "which the pack never defines"
 
-private fun call(location: String, id: String) = "[undefined-function] $location: calls `$id`, $NEVER"
-private fun use(location: String, what: String, id: String) = "[undefined-resource] $location: uses the $what `$id`, $NEVER"
+private fun call(location: String, id: String) = "[undefined-reference] $location: calls `$id`, $NEVER"
+private fun use(location: String, what: String, id: String) = "[undefined-reference] $location: uses the $what `$id`, $NEVER"
 
 class NestedReferenceTests : FunSpec({
 	test("the commands of run_command click events and dialog actions are read from JSON and SNBT command lines") {
@@ -77,11 +77,11 @@ class NestedReferenceTests : FunSpec({
 			)
 		) shouldBe listOf(
 			call("function v:main, line 1", "v:json"),
-			"[undefined-function] function v:main, line 3: calls the function tag `#v:dialog`, $NEVER",
+			use("function v:main, line 2", "predicate", "v:snbt"),
+			"[undefined-reference] function v:main, line 3: uses the function tag `#v:dialog`, $NEVER",
+			use("function v:main, line 4", "loot table", "v:nested"),
 			call("function v:main, line 5", "v:book"),
 			call("function v:main, line 6", "v:macro_line"),
-			use("function v:main, line 2", "predicate", "v:snbt"),
-			use("function v:main, line 4", "loot table", "v:nested"),
 		)
 	}
 
@@ -172,8 +172,8 @@ class NestedReferenceTests : FunSpec({
 				"data/v/advancement/b.json" to """{"display":{"title":{"text":"t","click_event":{"action":"run_command","command":"function v:title"}}}}""",
 			)
 		) shouldBe listOf(
-			call("advancement v:b", "v:title"),
 			use("loot_table v:a", "predicate", "v:inner"),
+			call("advancement v:b", "v:title"),
 		)
 	}
 
@@ -263,7 +263,7 @@ class NestedReferenceTests : FunSpec({
 	}
 
 	test("a trailing comma or a comment is an error, the file being read nonetheless, and a byte order mark is nothing") {
-		val result = Validation.checkExternalPack(
+		val result = Validation.validatePack(
 			mapOf(
 				MAIN to "say hi",
 				"data/v/loot_table/comma.json" to """{"pools":[{"rolls":1,"condition":"v:gone","entries":[],},]}""",
@@ -274,12 +274,12 @@ class NestedReferenceTests : FunSpec({
 		)
 
 		result.map { "${it.severity} ${it.location}" } shouldBe listOf(
-			"ERROR tags/function v:comment",
 			"ERROR loot_table v:comma",
 			"ERROR tags/function v:comment",
 			"ERROR predicate v:broken",
 			"ERROR loot_table v:comma",
+			"ERROR tags/function v:comment",
 		)
-		result[1].message shouldBe "has a trailing comma or a comment, so the game skips the file"
+		result[0].message shouldBe "has a trailing comma or a comment, so the game skips the file"
 	}
 })

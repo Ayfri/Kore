@@ -51,14 +51,11 @@ internal fun readRange(element: JsonElement): IntRange? {
 internal fun JsonObject.field(key: String) = get(key)?.takeUnless { it is JsonNull }
 
 /** An entry of `overlays.entries`, [min], [max] and [formats] being `null` when missing or unreadable. */
-internal class Overlay(val json: JsonObject) {
+internal class Overlay(private val json: JsonObject) {
 	val directory = (json.field("directory") as? JsonPrimitive)?.takeIf { it.isString }?.content
 	val min = json.field("min_format")?.let { readFormat(it, 0) }
 	val max = json.field("max_format")?.let { readFormat(it, Int.MAX_VALUE) }
 	val formats = json.field("formats")?.let(::readRange)
-
-	/** Whether this entry makes the game require `formats` in every entry. */
-	val isOld = listOfNotNull(min?.major, formats?.first).any { it <= LAST_OLD_FORMAT }
 
 	/**
 	 * Whether the game loads this overlay on the data format [current], above [LAST_OLD_FORMAT], `null` when that can't be told.

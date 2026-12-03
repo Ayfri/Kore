@@ -177,13 +177,25 @@ private val swizzle = ArgumentParser { reader, _ ->
 	if (axes.all { it in "xyz" } && axes.toSet().size == axes.length) null else "axes among `x`, `y` and `z`".also { reader.cursor = start }
 }
 
-/** Reads a selector, the cursor being on its `@`. The names of its options aren't checked. */
-private fun CommandReader.readSelector(isSingle: Boolean): String? {
+/** The options the game takes once, and the ones taking a positive value once, then only negated ones (`team=!a,team=!b`). */
+private val onceOptions = setOf(
+	"advancements", "distance", "dx", "dy", "dz", "level", "limit", "scores", "sort", "x", "x_rotation", "y", "y_rotation", "z",
+)
+private val invertableOptions = setOf("gamemode", "name", "team", "type")
+
+/** The options that leave only players to the selector, the others letting `@e` and `@n` select any entity. */
+private val playerOptions = setOf("gamemode", "level", "scores")
+
+/**
+ * Reads a selector, the cursor being on its `@`. The names of its options aren't checked. Like the game, a selector that may
+ * select other entities than players is refused where [isPlayersOnly], and an option given twice where it can only be once.
+ */
+private fun CommandReader.readSelector(isSingle: Boolean, isPlayersOnly: Boolean): String? {
 	val start = cursor
 	skip()
 	if (!canRead() || peek() !in SELECTOR_TYPES) return "a selector type"
 	val type = read()
-	var limit: String? = null
+	val options = mutableListOf<Pair<String, String>>()
 
 	if (isAt('[')) {
 		skip()
@@ -194,7 +206,7 @@ private fun CommandReader.readSelector(isSingle: Boolean): String? {
 			val optionStart = cursor
 			if (!skipBalanced { it == ',' || it == ']' } || !canRead()) return "`]`"
 			val option = string.substring(optionStart, cursor)
-			if (option.substringBefore('=').trim().trim('"', '\'') == "limit") limit = option.substringAfter('=').trim()
+			options += option.substringBefore('=').trim().trim('"', '\'') to option.substringAfter('=', "").trim()
 
 			if (peek() == ']') break
 			skip()
@@ -202,11 +214,25 @@ private fun CommandReader.readSelector(isSingle: Boolean): String? {
 		skip()
 	}
 
+	val repeated = options.groupBy({ it.first }, { it.second }).entries.firstOrNull { (key, values) ->
+		values.size > 1 && (key in onceOptions || key in invertableOptions && values.any { !it.startsWith('!') })
+	}?.key
+	if (repeated != null) {
+		cursor = start
+		return "no second `$repeated` option"
+	}
+
 	/* `@a` and `@e` select everything without a `limit`, the others one entity unless a `limit` raises it. */
-	val maxResults = limit?.toIntOrNull() ?: if (type == 'a' || type == 'e') Int.MAX_VALUE else 1
+	val maxResults = options.firstOrNull { it.first == "limit" }?.second?.toIntOrNull() ?: if (type == 'a' || type == 'e') Int.MAX_VALUE else 1
 	if (isSingle && maxResults > 1) {
 		cursor = start
 		return "a single entity (`limit=1`)"
+	}
+
+	val selectsPlayers = type in "aprs" || options.any { (key, value) -> key in playerOptions || key == "type" && value.removePrefix("minecraft:") == "player" }
+	if (isPlayersOnly && !selectsPlayers) {
+		cursor = start
+		return "a selector of players only (`@a`, `@p`, `@r`, `@s` or `type=player`)"
 	}
 
 	return null
@@ -214,7 +240,7 @@ private fun CommandReader.readSelector(isSingle: Boolean): String? {
 
 private val entity = ArgumentParser { reader, props ->
 	when {
-		reader.isAt('@') -> reader.readSelector(props["amount"] == "single")
+		reader.isAt('@') -> reader.readSelector(props["amount"] == "single", props["type"] == "players")
 		reader.isAtQuote() -> if (reader.readQuotedString() == null) "a valid quoted string" else null
 		else -> if (reader.readUntilSpace().isEmpty()) "a name or a selector" else null
 	}
@@ -222,7 +248,7 @@ private val entity = ArgumentParser { reader, props ->
 
 /* The game takes anything up to the next space as a score holder or a player profile, an empty one included. */
 private val selectorOrName = ArgumentParser { reader, props ->
-	if (reader.isAt('@')) reader.readSelector(props["amount"] == "single")
+	if (reader.isAt('@')) reader.readSelector(props["amount"] == "single", isPlayersOnly = false)
 	else null.also { reader.readUntilSpace() }
 }
 

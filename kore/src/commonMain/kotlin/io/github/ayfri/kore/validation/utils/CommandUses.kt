@@ -19,8 +19,9 @@ internal data class Symbol(val kind: SymbolKind, val name: String?, val isDeclar
  * the call is inside a `run_command` action
  * @property id the id called or used, without the `#` of a tag
  * @property kind the data folder of [id], as [io.github.ayfri.kore.validation.PackIndex.isDefined] takes it
+ * @property isRequired `false` for a tag entry the game skips when it doesn't exist
  */
-internal data class Reference(val arguments: String?, val id: String, val kind: String)
+internal data class Reference(val arguments: String?, val id: String, val kind: String, val isRequired: Boolean = true)
 
 /**
  * What a command line says, read from the arguments of the way [CommandSyntax] read it.

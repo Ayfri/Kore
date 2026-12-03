@@ -14,22 +14,21 @@ import kotlinx.serialization.json.JsonPrimitive
  * @property id the id, without the `#` of a tag
  * @property kind the data folder of [id], as [io.github.ayfri.kore.validation.PackIndex.isDefined] takes it
  * @property location where it is written
+ * @property isRequired `false` for a tag entry the game skips when it doesn't exist
  */
-internal data class ResourceReference(val id: String, val kind: String, val location: DiagnosticLocation)
-
-/** The references and symbols of a resource. */
-internal class ResourceUses(val references: Set<ResourceReference>, val symbols: List<Symbol>)
+internal data class ResourceReference(val id: String, val kind: String, val location: DiagnosticLocation, val isRequired: Boolean)
 
 /**
  * Finds the ids the JSON of a resource calls or uses, only at the positions that can't be anything else:
  * - in every resource, the commands of `run_command` click events and dialog actions,
+ * - in a function tag, its required entries, and in an advancement, its parent and its rewards,
  * - in an enchantment, the function of a `run_function` effect,
  * - in a predicate, a loot table or an item modifier, the predicates written as a bare ID in a `condition`, in the `term` of an
  *   `inverted` and in the `terms` of an `all_of` or an `any_of`,
  * - in a loot table or an item modifier, the item modifiers written as a bare ID in a `modifier`, in the `functions` of a
  *   `sequence` and in the `on_pass` and `on_fail` of a `filtered`, and the loot tables of the `value` of a `loot_table` entry.
  *
- * Tags, user data (`components`, `custom_data`, `tag`) and the load conditions of mod loaders aren't read.
+ * Other tags, user data (`components`, `custom_data`, `tag`) and the load conditions of mod loaders aren't read.
  */
 internal object ResourceScanner {
 	private val itemModifierHolders = setOf(ResourceKinds.ITEM_MODIFIER, ResourceKinds.LOOT_TABLE)
@@ -38,22 +37,47 @@ internal object ResourceScanner {
 	private val loaderConditionKeys = setOf("fabric:load_conditions", "neoforge:conditions")
 	private val predicateHolders = itemModifierHolders + ResourceKinds.PREDICATE
 
-	/** The references of [resource], each id once, and its symbols, the commands being read with [parse]. */
-	fun scan(resource: ValidatedResource, parse: (String) -> ParsedLine): ResourceUses {
-		val location = DiagnosticLocation(resource.id, resource.kind)
-		val references = linkedSetOf<ResourceReference>()
+	/** The references of [resource] and its symbols, the commands being read with [parse]. */
+	fun scan(resource: ValidatedResource, parse: (String) -> ParsedLine): ParsedLine {
+		val references = mutableListOf<Reference>()
 		val symbols = mutableListOf<Symbol>()
+
+		/** Reports [element] when it is an ID, or each of its elements that is one when it is a list, `#` ones being [tagKind] tags. */
+		fun ids(kind: String, element: JsonElement?, tagKind: String? = null, isRequired: Boolean = true) {
+			(element as? JsonArray ?: listOfNotNull(element)).mapNotNull { it.string() }.forEach {
+				if (tagKind != null && it.startsWith('#')) references += Reference(null, it.drop(1), tagKind, isRequired)
+				else if (idPattern.matches(it)) references += Reference(null, it, kind, isRequired)
+			}
+		}
+
+		val root = resource.json as? JsonObject
+		val rewards = root?.get("rewards") as? JsonObject
+
+		when (resource.kind) {
+			ResourceKinds.ADVANCEMENT -> {
+				ids(ResourceKinds.ADVANCEMENT, root?.get("parent"))
+				ids(ResourceKinds.FUNCTION, rewards?.get("function"))
+				ids(ResourceKinds.LOOT_TABLE, rewards?.get("loot"), ResourceKinds.LOOT_TABLE_TAG)
+				ids(ResourceKinds.RECIPE, rewards?.get("recipes"))
+			}
+
+			ResourceKinds.FUNCTION_TAG -> (root?.get("values") as? JsonArray)?.forEach { value ->
+				val entry = value as? JsonObject
+				val isRequired = (entry?.get("required") as? JsonPrimitive)?.content != "false"
+				ids(ResourceKinds.FUNCTION, entry?.get("id") ?: value, ResourceKinds.FUNCTION_TAG, isRequired)
+			}
+		}
 
 		walk(resource.json) { json ->
 			runCommand(json)?.let(parse)?.let { command ->
-				command.references.forEach { references += ResourceReference(it.id, it.kind, location) }
+				references += command.references
 				symbols += command.symbols
 			}
 
-			read(resource.kind, json) { kind, id -> references += ResourceReference(id, kind, location) }
+			read(resource.kind, json) { kind, element -> ids(kind, element) }
 		}
 
-		return ResourceUses(references, symbols)
+		return ParsedLine(null, references.distinct(), symbols)
 	}
 
 	/** Visits every object of [element] outside user data. */
@@ -73,13 +97,7 @@ internal object ResourceScanner {
 		?.takeIf { isRunCommand(json["action"].string(), json["type"].string()) }
 		?.removePrefix("/")
 
-	private fun read(resourceKind: String, json: JsonObject, report: (kind: String, id: String) -> Unit) {
-		/** Reports [element] when it is an ID, or each of its elements that is one when it is a list. */
-		fun ids(kind: String, element: JsonElement?) {
-			val values = if (element is JsonArray) element else listOfNotNull(element)
-			values.mapNotNull { it.string() }.filter(idPattern::matches).forEach { report(kind, it) }
-		}
-
+	private fun read(resourceKind: String, json: JsonObject, ids: (kind: String, element: JsonElement?) -> Unit) {
 		val type = json["type"].string()?.removePrefix("minecraft:")
 
 		if (resourceKind == ResourceKinds.ENCHANTMENT && type == "run_function") ids(ResourceKinds.FUNCTION, json["function"])

@@ -3,8 +3,8 @@ package io.github.ayfri.kore.validation
 /**
  * A rule run over a finished pack, right after the optimization passes and before anything is written.
  *
- * Built-in checks are `data object`s, so they are removed with `this -= UndefinedFunctionCheck` and their severity is
- * changed with `this[UndefinedFunctionCheck] = Severity.WARNING` inside `configuration { validation { } }`.
+ * Built-in checks are `data object`s, so they are removed with `this -= UndefinedReferenceCheck` and their severity is
+ * changed with `this[UndefinedReferenceCheck] = Severity.WARNING` inside `configuration { validation { } }`.
  *
  * ```
  * object NoTodoLines : PackCheck {
@@ -25,7 +25,7 @@ interface PackCheck {
 	/** The severity of the diagnostics of this check that don't carry another one, unless [Validation.severities] overrides it. */
 	val defaultSeverity: Severity
 
-	/** Kebab-case name used by `# kore:ignore <id>` and in messages, e.g. `undefined-function`. */
+	/** Kebab-case name used by `# kore:ignore <id>` and in messages, e.g. `undefined-reference`. */
 	val id: String
 
 	/** Returns every problem of the pack, in the order they should be reported. */

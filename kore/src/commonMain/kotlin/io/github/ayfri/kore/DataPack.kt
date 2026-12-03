@@ -403,31 +403,41 @@ fun DataPack.folderName(folderName: String) {
  */
 fun DataPack.exportAsStrings(): Map<String, String> {
 	runOptimizationPasses()
-	return packFiles().also { runValidation(it) }
+	return packFiles().also { runValidation(it) }.files
 }
 
 /**
- * Every file of the pack as pack-relative path (`pack.mcmeta`, `data/...`) to content, the `pack.mcmeta` first. Two resources
- * claiming one path must have the same content, else it throws instead of silently keeping one of them.
+ * Every file of the pack, and the checks each one suppresses.
+ *
+ * @property files the pack-relative path (`pack.mcmeta`, `data/...`) to the content, the `pack.mcmeta` first
+ * @property suppressed the ids of the checks silenced by `suppress(...)`, by path
  */
-internal fun DataPack.packFiles(): Map<String, String> {
-	val files = linkedMapOf("pack.mcmeta" to generatePackMCMetaFile())
+internal data class PackFiles(val files: Map<String, String>, val suppressed: Map<String, Set<String>>)
 
-	fun add(path: String, content: String) = check(files.getOrPut(path) { content } == content) {
-		"Two resources of datapack '$name' write '$path' with different contents, rename one of them."
+/** Every file of the pack. Two resources claiming one path must have the same content, else it throws instead of silently keeping one of them. */
+internal fun DataPack.packFiles(): PackFiles {
+	val files = linkedMapOf("pack.mcmeta" to generatePackMCMetaFile())
+	val suppressed = mutableMapOf<String, Set<String>>()
+
+	fun add(path: String, content: String, suppressedChecks: Set<String>) {
+		check(files.getOrPut(path) { content } == content) {
+			"Two resources of datapack '$name' write '$path' with different contents, rename one of them."
+		}
+		if (suppressedChecks.isNotEmpty()) suppressed[path] = suppressedChecks
 	}
 
 	val callers = if (configuration.generateCommentOfGeneratedFunctionCall) functionCallers() else emptyMap()
-	functions.forEach { add(it.getFinalPath().replace('\\', '/'), it.fileContent()) }
+	functions.forEach { add(it.getFinalPath().replace('\\', '/'), it.fileContent(), it.suppressedChecks) }
 	generatedFunctions.forEach {
 		val header = callers[it.asId()]?.joinToString("") { caller -> "# Called by $caller\n" }.orEmpty()
-		add(it.getFinalPath().replace('\\', '/'), header + it.fileContent())
+		add(it.getFinalPath().replace('\\', '/'), header + it.fileContent(), it.suppressedChecks)
 	}
 	generators.flatten().forEach {
-		add(it.getPathFromDataDir(Path("data"), it.namespace ?: name).asInvariantPathSeparator, it.generateJsonWithLoadConditions(this))
+		val path = it.getPathFromDataDir(Path("data"), it.namespace ?: name).asInvariantPathSeparator
+		add(path, it.generateJsonWithLoadConditions(this), it.suppressedChecks)
 	}
 
-	return files
+	return PackFiles(files, suppressed)
 }
 
 private val functionReference = Regex("""\bfunction ([a-z0-9_.-]+:[a-z0-9_./-]+)""")

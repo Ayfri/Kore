@@ -118,9 +118,9 @@ class OptimizationTests : FunSpec({
 			val empty = function("empty") {}
 
 			function("caller") {
-				comment("kore:ignore undefined-function")
+				comment("kore:ignore undefined-reference")
 				say("hello")
-				comment("kore:ignore undefined-function")
+				comment("kore:ignore undefined-reference")
 				function(empty)
 				say("bye")
 				comment("a note")
@@ -129,7 +129,7 @@ class OptimizationTests : FunSpec({
 
 			PruneEmptyFunctionsPass.run(this).changes shouldBe 3
 
-			functions.single().lines shouldBe listOf("# kore:ignore undefined-function", "say hello", "say bye", "# a note")
+			functions.single().lines shouldBe listOf("# kore:ignore undefined-reference", "say hello", "say bye", "# a note")
 		}
 	}
 
@@ -205,7 +205,7 @@ class OptimizationTests : FunSpec({
 			val spoken = function("spoken") {}
 
 			function("caller") {
-				addLine("# kore:ignore undefined-function")
+				addLine("# kore:ignore undefined-reference")
 				addLine("execute as @a run \\")
 				addLine("    function ${empty.asId()}")
 				addLine("say \\")

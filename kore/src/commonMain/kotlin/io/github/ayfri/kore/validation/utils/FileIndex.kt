@@ -6,27 +6,16 @@ import io.github.ayfri.kore.generation.dataRootOf
 import io.github.ayfri.kore.generation.parsePackFilePath
 import io.github.ayfri.kore.generation.relativeToDataRoot
 import io.github.ayfri.kore.pack.minorOrNull
+import io.github.ayfri.kore.validation.DiagnosticLocation
 import io.github.ayfri.kore.validation.PackIndex
 import io.github.ayfri.kore.validation.ResourceKinds
-import io.github.ayfri.kore.validation.UnreadableResource
-import io.github.ayfri.kore.validation.ValidatedAdvancement
 import io.github.ayfri.kore.validation.ValidatedFunction
-import io.github.ayfri.kore.validation.ValidatedFunctionTag
 import io.github.ayfri.kore.validation.ValidatedResource
-import io.github.ayfri.kore.validation.ValidatedTagEntry
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-
-private val ignoreFile = Regex("""#\s*kore:ignore-file\s+(.+)""")
-private val separator = Regex("""[\s,]+""")
 
 internal const val PACK_MCMETA = "pack.mcmeta"
 
@@ -65,8 +54,7 @@ internal fun isValidatedFile(path: String) = path.endsWith(".mcfunction") || pat
  * and bossbars: they may target another game version, so nothing is reported in them. When it can't be told whether an overlay is
  * loaded, neither its files nor those they would replace are read. Other files outside `data` (`assets`, unlisted folders) and files that are neither `.mcfunction` nor
  * `.json` are ignored, apart from the `pack.mcmeta`. Those of the [legacyFolders] define nothing, their
- * ids are only kept to explain a reference to them. A function whose first line is `# kore:ignore-file <id>...` silences those
- * checks for the whole file.
+ * ids are only kept to explain a reference to them.
  *
  * [knownPacks] are the files of other packs, read like the unloaded ones: their ids count as defined and their functions as creating
  * objectives, teams and bossbars, nothing is reported in them.
@@ -76,15 +64,13 @@ internal fun packIndexOfFiles(
 	externalNamespaces: Set<String> = emptySet(),
 	knownPacks: List<Map<String, String>> = emptyList(),
 ): PackIndex {
-	val advancements = mutableListOf<ValidatedAdvancement>()
 	val definedIds = linkedMapOf<String, MutableSet<String>>()
 	val functions = mutableListOf<ValidatedFunction>()
-	val functionTags = mutableListOf<ValidatedFunctionTag>()
+	val invalidJson = mutableListOf<Pair<DiagnosticLocation, String>>()
 	val legacyIds = mutableMapOf<String, MutableSet<String>>()
 	val otherFunctions = mutableListOf<ValidatedFunction>()
 	val otherIds = mutableMapOf<String, MutableSet<String>>()
 	val resources = mutableListOf<ValidatedResource>()
-	val unreadable = mutableListOf<UnreadableResource>()
 
 	val normalized = files.mapKeys { it.key.replace('\\', '/').trimStart('/') }
 	val shortestRoot = dataRootOf(normalized.keys)
@@ -126,20 +112,17 @@ internal fun packIndexOfFiles(
 		}
 
 		if (extension == ".mcfunction") {
-			val lines = content.lines()
-			val suppressed = lines.firstOrNull()?.let { ignoreFile.matchEntire(it.trim()) }?.groupValues?.get(1)?.split(separator).orEmpty()
-			functions += ValidatedFunction(id, lines, suppressed.toSet())
+			functions += ValidatedFunction(id, content.lines())
 			return@forEach
 		}
 
 		if (kind in foldersWithoutJson) return@forEach
-		val json = readJson(kind, id, content, unreadable) ?: return@forEach
-		resources += ValidatedResource(id, json, kind)
-
-		when (kind) {
-			ResourceKinds.FUNCTION_TAG -> readOrReport(kind, id, unreadable) { functionTags += readFunctionTag(id, json) }
-			ResourceKinds.ADVANCEMENT -> readOrReport(kind, id, unreadable) { advancements += readAdvancement(id, json) }
+		val parsed = parseJson(content)
+		parsed.failure?.let {
+			invalidJson += DiagnosticLocation(id, kind) to
+				if (parsed.json == null) "can't be read as JSON: $it" else "has a trailing comma or a comment, so the game skips the file"
 		}
+		parsed.json?.let { resources += ValidatedResource(id, it, kind) }
 	}
 
 	knownPacks.map { packIndexOfFiles(it) }.forEach { known ->
@@ -148,17 +131,15 @@ internal fun packIndexOfFiles(
 	}
 
 	return PackIndex(
-		advancements = advancements,
 		definedIds = definedIds,
 		externalNamespaces = externalNamespaces,
 		functions = functions,
-		functionTags = functionTags,
+		invalidJson = invalidJson,
 		legacyIds = legacyIds,
 		otherFunctions = otherFunctions,
 		otherIds = otherIds,
 		packMcMeta = packMcMetaOf(normalized, dataRoot),
 		resources = resources,
-		unreadableResources = unreadable,
 	)
 }
 
@@ -185,13 +166,6 @@ internal fun parseJson(content: String): ParsedJson {
 	} catch (_: Exception) {
 		ParsedJson(null, failure)
 	}
-}
-
-/** The tree of the JSON file [content], reporting it when it isn't strict JSON, `null` when a lenient parse fails too. */
-private fun readJson(kind: String, id: String, content: String, unreadable: MutableList<UnreadableResource>): JsonElement? {
-	val parsed = parseJson(content)
-	parsed.failure?.let { unreadable += UnreadableResource(id, kind, it, isLenientJson = parsed.json != null) }
-	return parsed.json
 }
 
 private val Exception.reason get() = message.orEmpty().lineSequence().first().ifEmpty { this::class.simpleName.orEmpty() }
@@ -224,38 +198,3 @@ private fun overriddenFiles(paths: Collection<String>, overlays: List<Overlay>):
 	}
 }
 
-private inline fun readOrReport(kind: String, id: String, unreadable: MutableList<UnreadableResource>, read: () -> Unit) {
-	try {
-		read()
-	} catch (exception: Exception) {
-		unreadable += UnreadableResource(id, kind, exception.reason)
-	}
-}
-
-private fun readFunctionTag(id: String, json: JsonElement): ValidatedFunctionTag {
-	val values = json.jsonObject["values"]?.jsonArray.orEmpty()
-	return ValidatedFunctionTag(id, values.map {
-		when (it) {
-			is JsonObject -> ValidatedTagEntry(it.getValue("id").jsonPrimitive.content, it["required"]?.jsonPrimitive?.boolean != false)
-			else -> ValidatedTagEntry(it.jsonPrimitive.content)
-		}
-	})
-}
-
-private fun readAdvancement(id: String, json: JsonElement): ValidatedAdvancement {
-	val root = json.jsonObject
-	val rewards = root["rewards"]?.jsonObject
-	val loot = when (val value = rewards?.get("loot")) {
-		null -> emptyList()
-		is JsonArray -> value
-		else -> listOf(value)
-	}.filterIsInstance<JsonPrimitive>().map { it.content }
-
-	return ValidatedAdvancement(
-		id = id,
-		parent = root["parent"]?.jsonPrimitive?.content,
-		rewardFunction = rewards?.get("function")?.jsonPrimitive?.content,
-		rewardLoot = loot,
-		rewardRecipes = rewards?.get("recipes")?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
-	)
-}

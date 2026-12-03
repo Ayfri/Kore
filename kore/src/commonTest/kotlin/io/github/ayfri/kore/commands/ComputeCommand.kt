@@ -1,7 +1,7 @@
 package io.github.ayfri.kore.commands
 
 import io.github.ayfri.kore.arguments.maths.vec3
-import io.github.ayfri.kore.arguments.types.literals.allEntities
+import io.github.ayfri.kore.arguments.types.literals.allEntitiesLimitToOne
 import io.github.ayfri.kore.arguments.types.literals.self
 import io.github.ayfri.kore.arguments.types.resources.storage
 import io.github.ayfri.kore.assertions.assertsIs
@@ -71,7 +71,7 @@ fun Function.computeTests() {
 	compute(3f) { constant(5f) } assertsIs "compute default float $fiveFloat 3"
 	compute(vec3(0, 64, 0)) { constant(5f) } assertsIs "compute block 0 64 0 float $fiveFloat"
 	compute(vec3(0, 64, 0), 3f) { constant(5f) } assertsIs "compute block 0 64 0 float $fiveFloat 3"
-	compute(allEntities(), 2f) { sqrt(constant(4f)) } assertsIs "compute entity @e float {type:\"minecraft:sqrt\",input:4} 2"
+	compute(allEntitiesLimitToOne(), 2f) { sqrt(constant(4f)) } assertsIs "compute entity @e[limit=1] float {type:\"minecraft:sqrt\",input:4} 2"
 	compute { add(constant(1f), constant(2.5f)) } assertsIs "compute default float {type:\"minecraft:add\",inputs:[1.0d,2.5d]}"
 
 	data(storage("foo")) {

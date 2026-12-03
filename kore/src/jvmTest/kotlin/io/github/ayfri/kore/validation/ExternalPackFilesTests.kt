@@ -21,10 +21,10 @@ private val files = mapOf(
 )
 
 private val expected get() = listOf(
-	"[undefined-advancement-reference] advancement v:a: has the parent `v:typo`, which the pack never defines",
 	"[command-syntax] file pack.mcmeta: declares data formats 1-1, which don't include ${DataPack.DEFAULT_PACK_FORMAT.major} " +
 		"(Minecraft $MINECRAFT_VERSION), so the command syntax isn't checked",
-	"[undefined-function] function v:main, line 1: calls `v:missing`, which the pack never defines",
+	"[undefined-reference] function v:main, line 1: calls `v:missing`, which the pack never defines",
+	"[undefined-reference] advancement v:a: uses the advancement `v:typo`, which the pack never defines",
 )
 
 class ExternalPackFilesTests : FunSpec({
@@ -35,7 +35,7 @@ class ExternalPackFilesTests : FunSpec({
 		val folder = File(root, "folder_pack")
 		files.forEach { (path, content) -> File(folder, path).apply { parentFile.mkdirs() }.writeText(content) }
 
-		Validation.checkExternalPack(Path(folder.absolutePath)).map(Diagnostic::toString) shouldBe expected
+		Validation.validatePack(Path(folder.absolutePath)).map(Diagnostic::toString) shouldBe expected
 	}
 
 	test("a zip compressed by another tool is read in memory") {
@@ -48,7 +48,7 @@ class ExternalPackFilesTests : FunSpec({
 			}
 		}
 
-		Validation.checkExternalPack(Path(zip.absolutePath)).map(Diagnostic::toString) shouldBe expected
+		Validation.validatePack(Path(zip.absolutePath)).map(Diagnostic::toString) shouldBe expected
 	}
 
 	test("the ids and the symbols a known pack creates count as defined and declared") {
@@ -58,17 +58,17 @@ class ExternalPackFilesTests : FunSpec({
 		val library = File(root, "library_pack")
 		File(library, "data/v/function/extra.mcfunction").apply { parentFile.mkdirs() }.writeText("scoreboard objectives add hits dummy")
 
-		Validation.checkExternalPack(main.absolutePath).map { it.message } shouldBe listOf(
+		Validation.validatePack(main.absolutePath).map { it.message } shouldBe listOf(
 			"uses the objective `hits`, which the pack never creates",
 			"calls `v:extra`, which the pack never defines",
 			"calls `v:missing`, which the pack never defines",
 		)
-		Validation.checkExternalPack(main.absolutePath) { knownPacks += Path(library.absolutePath) }.map { it.message } shouldBe
+		Validation.validatePack(main.absolutePath) { knownPacks += Path(library.absolutePath) }.map { it.message } shouldBe
 			listOf("calls `v:missing`, which the pack never defines")
 	}
 
 	test("a path that doesn't exist is an error") {
-		shouldThrow<FileNotFoundException> { Validation.checkExternalPack(Path(File(root, "nothing").absolutePath)) }
-		shouldThrow<FileNotFoundException> { Validation.checkExternalPack(Path(File(root, "nothing.zip").absolutePath)) }
+		shouldThrow<FileNotFoundException> { Validation.validatePack(Path(File(root, "nothing").absolutePath)) }
+		shouldThrow<FileNotFoundException> { Validation.validatePack(Path(File(root, "nothing.zip").absolutePath)) }
 	}
 })

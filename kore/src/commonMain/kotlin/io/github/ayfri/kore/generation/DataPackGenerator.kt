@@ -69,8 +69,9 @@ class DataPackGenerator(
 		options.mergeWithPacks.forEach { require(platformExists(it)) { "The pack at '$it' does not exist." } }
 
 		datapack.runOptimizationPasses()
-		val files = datapack.packFiles()
-		datapack.runValidation(files, options.mergeWithPacks)
+		val packFiles = datapack.packFiles()
+		datapack.runValidation(packFiles, options.mergeWithPacks)
+		val files = packFiles.files
 
 		init()
 		writeFile("pack.mcmeta", files.getValue("pack.mcmeta"))

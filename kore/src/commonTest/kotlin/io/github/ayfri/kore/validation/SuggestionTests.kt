@@ -3,7 +3,7 @@ package io.github.ayfri.kore.validation
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
-private fun messages(files: Map<String, String>) = Validation.checkExternalPack(files).map { it.message }
+private fun messages(files: Map<String, String>) = Validation.validatePack(files).map { it.message }
 
 private const val MAIN = "data/v/function/main.mcfunction"
 private const val NEVER = "which the pack never defines"
@@ -55,10 +55,10 @@ class SuggestionTests : FunSpec({
 				"data/v/advancement/child.json" to """{"parent":"v:rot"}""",
 			)
 		) shouldBe listOf(
-			"has the parent `v:rot`, $NEVER, did you mean `v:root`?",
-			"entry `v:mian` is not defined, did you mean `v:main`?",
-			"entry `#v:hookz` is not defined, did you mean `#v:hooks`?",
-			"calls the function tag `#v:hook`, $NEVER, did you mean `#v:hooks`?",
+			"uses the function tag `#v:hook`, $NEVER, did you mean `#v:hooks`?",
+			"calls `v:mian`, $NEVER, did you mean `v:main`?",
+			"uses the function tag `#v:hookz`, $NEVER, did you mean `#v:hooks`?",
+			"uses the advancement `v:rot`, $NEVER, did you mean `v:root`?",
 		)
 	}
 
@@ -75,11 +75,11 @@ class SuggestionTests : FunSpec({
 				"data/v/recipes/cake.json" to "{}",
 			)
 		) shouldBe listOf(
-			"rewards the loot table `v:chest`, $NEVER${legacy("loot_tables", "loot_table")}",
-			"rewards the recipe `v:cake`, $NEVER${legacy("recipes", "recipe")}",
 			"calls `v:old`, $NEVER${legacy("functions", "function")}",
-			"calls the function tag `#v:hooks`, $NEVER${legacy("tags/functions", "tags/function")}",
 			"uses the predicate `v:night`, $NEVER${legacy("predicates", "predicate")}",
+			"uses the function tag `#v:hooks`, $NEVER${legacy("tags/functions", "tags/function")}",
+			"uses the loot table `v:chest`, $NEVER${legacy("loot_tables", "loot_table")}",
+			"uses the recipe `v:cake`, $NEVER${legacy("recipes", "recipe")}",
 		)
 	}
 })

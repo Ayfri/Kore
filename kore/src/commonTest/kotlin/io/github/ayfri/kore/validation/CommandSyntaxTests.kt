@@ -34,7 +34,7 @@ import io.kotest.matchers.shouldBe
 private val current get() = DataPack.DEFAULT_PACK_FORMAT.major
 
 private fun diagnosticsOfFile(content: String) =
-	Validation.checkExternalPack(mapOf("data/v/function/main.mcfunction" to content))
+	Validation.validatePack(mapOf("data/v/function/main.mcfunction" to content))
 		.filter { it.check == CommandSyntaxCheck }
 		.map(Diagnostic::toString)
 
@@ -101,6 +101,27 @@ class CommandSyntaxTests : FunSpec({
 		errorOf("tp @s @e[limit=2]") shouldBe listOf("column 7: $single, found `@e[limit=2]`")
 		errorOf("tp @s @p[limit=2]") shouldBe listOf("column 7: $single, found `@p[limit=2]`")
 		errorOf("tp @s @a[nbt={limit:1}]") shouldBe listOf("column 7: $single, found `@a[nbt={limit:1}]`")
+	}
+
+	test("a selector that may select other entities than players is reported where only players are accepted") {
+		val players = "a selector of players only (`@a`, `@p`, `@r`, `@s` or `type=player`)"
+		listOf("@e", "@e[team=red]", "@n", "@e[type=!player]", "@e[type=zombie]").forEach {
+			errorOf("bossbar set a:b players $it") shouldBe listOf("column 25: expected $players, found `$it`")
+		}
+		diagnosticsOfFile(
+			listOf("@a", "@p", "@r", "@s", "@e[type=player]", "@e[type=minecraft:player]", "@e[level=1..]", "@e[gamemode=!creative]", "@n[scores={a=1}]", "Steve")
+				.joinToString("\n") { "bossbar set a:b players $it" }
+		).shouldBeEmpty()
+	}
+
+	test("an option the game takes once is reported when it is repeated, a negated one can be repeated") {
+		fun team(options: String) = errorOf("kill @e[$options]")
+		team("team=red,team=") shouldBe listOf("column 6: expected no second `team` option, found `@e[team=red,team=]`")
+		team("limit=1,limit=2") shouldBe listOf("column 6: expected no second `limit` option, found `@e[limit=1,limit=2]`")
+		team("type=!zombie,type=skeleton").size shouldBe 1
+		listOf("team=!a,team=!b", "type=!zombie,type=!skeleton", "tag=a,tag=b", "nbt={},nbt={}", "predicate=a:b,predicate=a:c").forEach {
+			team(it).shouldBeEmpty()
+		}
 	}
 
 	test("ids, ranges, times, inline data and fixed words are read like the game does") {
@@ -181,7 +202,7 @@ class CommandSyntaxTests : FunSpec({
 	}
 
 	test("a pack only declaring formats of other versions gets a single remark instead") {
-		fun diagnosticsWith(packMcMeta: String) = Validation.checkExternalPack(
+		fun diagnosticsWith(packMcMeta: String) = Validation.validatePack(
 			mapOf("data/v/function/main.mcfunction" to "kill @s extra\nsay a \\", "pack.mcmeta" to packMcMeta)
 		).filter { it.check == CommandSyntaxCheck }
 

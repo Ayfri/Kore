@@ -25,8 +25,8 @@ import io.github.ayfri.kore.generated.arguments.types.RecipeArgument
 import io.github.ayfri.kore.optimization.optimization
 import io.github.ayfri.kore.utils.KoreLogger
 import io.github.ayfri.kore.validation.checks.InvalidPathCheck
-import io.github.ayfri.kore.validation.checks.MacroLineWithoutVariableCheck
-import io.github.ayfri.kore.validation.checks.UndefinedFunctionCheck
+import io.github.ayfri.kore.validation.checks.MacroCheck
+import io.github.ayfri.kore.validation.checks.UndefinedReferenceCheck
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -70,8 +70,8 @@ class ValidationTests : FunSpec({
 				addLine("\$say \$(y)")
 			}
 		}.diagnostics() shouldBe listOf(
-			"[macro-line-without-variable] function v:main, line 1: $MACRO_WITHOUT_VARIABLE",
-			"[variable-outside-macro-line] function v:main, line 2: uses `\$(x)` but doesn't start with `\$`, the variable is written as plain text",
+			"[macro] function v:main, line 1: $MACRO_WITHOUT_VARIABLE",
+			"[macro] function v:main, line 2: uses `\$(x)` but doesn't start with `\$`, the variable is written as plain text",
 		)
 	}
 
@@ -84,8 +84,8 @@ class ValidationTests : FunSpec({
 			}
 			function("b") { addLine("\$say hi") }
 		}.diagnostics() shouldBe listOf(
-			"[macro-line-without-variable] function v:a, line 3: $MACRO_WITHOUT_VARIABLE",
-			"[macro-line-without-variable] function v:b, line 1: $MACRO_WITHOUT_VARIABLE",
+			"[macro] function v:a, line 3: $MACRO_WITHOUT_VARIABLE",
+			"[macro] function v:b, line 1: $MACRO_WITHOUT_VARIABLE",
 		)
 	}
 
@@ -115,7 +115,7 @@ class ValidationTests : FunSpec({
 		exception.diagnostics.size shouldBe 2
 		exception.message!! shouldContain "failed validation with 2 problem(s)"
 		exception.message!! shouldContain "[invalid-path] function v:Bad Name"
-		exception.message!! shouldContain "[macro-line-without-variable] function v:main, line 1"
+		exception.message!! shouldContain "[macro] function v:main, line 1"
 
 		pack.configuration.validation.enabled = false
 		pack.runValidation()
@@ -157,13 +157,13 @@ class ValidationTests : FunSpec({
 			configuration {
 				validation {
 					this += RemarkCheck
-					this[MacroLineWithoutVariableCheck] = Severity.WARNING
+					this[MacroCheck] = Severity.WARNING
 				}
 			}
 		}
 
 		logged { pack.runValidation() } shouldBe listOf(
-			KoreLogger.Level.WARN to "[macro-line-without-variable] function v:main, line 1: $MACRO_WITHOUT_VARIABLE",
+			KoreLogger.Level.WARN to "[macro] function v:main, line 1: $MACRO_WITHOUT_VARIABLE",
 			KoreLogger.Level.INFO to REMARK,
 		)
 	}
@@ -173,41 +173,41 @@ class ValidationTests : FunSpec({
 			configuration { generateCommentOfGeneratedFunctionCall = true }
 			function("main") { addLine("function v:generated_scopes/g") }
 			generatedFunction("g") { addLine("\$say hi") }
-		}.diagnostics() shouldBe listOf("[macro-line-without-variable] function v:generated_scopes/g, line 2: $MACRO_WITHOUT_VARIABLE")
+		}.diagnostics() shouldBe listOf("[macro] function v:generated_scopes/g, line 2: $MACRO_WITHOUT_VARIABLE")
 	}
 
 	test("the line above a diagnostic can ignore it by check id, and only that line") {
 		dataPack("v") {
 			function("main") {
-				comment("kore:ignore macro-line-without-variable")
+				comment("kore:ignore macro")
 				addLine("\$say a")
 				addLine("\$say b")
-				comment("kore:ignore variable-outside-macro-line, macro-line-without-variable")
+				comment("kore:ignore undefined-reference, macro")
 				addLine("\$say c")
-				comment("kore:ignore variable-outside-macro-line")
+				comment("kore:ignore undefined-reference")
 				addLine("\$say d")
 			}
 		}.diagnostics() shouldBe listOf(
-			"[macro-line-without-variable] function v:main, line 3: $MACRO_WITHOUT_VARIABLE",
-			"[macro-line-without-variable] function v:main, line 7: $MACRO_WITHOUT_VARIABLE",
+			"[macro] function v:main, line 3: $MACRO_WITHOUT_VARIABLE",
+			"[macro] function v:main, line 7: $MACRO_WITHOUT_VARIABLE",
 		)
 	}
 
 	test("the first line of a function can ignore checks for the whole function and no other") {
 		dataPack("v") {
 			function("legacy") {
-				comment("kore:ignore-file macro-line-without-variable, variable-outside-macro-line")
+				comment("kore:ignore-file macro")
 				addLine("\$say a")
 				addLine("say \$(x)")
 			}
 			function("main") { addLine("\$say b") }
-		}.diagnostics() shouldBe listOf("[macro-line-without-variable] function v:main, line 1: $MACRO_WITHOUT_VARIABLE")
+		}.diagnostics() shouldBe listOf("[macro] function v:main, line 1: $MACRO_WITHOUT_VARIABLE")
 	}
 
 	test("a call to a function the pack never defines is an error, and validating twice gives the same result") {
 		val pack = dataPack("v") { function("main") { function("missing") } }
 
-		pack.diagnostics() shouldBe listOf("[undefined-function] function v:main, line 1: calls `v:missing`, which the pack never defines")
+		pack.diagnostics() shouldBe listOf("[undefined-reference] function v:main, line 1: calls `v:missing`, which the pack never defines")
 		pack.validate() shouldBe pack.validate()
 	}
 
@@ -246,11 +246,11 @@ class ValidationTests : FunSpec({
 				addLine("function #v:e")
 			}
 		}.diagnostics() shouldBe listOf(
-			"[undefined-function] function v:main, line 1: calls `v:a`, which the pack never defines",
-			"[undefined-function] function v:main, line 2: calls `v:b`, which the pack never defines",
-			"[undefined-function] function v:main, line 3: calls `v:c`, which the pack never defines",
-			"[undefined-function] function v:main, line 4: calls `v:d`, which the pack never defines",
-			"[undefined-function] function v:main, line 5: calls the function tag `#v:e`, which the pack never defines",
+			"[undefined-reference] function v:main, line 1: calls `v:a`, which the pack never defines",
+			"[undefined-reference] function v:main, line 2: calls `v:b`, which the pack never defines",
+			"[undefined-reference] function v:main, line 3: calls `v:c`, which the pack never defines",
+			"[undefined-reference] function v:main, line 4: calls `v:d`, which the pack never defines",
+			"[undefined-reference] function v:main, line 5: uses the function tag `#v:e`, which the pack never defines",
 		)
 	}
 
@@ -276,9 +276,9 @@ class ValidationTests : FunSpec({
 		}
 
 		pack(withPredicate = false).diagnostics() shouldBe listOf(
-			"[undefined-resource] function v:main, line 1: uses the predicate `v:p`, which the pack never defines",
-			"[undefined-resource] function v:main, line 2: uses the loot table `v:t`, which the pack never defines",
-			"[undefined-resource] function v:main, line 3: uses the item modifier `v:m`, which the pack never defines",
+			"[undefined-reference] function v:main, line 1: uses the predicate `v:p`, which the pack never defines",
+			"[undefined-reference] function v:main, line 2: uses the loot table `v:t`, which the pack never defines",
+			"[undefined-reference] function v:main, line 3: uses the item modifier `v:m`, which the pack never defines",
 		)
 		pack(withPredicate = true).diagnostics().size shouldBe 2
 	}
@@ -295,12 +295,12 @@ class ValidationTests : FunSpec({
 				addLine("\$function v:f {a:1,\$(k):2}")
 			}
 		}.diagnostics() shouldBe listOf(
-			"[missing-macro-argument] function v:main, line 1: calls `v:f` without `b`, the call does nothing",
-			"[missing-macro-argument] function v:main, line 5: calls `v:f` without `a`, `b`, the call does nothing",
+			"[macro] function v:main, line 1: calls `v:f` without `b`, the call does nothing",
+			"[macro] function v:main, line 5: calls `v:f` without `a`, `b`, the call does nothing",
 		)
 	}
 
-	test("a function tag with a required entry that doesn't exist, or including one that fails to load, is an error") {
+	test("a function tag with a required function or tag entry that doesn't exist is an error, an optional one isn't") {
 		dataPack("v") {
 			function("ok") {}
 			load { addLine("say hi") }
@@ -311,14 +311,10 @@ class ValidationTests : FunSpec({
 			functionTag("outer") { add("inner", "v", tag = true) }
 			functionTag("ghost") { add("ghost_tag", "v", tag = true) }
 			functionTag("good") { add("ok", "v") }
-			functionTag("c") { add("d", "v", tag = true) }
-			functionTag("d") { add("c", "v", tag = true) }
 		}.diagnostics() shouldBe listOf(
-			"[broken-function-tag] tags/function v:missing_entry: entry `v:nope` is not defined",
-			"[broken-function-tag] tags/function v:inner: entry `v:nope2` is not defined",
-			"[broken-function-tag] tags/function v:outer: includes `#v:inner`, which fails to load",
-			"[broken-function-tag] tags/function v:ghost: entry `#v:ghost_tag` is not defined",
-			"[broken-function-tag] tags/function v:c: is part of the cycle `#v:c` -> `#v:d` -> `#v:c`",
+			"[undefined-reference] tags/function v:missing_entry: calls `v:nope`, which the pack never defines",
+			"[undefined-reference] tags/function v:inner: calls `v:nope2`, which the pack never defines",
+			"[undefined-reference] tags/function v:ghost: uses the function tag `#v:ghost_tag`, which the pack never defines",
 		)
 	}
 
@@ -335,11 +331,11 @@ class ValidationTests : FunSpec({
 				)
 			}
 		}.diagnostics() shouldBe listOf(
-			"[undefined-advancement-reference] advancement v:orphan: has the parent `v:typo`, which the pack never defines",
-			"[undefined-advancement-reference] advancement v:rewarded: rewards the function `v:nofn`, which the pack never defines",
-			"[undefined-advancement-reference] advancement v:rewarded: rewards the loot table `v:l`, which the pack never defines",
-			"[undefined-advancement-reference] advancement v:rewarded: rewards the loot table `#v:lt`, which the pack never defines",
-			"[undefined-advancement-reference] advancement v:rewarded: rewards the recipe `v:r`, which the pack never defines",
+			"[undefined-reference] advancement v:orphan: uses the advancement `v:typo`, which the pack never defines",
+			"[undefined-reference] advancement v:rewarded: calls `v:nofn`, which the pack never defines",
+			"[undefined-reference] advancement v:rewarded: uses the loot table `v:l`, which the pack never defines",
+			"[undefined-reference] advancement v:rewarded: uses the loot table tag `#v:lt`, which the pack never defines",
+			"[undefined-reference] advancement v:rewarded: uses the recipe `v:r`, which the pack never defines",
 		)
 	}
 
@@ -356,7 +352,7 @@ class ValidationTests : FunSpec({
 		exception.diagnostics.size shouldBe 3
 		exception.message!! shouldContain "calls `v:one`"
 		exception.message!! shouldContain "calls `v:two`"
-		exception.message!! shouldContain "[macro-line-without-variable] function v:main, line 3"
+		exception.message!! shouldContain "[macro] function v:main, line 3"
 	}
 
 	test("exporting logs the diagnostics that aren't errors and writes the pack") {
@@ -366,14 +362,14 @@ class ValidationTests : FunSpec({
 			configuration {
 				validation {
 					this += RemarkCheck
-					this[UndefinedFunctionCheck] = Severity.WARNING
+					this[UndefinedReferenceCheck] = Severity.WARNING
 				}
 			}
 		}
 
 		val logs = logged { pack.exportAsStrings().keys.contains("data/v/function/main.mcfunction") shouldBe true }
 		logs shouldBe listOf(
-			KoreLogger.Level.WARN to "[undefined-function] function v:main, line 1: calls `v:one`, which the pack never defines",
+			KoreLogger.Level.WARN to "[undefined-reference] function v:main, line 1: calls `v:one`, which the pack never defines",
 			KoreLogger.Level.INFO to REMARK,
 		)
 
@@ -410,19 +406,19 @@ class ValidationTests : FunSpec({
 			function("main") {
 				addLine("\$execute as @a \\\n    run tp @s \$(x) ~ ~")
 				addLine("execute as @a run \\\n    function v:missing")
-				comment("kore:ignore undefined-function")
+				comment("kore:ignore undefined-reference")
 				addLine("function \\\n    v:ignored")
 				comment("a comment goes on \\")
 				addLine("function v:commented_out")
 			}
-		}.diagnostics() shouldBe listOf("[undefined-function] function v:main, line 3: calls `v:missing`, which the pack never defines")
+		}.diagnostics() shouldBe listOf("[undefined-reference] function v:main, line 3: calls `v:missing`, which the pack never defines")
 	}
 
 	test("the variables of a macro function are read from its continued lines") {
 		dataPack("v") {
 			function("f") { addLine("\$say \\\n    \$(a)") }
 			function("main") { addLine("function v:f {}") }
-		}.diagnostics() shouldBe listOf("[missing-macro-argument] function v:main, line 1: calls `v:f` without `a`, the call does nothing")
+		}.diagnostics() shouldBe listOf("[macro] function v:main, line 1: calls `v:f` without `a`, the call does nothing")
 	}
 
 	test("a variable outside a macro line only warns, so the pack is still written") {
@@ -453,7 +449,7 @@ class ValidationTests : FunSpec({
 	test("scheduling a function tag of the pack that is never defined is an error") {
 		dataPack("v") {
 			function("main") { addLine("schedule function #v:ghost 1t") }
-		}.diagnostics() shouldBe listOf("[undefined-function] function v:main, line 1: calls the function tag `#v:ghost`, which the pack never defines")
+		}.diagnostics() shouldBe listOf("[undefined-reference] function v:main, line 1: uses the function tag `#v:ghost`, which the pack never defines")
 	}
 
 	test("an id inside a quoted string of a scanned command is not checked") {

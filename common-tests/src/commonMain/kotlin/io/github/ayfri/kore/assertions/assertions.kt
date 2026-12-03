@@ -5,6 +5,8 @@ import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.arguments.Argument
 import io.github.ayfri.kore.arguments.chatcomponents.ChatComponents
 import io.github.ayfri.kore.commands.Command
+import io.github.ayfri.kore.validation.Validation
+import io.github.ayfri.kore.validation.checks.CommandSyntaxCheck
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldMatch
 import kotlinx.io.files.Path
@@ -61,11 +63,18 @@ private infix fun String.shouldBeAcrossPlatforms(expected: String) {
 	if (!(this equalsAcrossPlatforms expected)) this shouldBe expected
 }
 
+/** Asserts the command is [string] and that the game can read it, the command tree of the validation being the judge. */
 infix fun Command.assertsIs(string: String) = also {
 	val command = toString()
 	command shouldBeAcrossPlatforms string
+
+	val problems = Validation.validatePack(mapOf("data/t/function/c.mcfunction" to command)) { checks = mutableListOf(CommandSyntaxCheck) }
+	check(problems.isEmpty()) { "The game can't read `$command`: ${problems.joinToString { it.message }}. Use assertsIsInvalid if that is on purpose." }
 	recordCommand(command)
 }
+
+/** Asserts the command is [string] without checking that the game can read it, for a value that is invalid on purpose. */
+infix fun Command.assertsIsInvalid(string: String) = also { toString() shouldBeAcrossPlatforms string }
 
 infix fun Command.assertsMatches(regex: Regex) = also { toString() shouldMatch regex }
 

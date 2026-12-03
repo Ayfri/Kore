@@ -4,7 +4,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 
-private fun diagnostics(vararg lines: String) = Validation.checkExternalPack(
+private fun diagnostics(vararg lines: String) = Validation.validatePack(
 	mapOf(
 		"data/v/function/main.mcfunction" to lines.joinToString("\n"),
 		"data/v/function/setup.mcfunction" to "scoreboard objectives add kills dummy",
@@ -20,10 +20,10 @@ class CommandUsesTests : FunSpec({
 			"recipe give @s v:r",
 			"advancement grant @s only minecraft:story/root",
 		) shouldBe listOf(
-			never("undefined-resource", 1, "uses the predicate `v:p`"),
-			never("undefined-resource", 1, "uses the advancement `v:a`"),
-			never("undefined-resource", 1, "uses the advancement `v:b`"),
-			never("undefined-resource", 2, "uses the recipe `v:r`"),
+			never("undefined-reference", 1, "uses the predicate `v:p`"),
+			never("undefined-reference", 1, "uses the advancement `v:a`"),
+			never("undefined-reference", 1, "uses the advancement `v:b`"),
+			never("undefined-reference", 2, "uses the recipe `v:r`"),
 		)
 	}
 
@@ -46,7 +46,7 @@ class CommandUsesTests : FunSpec({
 			"\$say too many words in a macro line extra \$(x)",
 		) shouldBe listOf(
 			"undeclared-symbol 4: uses the objective `typo`, which the pack never creates",
-			never("undefined-function", 2, "calls `v:gone`"),
+			never("undefined-reference", 2, "calls `v:gone`"),
 		)
 	}
 

@@ -26,7 +26,7 @@ data class DiagnosticLocation(val id: String, val kind: String, val line: Int? =
  * @property severity defaults to [PackCheck.defaultSeverity], replaced when a pack is validated by the one set in [Validation.severities]
  *
  * ```
- * [undefined-function] function my_pack:main, line 3: calls `my_pack:missing`, which the pack never defines
+ * [undefined-reference] function my_pack:main, line 3: uses the function `my_pack:missing`, which the pack never defines
  * ```
  *
  * Docs: https://kore.ayfri.com/docs/guides/validation

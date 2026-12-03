@@ -30,6 +30,10 @@ abstract class Generator(@Transient val resourceFolder: String = "") {
 	@Transient
 	var fabricLoadConditions: List<ResourceCondition> = emptyList()
 
+	/** The ids of the checks silenced for this resource, set via [io.github.ayfri.kore.validation.suppress]. Never written in the pack. */
+	@Transient
+	internal val suppressedChecks = mutableSetOf<String>()
+
 	abstract var fileName: String
 
 	/** Generates the JSON content for the generator. */

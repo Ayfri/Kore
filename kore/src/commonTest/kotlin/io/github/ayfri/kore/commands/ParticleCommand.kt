@@ -6,7 +6,7 @@ import io.github.ayfri.kore.arguments.colors.rgb
 import io.github.ayfri.kore.arguments.components.item.enchantment
 import io.github.ayfri.kore.arguments.components.item.enchantments
 import io.github.ayfri.kore.arguments.maths.vec3
-import io.github.ayfri.kore.arguments.types.literals.allEntities
+import io.github.ayfri.kore.arguments.types.literals.allPlayers
 import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.commands.particle.ParticleMode
 import io.github.ayfri.kore.commands.particle.particle
@@ -42,11 +42,11 @@ fun Function.particleTests() {
 		1.0,
 		2,
 		ParticleMode.NORMAL,
-		allEntities()
-	) assertsIs "particle minecraft:ash ~ ~ ~ ~ ~ ~ 1 2 normal @e"
+		allPlayers()
+	) assertsIs "particle minecraft:ash ~ ~ ~ ~ ~ ~ 1 2 normal @a"
 
 	particle(Particles.ASH, vec3(), count = 5) assertsIs "particle minecraft:ash ~ ~ ~ 0 0 0 0 5"
-	particle(Particles.ASH, vec3(), viewers = allEntities()) assertsIs "particle minecraft:ash ~ ~ ~ 0 0 0 0 0 normal @e"
+	particle(Particles.ASH, vec3(), viewers = allPlayers()) assertsIs "particle minecraft:ash ~ ~ ~ 0 0 0 0 0 normal @a"
 	shouldThrow<IllegalArgumentException> { particle(Particles.ASH, count = 5) }
 	shouldThrow<IllegalArgumentException> { particle(Particles.DUST, vec3()) }
 	shouldThrow<IllegalArgumentException> { particle(blockParticle(Blocks.STONE, Particles.FLAME)) }

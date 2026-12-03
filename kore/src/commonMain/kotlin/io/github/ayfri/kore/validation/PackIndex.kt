@@ -41,56 +41,13 @@ object ResourceKinds {
  * @property id the namespaced id, `/` being the only path separator
  * @property lines the lines of the function as written in its file, a `#` line being a comment
  */
-data class ValidatedFunction(val id: String, val lines: List<String>, internal val suppressedChecks: Set<String> = emptySet()) {
+data class ValidatedFunction(val id: String, val lines: List<String>) {
 	/** The [lines] as the game reads them, which is what the built-in checks look at. */
 	internal val logicalLines by lazy { logicalLines(lines) }
 }
 
 /** A [line] of [function], read by the tree walker. */
 internal data class FunctionLine(val function: ValidatedFunction, val line: LogicalLine, val parsed: ParsedLine)
-
-/**
- * A function tag of the validated pack.
- *
- * @property id the namespaced id, without the `#`
- * @property entries the entries of the tag
- */
-internal data class ValidatedFunctionTag(val id: String, val entries: List<ValidatedTagEntry>)
-
-/**
- * An entry of a [ValidatedFunctionTag].
- *
- * @property id a function id, or a tag id starting with `#`
- * @property isRequired whether the tag fails to load when the entry doesn't exist
- */
-internal data class ValidatedTagEntry(val id: String, val isRequired: Boolean = true)
-
-/**
- * An advancement of the validated pack and the resources it points to.
- *
- * @property id the namespaced id
- * @property parent the id of the parent advancement
- * @property rewardFunction the id of the function run as a reward
- * @property rewardLoot the loot table ids given as a reward, a tag id starting with `#`
- * @property rewardRecipes the recipe ids unlocked as a reward
- */
-internal data class ValidatedAdvancement(
-	val id: String,
-	val parent: String? = null,
-	val rewardFunction: String? = null,
-	val rewardLoot: List<String> = emptyList(),
-	val rewardRecipes: List<String> = emptyList(),
-)
-
-/**
- * A JSON file that isn't valid JSON, or doesn't have the shape of its resource.
- *
- * @property id the namespaced id
- * @property kind the data folder of the resource
- * @property reason what is wrong with the file
- * @property isLenientJson whether only a trailing comma or a comment is wrong with it, the file being read nonetheless
- */
-internal data class UnreadableResource(val id: String, val kind: String, val reason: String, val isLenientJson: Boolean = false)
 
 /**
  * A JSON resource of the validated pack, tags and advancements included.
@@ -113,12 +70,10 @@ data class ValidatedResource(val id: String, val json: JsonElement, val kind: St
  * Docs: https://kore.ayfri.com/docs/guides/validation
  */
 class PackIndex internal constructor(
-	internal val advancements: List<ValidatedAdvancement>,
 	/** The ids the `data` folder of the pack defines, by data folder (`function`, `advancement`, `tags/function`...), without those only its overlays define. */
 	internal val definedIds: Map<String, Set<String>>,
 	internal val externalNamespaces: Set<String>,
 	val functions: List<ValidatedFunction>,
-	internal val functionTags: List<ValidatedFunctionTag>,
 	/** The ids of an external pack sitting in a folder the game no longer reads, by the data folder that replaced it. */
 	internal val legacyIds: Map<String, Set<String>>,
 	/** The functions the targeted version may not load (overlays, replaced files) and those of the known packs, only read for what they create. */
@@ -128,7 +83,8 @@ class PackIndex internal constructor(
 	/** The content of the `pack.mcmeta`, `null` when there is none. */
 	internal val packMcMeta: String?,
 	val resources: List<ValidatedResource>,
-	internal val unreadableResources: List<UnreadableResource>,
+	/** The JSON files the game can't read as they are, with what is wrong. */
+	internal val invalidJson: List<Pair<DiagnosticLocation, String>>,
 ) {
 	/** The [functions] by id. */
 	internal val functionsById: Map<String, ValidatedFunction> = functions.associateBy { it.id }
@@ -153,28 +109,20 @@ class PackIndex internal constructor(
 		functions.flatMap { function -> function.logicalLines.map { FunctionLine(function, it, syntax.parse(it.text)) } }
 	}
 
-	private val resourceUses by lazy { resources.map { ResourceScanner.scan(it, syntax::parse) } }
+	/** What each line of the [functions], then each of the [resources], says, with where it is written. */
+	private val uses: List<Pair<DiagnosticLocation, ParsedLine>> by lazy {
+		functionLines.map { DiagnosticLocation(it.function.id, ResourceKinds.FUNCTION, it.line.number) to it.parsed } +
+			resources.map { DiagnosticLocation(it.id, it.kind) to ResourceScanner.scan(it, syntax::parse) }
+	}
 
 	/** Every id the [functions], then the [resources], call or use, once per place writing it. */
 	internal val references: List<ResourceReference> by lazy {
-		val inFunctions = functionLines.flatMap { line ->
-			val location = DiagnosticLocation(line.function.id, ResourceKinds.FUNCTION, line.line.number)
-			line.parsed.references.map { ResourceReference(it.id, it.kind, location) }
-		}
-		(inFunctions + resourceUses.flatMap { it.references }).distinct()
+		uses.flatMap { (location, parsed) -> parsed.references.map { ResourceReference(it.id, it.kind, location, it.isRequired) } }.distinct()
 	}
 
 	/** The objectives, teams and bossbars the [functions], then the [resources], create or use, with where they are written. */
 	internal val symbols: List<Pair<Symbol, DiagnosticLocation>> by lazy {
-		val inFunctions = functionLines.flatMap { line ->
-			val location = DiagnosticLocation(line.function.id, ResourceKinds.FUNCTION, line.line.number)
-			line.parsed.symbols.map { it to location }
-		}
-		val inResources = resources.zip(resourceUses).flatMap { (resource, uses) ->
-			val location = DiagnosticLocation(resource.id, resource.kind)
-			uses.symbols.map { it to location }
-		}
-		inFunctions + inResources
+		uses.flatMap { (location, parsed) -> parsed.symbols.map { it to location } }
 	}
 
 	/** Whether the pack, one of its overlays or a known pack defines the [id] (without the `#` of a tag) in the data folder [kind]. */

@@ -2,21 +2,18 @@ package io.github.ayfri.kore.validation
 
 import io.github.ayfri.kore.Configuration
 import io.github.ayfri.kore.DataPack
+import io.github.ayfri.kore.PackFiles
+import io.github.ayfri.kore.generation.parsePackFilePath
 import io.github.ayfri.kore.generation.readPackFiles
 import io.github.ayfri.kore.packFiles
 import io.github.ayfri.kore.utils.KoreLogger
-import io.github.ayfri.kore.validation.checks.AdvancementReferenceCheck
-import io.github.ayfri.kore.validation.checks.BrokenFunctionTagCheck
 import io.github.ayfri.kore.validation.checks.CommandSyntaxCheck
 import io.github.ayfri.kore.validation.checks.InvalidJsonCheck
 import io.github.ayfri.kore.validation.checks.InvalidPathCheck
-import io.github.ayfri.kore.validation.checks.MacroLineWithoutVariableCheck
-import io.github.ayfri.kore.validation.checks.MissingMacroArgumentCheck
+import io.github.ayfri.kore.validation.checks.MacroCheck
 import io.github.ayfri.kore.validation.checks.PackMcMetaCheck
 import io.github.ayfri.kore.validation.checks.UndeclaredSymbolCheck
-import io.github.ayfri.kore.validation.checks.UndefinedFunctionCheck
-import io.github.ayfri.kore.validation.checks.UndefinedResourceCheck
-import io.github.ayfri.kore.validation.checks.VariableOutsideMacroLineCheck
+import io.github.ayfri.kore.validation.checks.UndefinedReferenceCheck
 import io.github.ayfri.kore.validation.utils.isValidatedFile
 import io.github.ayfri.kore.validation.utils.packIndexOfFiles
 import kotlinx.io.files.Path
@@ -29,7 +26,7 @@ import kotlinx.io.files.Path
  * configuration {
  *     validation {
  *         this -= InvalidPathCheck                       // drop a check
- *         this[UndefinedResourceCheck] = Severity.WARNING // change its severity
+ *         this[UndefinedReferenceCheck] = Severity.WARNING // change its severity
  *         this += MyCheck                                // add one
  *         externalNamespaces += "bs"
  *         knownPacks += Path("libs/bookshelf.zip")
@@ -67,23 +64,15 @@ data class Validation(
 		severities[check.id] = severity
 	}
 
-	/** The severity set for [check], else its [PackCheck.defaultSeverity]. A check can give a single diagnostic a lower one. */
-	fun severityOf(check: PackCheck) = severities[check.id] ?: check.defaultSeverity
-
 	companion object {
 		fun defaultChecks(): MutableList<PackCheck> = mutableListOf(
-			AdvancementReferenceCheck,
-			BrokenFunctionTagCheck,
 			CommandSyntaxCheck,
 			InvalidJsonCheck,
 			InvalidPathCheck,
-			MacroLineWithoutVariableCheck,
-			MissingMacroArgumentCheck,
+			MacroCheck,
 			PackMcMetaCheck,
 			UndeclaredSymbolCheck,
-			UndefinedFunctionCheck,
-			UndefinedResourceCheck,
-			VariableOutsideMacroLineCheck,
+			UndefinedReferenceCheck,
 		)
 
 		/**
@@ -91,7 +80,7 @@ data class Validation(
 		 * checks are the ones of [defaultChecks], tuned by [block] like `configuration { validation { } }`.
 		 *
 		 * ```
-		 * Validation.checkExternalPack(Path("downloads/some_pack.zip")) { externalNamespaces += "lib" }
+		 * Validation.validatePack(Path("downloads/some_pack.zip")) { externalNamespaces += "lib" }
 		 * ```
 		 *
 		 * The `data` folder is checked, and what the overlays listed in `pack.mcmeta` define counts as defined without being checked.
@@ -103,20 +92,21 @@ data class Validation(
 		 *
 		 * @throws kotlinx.io.files.FileNotFoundException when nothing exists at [path]
 		 */
-		fun checkExternalPack(path: Path, block: Validation.() -> Unit = {}) = checkExternalPack(readPackFiles(path, ::isValidatedFile), block)
+		fun validatePack(path: Path, block: Validation.() -> Unit = {}) = validatePack(readPackFiles(path, ::isValidatedFile), block)
 
 		/** Validates the pack at the folder or `.zip` [path], like the overload taking a [Path]. */
-		fun checkExternalPack(path: String, block: Validation.() -> Unit = {}) = checkExternalPack(Path(path), block)
+		fun validatePack(path: String, block: Validation.() -> Unit = {}) = validatePack(Path(path), block)
 
 		/**
 		 * Validates a pack given as its files, a map from the path of each file from the root of the pack to its content.
 		 *
 		 * ```
-		 * Validation.checkExternalPack(mapOf("data/my_pack/function/main.mcfunction" to "function my_pack:missing"))
-		 * // [undefined-function] function my_pack:main, line 1: calls `my_pack:missing`, which the pack never defines
+		 * Validation.validatePack(mapOf("data/my_pack/function/main.mcfunction" to "function my_pack:missing"))
+		 * // [undefined-reference] function my_pack:main, line 1: uses the function `my_pack:missing`, which the pack never defines
 		 * ```
 		 */
-		fun checkExternalPack(files: Map<String, String>, block: Validation.() -> Unit = {}) = Validation().apply(block).collect(files)
+		fun validatePack(files: Map<String, String>, block: Validation.() -> Unit = {}) =
+			Validation().apply(block).collect(PackFiles(files, emptyMap()))
 	}
 }
 
@@ -131,7 +121,7 @@ fun Configuration.validation(block: Validation.() -> Unit) {
  *
  * ```
  * dataPack("my_pack") { function("main") { addLine("$say hi") } }.validate()
- * // [macro-line-without-variable] function my_pack:main, line 1: starts with `$` but uses no `$(variable)`, the game drops the whole function
+ * // [macro] function my_pack:main, line 1: starts with `$` but uses no `$(variable)`, the game drops the whole function
  * ```
  *
  * Docs: https://kore.ayfri.com/docs/guides/validation
@@ -139,37 +129,46 @@ fun Configuration.validation(block: Validation.() -> Unit) {
 fun DataPack.validate() = configuration.validation.collect(packFiles())
 
 /**
- * Validates the [files] about to be written: logs the diagnostics that aren't errors and throws a [PackValidationException] listing
+ * Validates the files about to be written: logs the diagnostics that aren't errors and throws a [PackValidationException] listing
  * the errors. [mergedPacks] are the packs merged into the pack as it is written, their ids count as defined.
  */
-internal fun DataPack.runValidation(files: Map<String, String> = packFiles(), mergedPacks: List<Path> = emptyList()) {
+internal fun DataPack.runValidation(packFiles: PackFiles = packFiles(), mergedPacks: List<Path> = emptyList()) {
 	val validation = configuration.validation
 	if (!validation.enabled) return
 
-	val (failing, logged) = validation.collect(files, mergedPacks).partition { it.severity == Severity.ERROR }
+	val (failing, logged) = validation.collect(packFiles, mergedPacks).partition { it.severity == Severity.ERROR }
 	logged.forEach { if (it.severity == Severity.INFO) KoreLogger.info(it.toString()) else KoreLogger.warn(it.toString()) }
 	if (failing.isNotEmpty()) throw PackValidationException(name, failing)
 }
 
-private fun Validation.collect(files: Map<String, String>, mergedPacks: List<Path> = emptyList()): List<Diagnostic> {
+private fun Validation.collect(packFiles: PackFiles, mergedPacks: List<Path> = emptyList()): List<Diagnostic> {
 	val known = (knownPacks + mergedPacks).map { readPackFiles(it, ::isValidatedFile) }
-	val index = packIndexOfFiles(files, externalNamespaces, known)
+	val index = packIndexOfFiles(packFiles.files, externalNamespaces, known)
+	val suppressed = packFiles.suppressed.mapNotNull { (path, ids) -> parsePackFilePath(path)?.let { DiagnosticLocation(it.id, it.folder) to ids } }.toMap()
 
 	return checks
 		.flatMap { it.check(index) }
 		.map { diagnostic -> severities[diagnostic.check.id]?.let { diagnostic.copy(severity = it) } ?: diagnostic }
-		.filterNot { it.isSuppressed(index) }
+		.filterNot { it.isSuppressed(index, suppressed[it.location.copy(line = null)].orEmpty()) }
 }
 
 /** A trimmed `# kore:ignore <ids>` line, the ids being its first group. */
 internal val ignoreComment = Regex("""#\s*kore:ignore\s+(.+)""")
+private val ignoreFile = Regex("""#\s*kore:ignore-file\s+(.+)""")
 private val ignoreSeparator = Regex("""[\s,]+""")
 
-/** Whether the function of this diagnostic suppresses its check, or the line above it is a `# kore:ignore <id>` comment naming it. */
-private fun Diagnostic.isSuppressed(index: PackIndex): Boolean {
+private fun ignoredIds(line: String, comment: Regex) = comment.matchEntire(line.trim())?.groupValues?.get(1)?.split(ignoreSeparator).orEmpty()
+
+/**
+ * Whether this diagnostic is silenced by [suppressed], the ids `suppress(...)` names for its file, by a `# kore:ignore-file <id>`
+ * comment among the first lines of its function, or by a `# kore:ignore <id>` comment on the line above it.
+ */
+private fun Diagnostic.isSuppressed(index: PackIndex, suppressed: Set<String>): Boolean {
+	if (check.id in suppressed) return true
+
 	val function = index.functionsById[location.id]?.takeIf { location.kind == ResourceKinds.FUNCTION } ?: return false
-	if (check.id in function.suppressedChecks) return true
+	if (function.lines.takeWhile { it.startsWith('#') }.any { check.id in ignoredIds(it, ignoreFile) }) return true
 
 	val lineAbove = location.line?.let { function.lines.getOrNull(it - 2) } ?: return false
-	return check.id in ignoreComment.matchEntire(lineAbove.trim())?.groupValues?.get(1)?.split(ignoreSeparator).orEmpty()
+	return check.id in ignoredIds(lineAbove, ignoreComment)
 }

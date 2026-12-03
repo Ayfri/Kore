@@ -8,7 +8,7 @@ import io.github.ayfri.kore.generated.Gamerules
 import io.kotest.core.spec.style.FunSpec
 
 fun Function.gameruleTests() {
-	gamerule("minecraft:do_daylight_cycle", true) assertsIs "gamerule minecraft:do_daylight_cycle true"
+	gamerule("minecraft:advance_time", true) assertsIs "gamerule minecraft:advance_time true"
 	gamerule("minecraft:random_tick_speed") assertsIs "gamerule minecraft:random_tick_speed"
 
 	gamerule(Gamerules.ADVANCE_TIME, true) assertsIs "gamerule minecraft:advance_time true"

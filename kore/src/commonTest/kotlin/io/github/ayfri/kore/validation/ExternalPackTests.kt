@@ -13,7 +13,7 @@ import io.github.ayfri.kore.generated.arguments.types.AdvancementArgument
 import io.github.ayfri.kore.generated.arguments.types.LootTableArgument
 import io.github.ayfri.kore.generated.arguments.types.RecipeArgument
 import io.github.ayfri.kore.validation.checks.PackMcMetaCheck
-import io.github.ayfri.kore.validation.checks.UndefinedFunctionCheck
+import io.github.ayfri.kore.validation.checks.UndefinedReferenceCheck
 import io.github.ayfri.kore.validation.utils.packIndexOfFiles
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -21,7 +21,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 
 private fun diagnostics(files: Map<String, String>, block: Validation.() -> Unit = {}) =
-	Validation.checkExternalPack(files, block).map(Diagnostic::toString)
+	Validation.validatePack(files, block).map(Diagnostic::toString)
 
 private const val MAIN = "data/v/function/main.mcfunction"
 
@@ -29,12 +29,12 @@ class ExternalPackTests : FunSpec({
 	test("a function file is checked line by line, with the line above or the first line able to ignore a check") {
 		diagnostics(
 			mapOf(
-				MAIN to "function v:missing\n\$say hi\n# kore:ignore undefined-function\nfunction v:also_missing\nsay ok",
-				"data/v/function/legacy.mcfunction" to "# kore:ignore-file undefined-function, macro-line-without-variable\nfunction v:nope\n\$say hi",
+				MAIN to "function v:missing\n\$say hi\n# kore:ignore undefined-reference\nfunction v:also_missing\nsay ok",
+				"data/v/function/legacy.mcfunction" to "# kore:ignore-file undefined-reference, macro\nfunction v:nope\n\$say hi",
 			)
 		) shouldBe listOf(
-			"[macro-line-without-variable] function v:main, line 2: starts with `\$` but uses no `\$(variable)`, the game drops the whole function",
-			"[undefined-function] function v:main, line 1: calls `v:missing`, which the pack never defines",
+			"[macro] function v:main, line 2: starts with `\$` but uses no `\$(variable)`, the game drops the whole function",
+			"[undefined-reference] function v:main, line 1: calls `v:missing`, which the pack never defines",
 		)
 	}
 
@@ -44,20 +44,20 @@ class ExternalPackTests : FunSpec({
 				MAIN to "function v:greet {name:\"Steve\"}",
 				"data/v/function/greet.mcfunction" to "\$say \$(name) \$(title)",
 			)
-		) shouldBe listOf("[missing-macro-argument] function v:main, line 1: calls `v:greet` without `title`, the call does nothing")
+		) shouldBe listOf("[macro] function v:main, line 1: calls `v:greet` without `title`, the call does nothing")
 	}
 
-	test("a function tag with a missing required entry is broken, a missing optional one is not") {
+	test("a function tag with a missing required entry is reported, a missing optional one is not") {
 		diagnostics(
 			mapOf(
 				MAIN to "say hi",
 				"data/v/tags/function/hooks.json" to """{"values":["v:nope",{"id":"v:main"},{"id":"v:gone","required":false}]}""",
-				"data/v/tags/function/outer.json" to """{"values":["#v:hooks"]}""",
+				"data/v/tags/function/outer.json" to """{"values":["#v:hooks","#v:ghost"]}""",
 				"data/v/tags/function/fine.json" to """{"values":[{"id":"v:gone","required":false},"v:main"]}""",
 			)
 		) shouldBe listOf(
-			"[broken-function-tag] tags/function v:hooks: entry `v:nope` is not defined",
-			"[broken-function-tag] tags/function v:outer: includes `#v:hooks`, which fails to load",
+			"[undefined-reference] tags/function v:hooks: calls `v:nope`, which the pack never defines",
+			"[undefined-reference] tags/function v:outer: uses the function tag `#v:ghost`, which the pack never defines",
 		)
 	}
 
@@ -71,12 +71,12 @@ class ExternalPackTests : FunSpec({
 				"data/v/advancement/d.json" to """{"rewards":{"loot":{"pools":[]}}}""",
 			)
 		) shouldBe listOf(
-			"[undefined-advancement-reference] advancement v:a: has the parent `v:typo`, which the pack never defines",
-			"[undefined-advancement-reference] advancement v:a: rewards the function `v:nofn`, which the pack never defines",
-			"[undefined-advancement-reference] advancement v:a: rewards the loot table `v:l`, which the pack never defines",
-			"[undefined-advancement-reference] advancement v:a: rewards the recipe `v:r`, which the pack never defines",
-			"[undefined-advancement-reference] advancement v:b: rewards the loot table `v:l1`, which the pack never defines",
-			"[undefined-advancement-reference] advancement v:c: rewards the loot table `#v:lt`, which the pack never defines",
+			"[undefined-reference] advancement v:a: uses the advancement `v:typo`, which the pack never defines",
+			"[undefined-reference] advancement v:a: calls `v:nofn`, which the pack never defines",
+			"[undefined-reference] advancement v:a: uses the loot table `v:l`, which the pack never defines",
+			"[undefined-reference] advancement v:a: uses the recipe `v:r`, which the pack never defines",
+			"[undefined-reference] advancement v:b: uses the loot table `v:l1`, which the pack never defines",
+			"[undefined-reference] advancement v:c: uses the loot table tag `#v:lt`, which the pack never defines",
 		)
 	}
 
@@ -95,10 +95,10 @@ class ExternalPackTests : FunSpec({
 	test("a command split with a backslash is checked as one line and reported on its first one") {
 		diagnostics(
 			mapOf(MAIN to "say hi\r\nexecute as @a run \\\r\n    function v:missing\r\n\$execute as @a \\\r\n    run tp @s \$(x) ~ ~")
-		) shouldBe listOf("[undefined-function] function v:main, line 2: calls `v:missing`, which the pack never defines")
+		) shouldBe listOf("[undefined-reference] function v:main, line 2: calls `v:missing`, which the pack never defines")
 	}
 
-	test("a malformed or wrongly shaped file is a diagnostic and the rest of the pack is still checked") {
+	test("a malformed file is a diagnostic and the rest of the pack is still checked, a wrongly shaped one is skipped") {
 		val result = diagnostics(
 			mapOf(
 				MAIN to "function v:missing",
@@ -108,11 +108,9 @@ class ExternalPackTests : FunSpec({
 			)
 		)
 
-		result.size shouldBe 4
-		result[0] shouldStartWith "[invalid-json] advancement v:broken: can't be read as an advancement: "
-		result[1] shouldStartWith "[invalid-json] tags/function v:bad: can't be read as a function tag: "
-		result[2] shouldStartWith "[invalid-json] tags/function v:no_id: can't be read as a function tag: "
-		result[3] shouldBe "[undefined-function] function v:main, line 1: calls `v:missing`, which the pack never defines"
+		result.size shouldBe 2
+		result[0] shouldStartWith "[invalid-json] advancement v:broken: can't be read as JSON: "
+		result[1] shouldBe "[undefined-reference] function v:main, line 1: calls `v:missing`, which the pack never defines"
 	}
 
 	test("what the overlays listed in pack.mcmeta define counts as defined, without being checked or owning a namespace") {
@@ -129,14 +127,15 @@ class ExternalPackTests : FunSpec({
 			"repo/unlisted/data/v/function/unlisted.mcfunction" to "say hi",
 		)
 
-		diagnostics(files) shouldBe listOf("[undefined-function] function v:main, line 5: calls `v:unlisted`, which the pack never defines")
+		diagnostics(files) shouldBe listOf("[undefined-reference] function v:main, line 5: calls `v:unlisted`, which the pack never defines")
 
 		val withoutOverlays = listOf(
-			"[broken-function-tag] tags/function v:hooks: entry `v:only_new` is not defined",
-			"[undefined-function] function v:main, line 1: calls `v:only_new`, which the pack never defines",
-			"[undefined-function] function v:main, line 2: calls the function tag `#v:new_tag`, which the pack never defines",
-			"[undefined-function] function v:main, line 5: calls `v:unlisted`, which the pack never defines",
-			"[undefined-resource] function v:main, line 3: uses the predicate `v:new_predicate`, which the pack never defines",
+			"[undefined-reference] function v:main, line 1: calls `v:only_new`, which the pack never defines",
+			"[undefined-reference] function v:main, line 2: uses the function tag `#v:new_tag`, which the pack never defines",
+			"[undefined-reference] function v:main, line 3: uses the predicate `v:new_predicate`, which the pack never defines",
+			"[undefined-reference] function v:main, line 5: calls `v:unlisted`, which the pack never defines",
+			"[undefined-reference] tags/function v:hooks: calls `v:only_new`, which the pack never defines",
+			"[undefined-reference] tags/function v:hooks: uses the function tag `#v:new_tag`, which the pack never defines",
 		)
 		diagnostics(files - "repo/pack.mcmeta") shouldBe withoutOverlays
 		diagnostics(files + ("repo/pack.mcmeta" to "{")) { this -= PackMcMetaCheck } shouldBe withoutOverlays
@@ -158,7 +157,8 @@ class ExternalPackTests : FunSpec({
 			"first/data/v/tags/function/hooks.json" to """{"values":["v:main"]}""",
 			"second/data/v/function/main.mcfunction" to "function v:second",
 		)
-		fun missing(function: String, id: String) = "[undefined-function] function v:$function, line 1: calls `v:$id`, which the pack never defines"
+		fun missing(function: String, id: String) = "[undefined-reference] function v:$function, line 1: calls `v:$id`, which the pack never defines"
+		val oldTagEntry = "[undefined-reference] tags/function v:hooks: calls `v:old_tag_entry`, which the pack never defines"
 		fun check(first: String, second: String) = diagnostics(
 			files + ("pack.mcmeta" to """{"overlays":{"entries":[{"directory":"first",$first},{"directory":"second",$second}]}}""")
 		) { this -= PackMcMetaCheck }
@@ -167,12 +167,9 @@ class ExternalPackTests : FunSpec({
 		val inactive = """"min_format":82,"max_format":120"""
 		check(active, active) shouldBe listOf(missing("added", "from_added"), missing("main", "second"))
 		check(active, inactive) shouldBe listOf(missing("main", "first"), missing("added", "from_added"))
-		check(inactive, inactive) shouldBe listOf(
-			"[broken-function-tag] tags/function v:hooks: entry `v:old_tag_entry` is not defined",
-			missing("main", "old_only"),
-		)
+		check(inactive, inactive) shouldBe listOf(missing("main", "old_only"), oldTagEntry)
 		/* An entry that can't be read may or may not replace the files, unless a later one certainly does. */
-		check(inactive, """"min_format":82""") shouldBe listOf("[broken-function-tag] tags/function v:hooks: entry `v:old_tag_entry` is not defined")
+		check(inactive, """"min_format":82""") shouldBe listOf(oldTagEntry)
 		check(""""min_format":82""", active) shouldBe listOf(missing("main", "second"))
 	}
 
@@ -196,7 +193,7 @@ class ExternalPackTests : FunSpec({
 				"repo-main/pack.mcmeta" to "{",
 				"repo-main/data/v/function/main.mcfunction" to "function v:missing",
 			)
-		) { this -= PackMcMetaCheck } shouldBe listOf("[undefined-function] function v:main, line 1: calls `v:missing`, which the pack never defines")
+		) { this -= PackMcMetaCheck } shouldBe listOf("[undefined-reference] function v:main, line 1: calls `v:missing`, which the pack never defines")
 
 		diagnostics(
 			mapOf(
@@ -232,9 +229,9 @@ class ExternalPackTests : FunSpec({
 		val files = mapOf(MAIN to "function v:missing")
 
 		diagnostics(files) { externalNamespaces += "v" }.shouldBeEmpty()
-		diagnostics(files) { this -= UndefinedFunctionCheck }.shouldBeEmpty()
-		diagnostics(files) { this[UndefinedFunctionCheck] = Severity.WARNING }.size shouldBe 1
-		Validation.checkExternalPack(files) { this[UndefinedFunctionCheck] = Severity.WARNING }.single().severity shouldBe Severity.WARNING
+		diagnostics(files) { this -= UndefinedReferenceCheck }.shouldBeEmpty()
+		diagnostics(files) { this[UndefinedReferenceCheck] = Severity.WARNING }.size shouldBe 1
+		Validation.validatePack(files) { this[UndefinedReferenceCheck] = Severity.WARNING }.single().severity shouldBe Severity.WARNING
 	}
 
 	test("a pack built with Kore gives the diagnostics of its exported files") {
@@ -263,7 +260,7 @@ class ExternalPackTests : FunSpec({
 		}
 
 		val fromPack = pack.validate().map(Diagnostic::toString)
-		fromPack.size shouldBe 12
+		fromPack.size shouldBe 11
 		diagnostics(pack.exportAsStrings()) shouldBe fromPack
 	}
 })

@@ -40,7 +40,7 @@ data object UndeclaredSymbolCheck : PackCheck {
 		val declared = declarations.filterValues { kind -> kind.none { it.name == null } }
 			.mapValues { (_, kind) -> kind.mapNotNullTo(linkedSetOf()) { it.name } }
 
-		val siblings = index.referencedNamespaces() - index.ownNamespaces
+		val siblings = index.references.mapTo(mutableSetOf()) { it.id.substringBefore(':', "minecraft") } - index.ownNamespaces
 
 		return symbols.filterNot { it.first.isDeclaration }.distinctBy { it.first }.mapNotNull { (symbol, location) ->
 			val name = symbol.name ?: return@mapNotNull null
@@ -56,12 +56,4 @@ data object UndeclaredSymbolCheck : PackCheck {
 	private fun PackIndex.isExternalSymbol(kind: SymbolKind, name: String, siblings: Set<String>) =
 		if (kind == SymbolKind.BOSSBAR) name.substringBefore(':') !in ownNamespaces
 		else name.substringBefore('.', "") in siblings || externalNamespaces.any { name.startsWith("$it.") || name.startsWith("${it}_") }
-
-	/** The namespaces of every id the pack calls, uses or points to from a function tag or an advancement. */
-	private fun PackIndex.referencedNamespaces(): Set<String> {
-		val inTags = functionTags.flatMap { tag -> tag.entries.map { it.id } }
-		val inAdvancements = advancements.flatMap { listOfNotNull(it.parent, it.rewardFunction) + it.rewardLoot + it.rewardRecipes }
-
-		return (references.map { it.id } + inTags + inAdvancements).mapTo(mutableSetOf()) { it.removePrefix("#").substringBefore(':', "minecraft") }
-	}
 }

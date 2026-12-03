@@ -9,8 +9,8 @@ import io.github.ayfri.kore.functions.load
 import io.kotest.core.spec.style.FunSpec
 
 fun Function.spreadPlayersTests() {
-	spreadPlayers(vec2(), 0.0, 0.0, false, allEntities()) assertsIs "spreadplayers ~ ~ 0 0 false @e"
-	spreadPlayers(vec2(), 0.0, 0.0, 0, true, allEntities()) assertsIs "spreadplayers ~ ~ 0 0 under 0 true @e"
+	spreadPlayers(vec2(), 1.0, 1.0, false, allEntities()) assertsIs "spreadplayers ~ ~ 1 1 false @e"
+	spreadPlayers(vec2(), 1.0, 1.0, 0, true, allEntities()) assertsIs "spreadplayers ~ ~ 1 1 under 0 true @e"
 }
 
 class SpreadPlayersCommandTests : FunSpec({
