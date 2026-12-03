@@ -21,6 +21,7 @@ private fun PackCheck.reportUndefined(index: PackIndex, kinds: Set<String>, desc
 	index.references
 		.filter { it.kind in kinds && index.isMissing(it.kind, it.id) }
 		.map { Diagnostic(this, it.location, "${describe(it)}, ${index.neverDefined(it.kind, it.id)}") }
+		.distinct()
 
 /**
  * A call, in a namespace of the pack, of a function or a function tag the pack never defines. The game skips such a command at
@@ -47,10 +48,11 @@ data object UndefinedFunctionCheck : PackCheck {
 }
 
 /**
- * A use, in a namespace of the pack, of a predicate, a loot table or an item modifier the pack never defines.
+ * A use, in a namespace of the pack, of an advancement, a predicate, a loot table, an item modifier or a recipe the pack never defines.
  *
- * The uses are read from the commands of the functions and of `run_command` click events and dialog actions, and from the places
- * of predicates, loot tables and item modifiers that can only hold an ID, e.g. the `condition` of a loot pool.
+ * The uses are read from the commands of the functions and of `run_command` click events and dialog actions (the `predicate` and
+ * `advancements` options of selectors and the advancement and recipe commands included), and from the places of predicates, loot
+ * tables and item modifiers that can only hold an ID, e.g. the `condition` of a loot pool.
  *
  * ```
  * execute { ifCondition(predicate("my_pack:is_night")) } // reported when no predicate "is_night" exists in my_pack
@@ -60,9 +62,11 @@ data object UndefinedFunctionCheck : PackCheck {
  */
 data object UndefinedResourceCheck : PackCheck {
 	private val labels = mapOf(
+		ResourceKinds.ADVANCEMENT to "advancement",
 		ResourceKinds.ITEM_MODIFIER to "item modifier",
 		ResourceKinds.LOOT_TABLE to "loot table",
 		ResourceKinds.PREDICATE to "predicate",
+		ResourceKinds.RECIPE to "recipe",
 	)
 
 	override val defaultSeverity = Severity.ERROR

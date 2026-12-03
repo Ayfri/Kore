@@ -80,19 +80,21 @@ data object MissingMacroArgumentCheck : PackCheck {
 	override fun check(index: PackIndex): List<Diagnostic> {
 		val variablesByFunction = mutableMapOf<String, Set<String>>()
 
-		return index.lineReferences.mapNotNull { reference ->
-			if (reference.kind != ResourceKinds.FUNCTION) return@mapNotNull null
-			val target = index.functionsById[reference.id] ?: return@mapNotNull null
-			val provided = reference.arguments?.let(::compoundKeys) ?: return@mapNotNull null
-			val missing = variablesByFunction.getOrPut(target.id) { target.macroVariables() } - provided
+		return index.functionLines.flatMap { (function, line, parsed) ->
+			parsed.references.mapNotNull { reference ->
+				if (reference.kind != ResourceKinds.FUNCTION) return@mapNotNull null
+				val target = index.functionsById[reference.id] ?: return@mapNotNull null
+				val provided = reference.arguments?.let(::compoundKeys) ?: return@mapNotNull null
+				val missing = variablesByFunction.getOrPut(target.id) { target.macroVariables() } - provided
 
-			if (missing.isEmpty()) return@mapNotNull null
-			val names = missing.sorted().joinToString { "`$it`" }
-			Diagnostic(
-				this,
-				DiagnosticLocation(reference.function.id, ResourceKinds.FUNCTION, reference.line),
-				"calls `${reference.id}` without $names, the call does nothing",
-			)
+				if (missing.isEmpty()) return@mapNotNull null
+				val names = missing.sorted().joinToString { "`$it`" }
+				Diagnostic(
+					this,
+					DiagnosticLocation(function.id, ResourceKinds.FUNCTION, line.number),
+					"calls `${reference.id}` without $names, the call does nothing",
+				)
+			}
 		}
 	}
 }
@@ -113,7 +115,7 @@ data object VariableOutsideMacroLineCheck : PackCheck {
 	override val id = "variable-outside-macro-line"
 
 	override fun check(index: PackIndex) = reportLines(index) {
-		if (it.startsWith('$')) null
+		if (it.startsWith('$') || "\$(" !in it) null
 		else Macros.macroPattern.find(it)?.let { variable -> "uses `${variable.value}` but doesn't start with `\$`, the variable is written as plain text" }
 	}
 }

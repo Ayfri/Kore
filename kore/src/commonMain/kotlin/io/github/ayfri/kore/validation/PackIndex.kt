@@ -1,10 +1,13 @@
 package io.github.ayfri.kore.validation
 
+import io.github.ayfri.kore.utils.LogicalLine
 import io.github.ayfri.kore.utils.logicalLines
-import io.github.ayfri.kore.validation.utils.CommandScanner
-import io.github.ayfri.kore.validation.utils.LineReference
+import io.github.ayfri.kore.validation.utils.CommandSyntax
+import io.github.ayfri.kore.validation.utils.CommandTree
+import io.github.ayfri.kore.validation.utils.ParsedLine
 import io.github.ayfri.kore.validation.utils.ResourceReference
 import io.github.ayfri.kore.validation.utils.ResourceScanner
+import io.github.ayfri.kore.validation.utils.Symbol
 import kotlinx.serialization.json.JsonElement
 
 /**
@@ -42,6 +45,9 @@ data class ValidatedFunction(val id: String, val lines: List<String>, internal v
 	/** The [lines] as the game reads them, which is what the built-in checks look at. */
 	internal val logicalLines by lazy { logicalLines(lines) }
 }
+
+/** A [line] of [function], read by the tree walker. */
+internal data class FunctionLine(val function: ValidatedFunction, val line: LogicalLine, val parsed: ParsedLine)
 
 /**
  * A function tag of the validated pack.
@@ -139,13 +145,36 @@ class PackIndex internal constructor(
 		namespaces - "minecraft" - externalNamespaces
 	}
 
-	/** The commands of the [functions] that call a function or use a resource, in function order then line order. */
-	internal val lineReferences: List<LineReference> by lazy { functions.flatMap(CommandScanner::references) }
+	/** Reads the commands, each distinct line once for every check. */
+	internal val syntax = CommandSyntax(CommandTree.vanilla)
+
+	/** The lines of the [functions] as the game reads them, in function order then line order. */
+	internal val functionLines: List<FunctionLine> by lazy {
+		functions.flatMap { function -> function.logicalLines.map { FunctionLine(function, it, syntax.parse(it.text)) } }
+	}
+
+	private val resourceUses by lazy { resources.map { ResourceScanner.scan(it, syntax::parse) } }
 
 	/** Every id the [functions], then the [resources], call or use, once per place writing it. */
 	internal val references: List<ResourceReference> by lazy {
-		val inFunctions = lineReferences.map { ResourceReference(it.id, it.kind, DiagnosticLocation(it.function.id, ResourceKinds.FUNCTION, it.line)) }
-		(inFunctions + resources.flatMap(ResourceScanner::references)).distinct()
+		val inFunctions = functionLines.flatMap { line ->
+			val location = DiagnosticLocation(line.function.id, ResourceKinds.FUNCTION, line.line.number)
+			line.parsed.references.map { ResourceReference(it.id, it.kind, location) }
+		}
+		(inFunctions + resourceUses.flatMap { it.references }).distinct()
+	}
+
+	/** The objectives, teams and bossbars the [functions], then the [resources], create or use, with where they are written. */
+	internal val symbols: List<Pair<Symbol, DiagnosticLocation>> by lazy {
+		val inFunctions = functionLines.flatMap { line ->
+			val location = DiagnosticLocation(line.function.id, ResourceKinds.FUNCTION, line.line.number)
+			line.parsed.symbols.map { it to location }
+		}
+		val inResources = resources.zip(resourceUses).flatMap { (resource, uses) ->
+			val location = DiagnosticLocation(resource.id, resource.kind)
+			uses.symbols.map { it to location }
+		}
+		inFunctions + inResources
 	}
 
 	/** Whether the pack, one of its overlays or a known pack defines the [id] (without the `#` of a tag) in the data folder [kind]. */

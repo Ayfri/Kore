@@ -6,10 +6,8 @@ import io.github.ayfri.kore.validation.PackCheck
 import io.github.ayfri.kore.validation.PackIndex
 import io.github.ayfri.kore.validation.ResourceKinds
 import io.github.ayfri.kore.validation.Severity
-import io.github.ayfri.kore.validation.utils.ResourceScanner
 import io.github.ayfri.kore.validation.utils.Symbol
 import io.github.ayfri.kore.validation.utils.SymbolKind
-import io.github.ayfri.kore.validation.utils.SymbolScanner
 import io.github.ayfri.kore.validation.utils.didYouMean
 
 /**
@@ -34,18 +32,8 @@ data object UndeclaredSymbolCheck : PackCheck {
 	override val id = "undeclared-symbol"
 
 	override fun check(index: PackIndex): List<Diagnostic> {
-		val inFunctions = index.functions.flatMap { function ->
-			function.logicalLines.flatMap { line ->
-				val location = DiagnosticLocation(function.id, ResourceKinds.FUNCTION, line.number)
-				SymbolScanner.symbols(line.text).map { it to location }
-			}
-		}
-		val inResources = index.resources.flatMap { resource ->
-			val location = DiagnosticLocation(resource.id, resource.kind)
-			ResourceScanner.commands(resource).flatMap(SymbolScanner::symbols).map { it to location }
-		}
-		val symbols = inFunctions + inResources
-		val inOtherPacks = index.otherFunctions.flatMap { function -> function.logicalLines.flatMap { SymbolScanner.symbols(it.text) } }
+		val symbols = index.symbols
+		val inOtherPacks = index.otherFunctions.flatMap { function -> function.logicalLines.flatMap { index.syntax.parse(it.text).symbols } }
 
 		val declarations = (symbols.map { it.first } + inOtherPacks).filter(Symbol::isDeclaration).groupBy(Symbol::kind)
 		/* A kind without any declaration comes from another pack or from commands run by hand, a macro one can be any name. */

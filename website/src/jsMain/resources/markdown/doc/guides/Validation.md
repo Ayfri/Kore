@@ -50,7 +50,7 @@ Each check has a kebab-case id, used in the messages, in `# kore:ignore` and in 
 | `undeclared-symbol`               | warning | A scoreboard objective, a team or a bossbar that is [used but never created](#objectives-teams-and-bossbars).      |
 | `undefined-advancement-reference` | error   | An advancement whose parent, reward function, reward loot tables or reward recipes the pack never defines.         |
 | `undefined-function`              | error   | A call of a function or a function tag the pack never defines, in a [command or a resource](#where-references-are-read). |
-| `undefined-resource`              | error   | A predicate, loot table or item modifier the pack never defines, used by a [command or a resource](#where-references-are-read). |
+| `undefined-resource`              | error   | An advancement, predicate, loot table, item modifier or recipe the pack never defines, used by a [command or a resource](#where-references-are-read). |
 | `variable-outside-macro-line`     | warning | A `$(variable)` on a line that doesn't start with `$`, written as plain text instead of being replaced.            |
 
 Like the game, the checks read a line ending with `\` together with the next one, so a
@@ -81,7 +81,7 @@ dataPack("my_pack") {
 ```
 
 The column counts in the line with its `\` continuations joined and its indent removed. A
-[macro](/docs/commands/macros) line, starting with `$`, is skipped. A last line ending with `\` is reported, a comment
+[macro](/docs/commands/macros) line, starting with `$`, is never reported, a `$(variable)` standing for any argument. A last line ending with `\` is reported, a comment
 included, since no line continues it.
 
 These parts of a command are checked:
@@ -205,7 +205,7 @@ dataPack("my_pack") {
 |-----------|-----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
 | Bossbar   | `bossbar add`               | `bossbar get` and `set`, `execute store ... bossbar`                                                                                             |
 | Objective | `scoreboard objectives add` | `scoreboard players`, `scoreboard objectives modify` and `setdisplay`, `execute if score`, `unless score` and `store ... score`, `trigger`, `scores={}` |
-| Team      | `team add`                  | `team empty`, `join` and `modify`, `team=`                                                                                                       |
+| Team      | `team add`                  | `team empty`, `join`, `list` and `modify`, `team=`                                                                                                     |
 
 Removing isn't a use: `bossbar remove`, `scoreboard objectives remove`, `scoreboard players reset` and `team remove` report
 nothing, so a pack can clean up the symbols of its older versions.
@@ -424,8 +424,10 @@ it is `true` only for an id of an owned namespace that the pack never defines, s
   levels aren't read: `op Steve` passes, whatever the `function-permission-level` of the server. Neither are the names and
   values of selector options (`@e[typ=pig]`), nor whether a selector only matches players where the command wants them
   (`gamemode creative @e`). The commands of click events, dialog actions and unloaded overlays aren't parsed.
-- **Which commands.** The calls found are `function`, `schedule function`, `return run`, `execute if function`,
-  `execute if predicate`, `execute run`, `loot ... loot|fish` and `item modify`. A function called with arguments from data
+- **Which commands.** The calls found are the arguments of the game that name a function, a loot table, a predicate or an item
+  modifier (`function`, `schedule function`, `execute if function`, `execute if predicate`, `loot ... loot|fish`, `item modify`), an
+  advancement or a recipe (`advancement grant`, `recipe give`), and the `predicate=` and `advancements=` options of selectors,
+  after `execute run` and `return run` too. A line the game can't read gives none. A function called with arguments from data
   (`function ns:f with storage ns:s`) or from a `run_command` action isn't checked for its macro variables.
 - **Click events and dialog actions.** The `clickEvent` form of versions before 1.21.5, a text component written as a string,
   a `dynamic/run_command` template and a command with an escape such as `A` aren't read.

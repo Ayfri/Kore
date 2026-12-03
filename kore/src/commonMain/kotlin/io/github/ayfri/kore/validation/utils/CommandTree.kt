@@ -7,7 +7,7 @@ import io.github.ayfri.kore.generated.GeneratedCommandTree
  *
  * [parts] is the encoding `generation/` writes, split anywhere, and [parserIds] the parsers its records point to:
  * ```
- * CommandTree.vanilla.rootLiterals // ["advancement", "attribute", ...]
+ * CommandTree.vanilla.commands.keys // ["advancement", "attribute", ...]
  * ```
  */
 internal class CommandTree(parserIds: List<String>, parts: Array<String>) {
@@ -18,6 +18,9 @@ internal class CommandTree(parserIds: List<String>, parts: Array<String>) {
 	private val parsers: Array<String?>
 	private val props: Array<Map<String, String>>
 	private val redirects: IntArray
+
+	/** The number of nodes. */
+	val size: Int
 
 	init {
 		val records = parts.joinToString("").split('|').map { it.split(';') }
@@ -30,10 +33,11 @@ internal class CommandTree(parserIds: List<String>, parts: Array<String>) {
 			records[index][3].takeIf { it != "-" }?.split('&')?.associate { it.substringBefore('=') to it.substringAfter('=') }.orEmpty()
 		}
 		redirects = IntArray(records.size) { records[it][5].toIntOrNull() ?: -1 }
+		size = records.size
 	}
 
-	/** The names of the commands. */
-	val rootLiterals by lazy { children[ROOT].map { names[it] }.toSet() }
+	/** The commands by name. */
+	val commands by lazy { children[ROOT].associateBy { names[it] } }
 
 	/** Whether what follows [node] is a whole command: at the root, and after `execute run` and `return run`. */
 	fun isBeforeCommand(node: Int) = node == ROOT || redirects[node] == ROOT
