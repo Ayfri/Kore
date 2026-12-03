@@ -4,6 +4,9 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.arguments.chatcomponents.ChatComponents
 import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.generated.DEFAULT_PACK_FORMAT
+import io.github.ayfri.kore.generation.dataRootOf
+import io.github.ayfri.kore.generation.parsePackFilePath
+import io.github.ayfri.kore.generation.relativeToDataRoot
 import io.github.ayfri.kore.pack.*
 import io.github.ayfri.kore.utils.KoreLogger.info
 import io.github.ayfri.kore.utils.KoreLogger.warn
@@ -14,11 +17,7 @@ import kotlinx.serialization.json.*
 internal var debugEnabled = false
 
 private val jsonDecoder = Json { ignoreUnknownKeys = true }
-private val dataFilePattern = Regex("""^(?:(.*?)/)??data/[^/]+/.+""")
-private val functionFilePattern = Regex("""^data/([^/\\]+)/function/(.+)\.mcfunction$""")
 private val macroPattern = Regex("""\$\(([^)]+)\)""")
-
-private fun String.relativeToDataRoot(dataRoot: String) = if (dataRoot.isEmpty()) this else removePrefix("$dataRoot/")
 
 /**
  * Explores an already in-memory datapack (e.g. an uploaded/downloaded zip decoded via [readZipDatapack])
@@ -27,9 +26,8 @@ private fun String.relativeToDataRoot(dataRoot: String) = if (dataRoot.isEmpty()
 fun explore(datapack: InMemoryDatapack, displayName: String, displayPath: Path): Datapack {
 	val tree = datapack.files.keys.toList()
 
-	// Find the actual data directory root (may be nested like datapack_name/datapack_name/data/...)
-	// Look for the first occurrence of /data/<namespace>/ pattern (e.g., /data/minecraft/ or /data/custom_ns/)
-	val dataRoot = tree.firstNotNullOfOrNull { dataFilePattern.matchEntire(it) }?.groupValues?.get(1).orEmpty()
+	/* The data directory root may be nested like datapack_name/datapack_name/data/... */
+	val dataRoot = dataRootOf(tree)
 
 	val dataDir = if (dataRoot.isEmpty()) "data/" else "$dataRoot/data/"
 	val dataFiles = tree.filter { it.length > dataDir.length && it.startsWith(dataDir) }
@@ -91,58 +89,17 @@ fun explore(datapack: InMemoryDatapack, displayName: String, displayPath: Path):
 	return Datapack(displayName, displayPath, functions = functions, resources = resources, pack = packInfo)
 }
 
-fun discoverResourceTypes(dataFiles: List<String>, dataRootString: String): List<String> {
-	val resourceTypes = mutableSetOf<String>()
-
-	for (file in dataFiles) {
-		if (!file.endsWith(".json")) continue
-
-		val relativePath = file.relativeToDataRoot(dataRootString)
-
-		// Expected structure: data/<namespace>/<type>/...  or data/<namespace>/<type>/<subtype>/...
-		if (!relativePath.startsWith("data/")) continue
-
-		val parts = relativePath.split("/")
-		if (parts.size < 4) continue // Need at least: data, namespace, type, file
-
-		val typeOrCategory = parts[2]
-
-		// Skip special directories
-		if (typeOrCategory in listOf("pack.mcmeta", "function", "structures")) continue
-
-		when (typeOrCategory) {
-			"worldgen" -> {
-				// Structure: data/<namespace>/worldgen/<subtype>/<name>.json
-				if (parts.size >= 5) {
-					resourceTypes.add("worldgen/${parts[3]}")
-				}
-			}
-			"tags" -> {
-				// Structure: data/<namespace>/tags/<subtype>/<name>.json
-				// or data/<namespace>/tags/worldgen/<subtype>/<name>.json
-				if (parts.size >= 5) {
-					val subtype = parts[3]
-					if (subtype == "worldgen" && parts.size >= 6) {
-						resourceTypes.add("tags/worldgen/${parts[4]}")
-					} else {
-						resourceTypes.add("tags/$subtype")
-					}
-				}
-			}
-			else -> {
-				// Regular resource type
-				resourceTypes.add(typeOrCategory)
-			}
-		}
-	}
-
-	return resourceTypes.sorted()
-}
+fun discoverResourceTypes(dataFiles: List<String>, dataRootString: String) = dataFiles
+	.mapNotNull { parsePackFilePath(it.relativeToDataRoot(dataRootString)) }
+	.filter { it.extension == ".json" && it.folder.substringBefore('/') !in setOf("function", "structures") }
+	.map { it.folder }
+	.distinct()
+	.sorted()
 
 fun exploreFunction(datapack: InMemoryDatapack, dataRootString: String, functionFile: String): Function? {
 	val content = datapack.files[functionFile] ?: return null
 
-	val (namespace, path) = functionFilePattern.matchEntire(functionFile.relativeToDataRoot(dataRootString))?.destructured ?: run {
+	val function = parsePackFilePath(functionFile.relativeToDataRoot(dataRootString))?.takeIf { it.folder == "function" && it.extension == ".mcfunction" } ?: run {
 		warn("Function file $functionFile doesn't match the expected `data/<namespace>/function/<path>.mcfunction` pattern - skipping")
 		return null
 	}
@@ -153,45 +110,13 @@ fun exploreFunction(datapack: InMemoryDatapack, dataRootString: String, function
 		.flatMap { line -> macroPattern.findAll(line).map { it.groupValues[1] } }
 		.distinct()
 
-	return Function("$namespace:$path", macroArguments)
+	return Function(function.id, macroArguments)
 }
 
-fun exploreResources(dataFiles: List<String>, dataRootString: String, resourceType: String): List<Resource> {
-	return dataFiles.mapNotNull { file ->
-		val relativePath = file.relativeToDataRoot(dataRootString)
-
-		// Expected structure: data/<namespace>/<type>/...
-		if (!relativePath.startsWith("data/") || !relativePath.endsWith(".json")) {
-			return@mapNotNull null
-		}
-
-		val parts = relativePath.split("/")
-		if (parts.size < 4) return@mapNotNull null // Need at least: data, namespace, type, file
-
-		val namespace = parts[1]
-
-		// Build the expected path for this resource type
-		val typeParts = resourceType.split("/")
-		val expectedPathPrefix = when (typeParts.size) {
-			1 -> "data/$namespace/${typeParts[0]}/"
-			2 -> "data/$namespace/${typeParts[0]}/${typeParts[1]}/"
-			3 -> "data/$namespace/${typeParts[0]}/${typeParts[1]}/${typeParts[2]}/"
-			else -> return@mapNotNull null
-		}
-
-		if (!relativePath.startsWith(expectedPathPrefix)) {
-			return@mapNotNull null
-		}
-
-		// Extract the resource path (everything after the type prefix, without .json)
-		val resourcePath = relativePath
-			.removePrefix(expectedPathPrefix)
-			.removeSuffix(".json")
-
-		if (resourcePath.isEmpty()) return@mapNotNull null
-
-		Resource("$namespace:$resourcePath", resourceType)
-	}
+fun exploreResources(dataFiles: List<String>, dataRootString: String, resourceType: String) = dataFiles.mapNotNull {
+	parsePackFilePath(it.relativeToDataRoot(dataRootString))
+		?.takeIf { file -> file.extension == ".json" && file.folder == resourceType }
+		?.let { file -> Resource(file.id, resourceType) }
 }
 
 fun parsePackMcMeta(datapack: InMemoryDatapack, packMcMetaFile: String): PackMCMeta? = try {

@@ -59,6 +59,20 @@ fun readZipEntries(bytes: ByteArray): List<ZipEntryData> {
 	return entries
 }
 
+/**
+ * Reads the files of a ZIP archive as normalized path (forward slashes, no leading slash) to UTF-8 text content, skipping the
+ * directories and the paths [accepts] refuses. Every entry is still inflated, [accepts] only spares the text decoding.
+ * ```
+ * readZipFiles(bytes) { it.endsWith(".mcfunction") } // {"data/ns/function/a.mcfunction": "say hi"}
+ * ```
+ */
+fun readZipFiles(bytes: ByteArray, accepts: (String) -> Boolean = { true }) = buildMap {
+	readZipEntries(bytes).forEach {
+		val path = it.name.replace('\\', '/').trimStart('/')
+		if (!it.isDirectory && accepts(path)) put(path, it.content.decodeToString())
+	}
+}
+
 private fun extractEntryContent(
 	bytes: ByteArray,
 	localHeaderOffset: Int,
