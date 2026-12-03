@@ -10,6 +10,8 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 private val json = Json {
 	prettyPrint = true
@@ -327,6 +329,11 @@ private fun section(min: PackFormat, max: PackFormat) = PackSection(textComponen
 class PackFormatTests : FunSpec({
 	test("pack format") {
 		packFormatTests()
+	}
+
+	test("the pack_format derived from a [major, minor] minimum is its major") {
+		val written = json.encodeToString(PackSection.serializer(), section(packFormat(48, 2), packFormat(121)))
+		Json.parseToJsonElement(written).jsonObject["pack_format"] shouldBe JsonPrimitive(48)
 	}
 
 	test("a bare major maximum covers all its minors in the range warnings") {

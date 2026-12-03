@@ -5,7 +5,7 @@ nav-title: Pack Setup & Output
 description: Shape a Kore datapack end to end - namespace, output folder, pack.mcmeta, overlays and filters, then generate a folder, ZIP or a mod JAR for Fabric or NeoForge.
 keywords: minecraft datapack, kore datapack, pack.mcmeta, pack format, datapack zip, datapack jar, fabric datapack mod, datapack overlays, datapack namespace, generate datapack
 date-created: 2024-02-26
-date-modified: 2026-11-11
+date-modified: 2026-12-03
 routeOverride: /docs/guides/creating-a-datapack
 ---
 
@@ -156,7 +156,8 @@ tools (Modrinth, for example) still read it for compatibility. Kore includes it 
 version's pack format, unless you set `packFormat = null` yourself.
 
 If your `minFormat` is below the threshold (82 for datapacks, 65 for resource packs), Kore additionally writes the
-legacy `supported_formats` field so older Minecraft versions still accept the pack.
+legacy `supported_formats` field so older Minecraft versions still accept the pack. With `packFormat = null`, the
+`pack_format` such a range needs holds the major of `minFormat`.
 
 Overriding `packFormat` explicitly only accepts a plain integer (`PackFormatMajor`); a `[major, minor]` pair or a
 decimal value triggers a warning:
@@ -204,6 +205,9 @@ dataPack("my_datapack") {
 
 Each `entry` takes a directory name and a block configuring `minFormat`/`maxFormat` with the same shortcut functions as
 the `pack` block. Clients in that format range load the overlay directory on top of the base pack.
+
+Once one overlay starts below the threshold (82 for datapacks, 65 for resource packs), Kore writes the legacy `formats`
+field in every overlay, since the game ignores the whole pack otherwise.
 
 ### Filters
 

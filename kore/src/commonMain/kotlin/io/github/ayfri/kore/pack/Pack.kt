@@ -6,6 +6,7 @@ import io.github.ayfri.kore.utils.KoreLogger.warn
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.descriptors.element
 import kotlinx.serialization.encoding.Decoder
@@ -145,7 +146,7 @@ data class PackSection(
 
 				@Suppress("DEPRECATION")
 				if (supportsOld || value.packFormat != null) {
-					encodeSerializableElement(descriptor, 3, PackFormat.serializer(), value.packFormat ?: value.minFormat)
+					encodeSerializableElement(descriptor, 3, PackFormat.serializer(), value.packFormat ?: value.minFormat.toMajorOnly())
 				}
 
 				@Suppress("DEPRECATION")
@@ -164,14 +165,79 @@ data class PackSection(
 /** Represents the `overlays` section of a `pack.mcmeta` file. Order of [entries] matters; first is applied first. */
 @Serializable
 data class PackOverlays(
+	@Serializable(with = PackOverlayEntriesSerializer::class)
 	var entries: List<PackOverlayEntry>,
 )
+
+/** Once an entry starts below the legacy threshold, the game requires `formats` in all of them, else it ignores the whole pack. */
+internal data object PackOverlayEntriesSerializer : KSerializer<List<PackOverlayEntry>> {
+	private val delegate = ListSerializer(PackOverlayEntry.Companion.PackOverlayEntrySerializer)
+
+	override val descriptor get() = delegate.descriptor
+
+	override fun deserialize(decoder: Decoder) = delegate.deserialize(decoder)
+
+	override fun serialize(encoder: Encoder, value: List<PackOverlayEntry>) =
+		ListSerializer(OverlayEntrySerializer(requiresFormats = value.any { it.supportsOldVersions() })).serialize(encoder, value)
+}
+
+/** Writes `formats` in an entry starting below the legacy threshold, and in any entry when [requiresFormats] is set. */
+private class OverlayEntrySerializer(private val requiresFormats: Boolean) : KSerializer<PackOverlayEntry> {
+	override val descriptor = buildClassSerialDescriptor("PackOverlayEntry") {
+		element<String>("directory")
+		element<PackFormat>("min_format")
+		element<PackFormat>("max_format")
+		element<SupportedFormats>("formats", isOptional = true)
+	}
+
+	override fun deserialize(decoder: Decoder): PackOverlayEntry = decoder.decodeStructure(descriptor) {
+		var directory: String? = null
+		var minFormat: PackFormat? = null
+		var maxFormat: PackFormat? = null
+		var formats: SupportedFormats? = null
+
+		while (true) {
+			when (val index = decodeElementIndex(descriptor)) {
+				0 -> directory = decodeStringElement(descriptor, 0)
+				1 -> minFormat = decodeSerializableElement(descriptor, 1, PackFormat.serializer())
+				2 -> maxFormat = decodeSerializableElement(descriptor, 2, PackFormat.serializer())
+				3 -> formats = decodeSerializableElement(descriptor, 3, SupportedFormats.serializer())
+				-1 -> break
+				else -> throw kotlinx.serialization.SerializationException("Unknown index $index")
+			}
+		}
+
+		@Suppress("DEPRECATION")
+		PackOverlayEntry(
+			directory = directory ?: throw kotlinx.serialization.SerializationException("directory is missing"),
+			minFormat = minFormat ?: throw kotlinx.serialization.SerializationException("min_format is missing"),
+			maxFormat = maxFormat ?: throw kotlinx.serialization.SerializationException("max_format is missing"),
+			formats = formats
+		)
+	}
+
+	override fun serialize(encoder: Encoder, value: PackOverlayEntry) = encoder.encodeStructure(descriptor) {
+		encodeStringElement(descriptor, 0, value.directory)
+		encodeSerializableElement(descriptor, 1, PackFormat.serializer(), value.minFormat)
+		encodeSerializableElement(descriptor, 2, PackFormat.serializer(), value.maxFormat)
+
+		@Suppress("DEPRECATION")
+		if (requiresFormats || value.supportsOldVersions()) {
+			val formats = value.formats ?: SupportedFormats(
+				minInclusive = value.minFormat.major,
+				maxInclusive = value.maxFormat.major
+			)
+			encodeSerializableElement(descriptor, 3, SupportedFormats.serializer(), formats)
+		}
+	}
+}
 
 /**
  * Represents a single entry in the `overlays.entries` list of a `pack.mcmeta` file.
  *
  * [minFormat] and [maxFormat] are the primary fields since Minecraft 1.21.9 (25w31a).
- * The legacy [formats] field is only emitted when [supportsOldVersions] is `true` (data pack < 82, resource pack < 65).
+ * The legacy [formats] field is only emitted when this entry, or another one of the same [PackOverlays], has
+ * [supportsOldVersions] `true` (data pack < 82, resource pack < 65).
  */
 @Serializable(with = PackOverlayEntry.Companion.PackOverlayEntrySerializer::class)
 data class PackOverlayEntry(
@@ -181,7 +247,7 @@ data class PackOverlayEntry(
 	@Deprecated(
 		message = "formats is a legacy field kept for backwards compatibility with old game versions " +
 			"(data pack < 82, resource pack < 65). It is automatically included during serialization " +
-			"when supportsOldVersions() is true. Set it only if you need to override the default range.",
+			"when an overlay of the pack supports old versions. Set it only if you need to override the default range.",
 		level = DeprecationLevel.WARNING,
 	)
 	var formats: SupportedFormats? = null,
@@ -213,55 +279,8 @@ data class PackOverlayEntry(
 	}
 
 	companion object {
-		data object PackOverlayEntrySerializer : KSerializer<PackOverlayEntry> {
-			override val descriptor = buildClassSerialDescriptor("PackOverlayEntry") {
-				element<String>("directory")
-				element<PackFormat>("min_format")
-				element<PackFormat>("max_format")
-				element<SupportedFormats>("formats", isOptional = true)
-			}
-
-			override fun deserialize(decoder: Decoder): PackOverlayEntry = decoder.decodeStructure(descriptor) {
-				var directory: String? = null
-				var minFormat: PackFormat? = null
-				var maxFormat: PackFormat? = null
-				var formats: SupportedFormats? = null
-
-				while (true) {
-					when (val index = decodeElementIndex(descriptor)) {
-						0 -> directory = decodeStringElement(descriptor, 0)
-						1 -> minFormat = decodeSerializableElement(descriptor, 1, PackFormat.serializer())
-						2 -> maxFormat = decodeSerializableElement(descriptor, 2, PackFormat.serializer())
-						3 -> formats = decodeSerializableElement(descriptor, 3, SupportedFormats.serializer())
-						-1 -> break
-						else -> throw kotlinx.serialization.SerializationException("Unknown index $index")
-					}
-				}
-
-				@Suppress("DEPRECATION")
-				PackOverlayEntry(
-					directory = directory ?: throw kotlinx.serialization.SerializationException("directory is missing"),
-					minFormat = minFormat ?: throw kotlinx.serialization.SerializationException("min_format is missing"),
-					maxFormat = maxFormat ?: throw kotlinx.serialization.SerializationException("max_format is missing"),
-					formats = formats
-				)
-			}
-
-			override fun serialize(encoder: Encoder, value: PackOverlayEntry) = encoder.encodeStructure(descriptor) {
-				encodeStringElement(descriptor, 0, value.directory)
-				encodeSerializableElement(descriptor, 1, PackFormat.serializer(), value.minFormat)
-				encodeSerializableElement(descriptor, 2, PackFormat.serializer(), value.maxFormat)
-
-				@Suppress("DEPRECATION")
-				if (value.supportsOldVersions()) {
-					val f = value.formats ?: SupportedFormats(
-						minInclusive = value.minFormat.major,
-						maxInclusive = value.maxFormat.major
-					)
-					encodeSerializableElement(descriptor, 3, SupportedFormats.serializer(), f)
-				}
-			}
-		}
+		/** Serializes an entry on its own, [PackOverlays] also writing `formats` when only another entry needs it. */
+		data object PackOverlayEntrySerializer : KSerializer<PackOverlayEntry> by OverlayEntrySerializer(requiresFormats = false)
 	}
 }
 
