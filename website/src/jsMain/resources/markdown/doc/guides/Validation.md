@@ -26,13 +26,13 @@ dataPack("my_pack") {
 ```
 Datapack 'my_pack' failed validation with 1 problem(s):
 [undefined-function] function my_pack:main, line 1: calls `my_pack:mian`, which the pack never defines, did you mean `my_pack:main`?
-Put `# kore:ignore <check>` above a line, or change the check in `configuration { validation { } }`.
+Put `# kore:ignore <check>` above a line, add the namespaces of other packs to `externalNamespaces` or their folders to `knownPacks`, or change the check in `configuration { validation { } }`.
 ```
 
-Validation is on by default. It runs right after the [optimization passes](/docs/guides/optimization), on the finished pack and
-before anything is written, in every output path: `generate()`, `generateZip()`, `generateJar()`, `generateZipBytes()` and
-`exportAsStrings()`. A problem at or above `failOn` (an error by default) throws a `PackValidationException` listing all of
-them, so one run shows every problem. Lesser ones are logged through `KoreLogger`.
+Validation is on by default. It runs right after the [optimization passes](/docs/guides/optimization), on the files about to be
+written and before anything is written, in every output path: `generate()`, `generateZip()`, `generateJar()`,
+`generateZipBytes()` and `exportAsStrings()`. An error throws a `PackValidationException` listing all of them, so one run
+shows every problem. Warnings and infos are logged through `KoreLogger`.
 
 ## The checks
 
@@ -134,7 +134,7 @@ Commands differ between versions. A pack whose [`pack.mcmeta`](#pack-mcmeta) dec
 {{mc.packFormatMajor}} gets a single `INFO` diagnostic, and none of its lines are checked:
 
 ```kotlin
-Validation.validateExternalPack(
+Validation.checkExternalPack(
 	mapOf(
 		"data/my_pack/function/main.mcfunction" to "kill @s extra",
 		"pack.mcmeta" to """{"pack":{"description":"My pack","pack_format":48,"supported_formats":[41,48]}}""",
@@ -150,7 +150,7 @@ A pack without a `pack.mcmeta`, or with formats that can't be read, is checked.
 `pack-mcmeta` reports what Java Edition certainly rejects in a [`pack.mcmeta`](https://minecraft.wiki/w/Pack.mcmeta):
 
 ```kotlin
-Validation.validateExternalPack(mapOf("pack.mcmeta" to """{"pack":{"description":"My pack","pack_format":121}}"""))
+Validation.checkExternalPack(mapOf("pack.mcmeta" to """{"pack":{"description":"My pack","pack_format":121}}"""))
 // [pack-mcmeta] file pack.mcmeta: has the `pack_format` 121 without `min_format` and `max_format`, required above 81, the game can't read the format of the pack and treats it as incompatible
 ```
 
@@ -280,7 +280,7 @@ dataPack("my_pack") {
 			this[UndefinedResourceCheck] = Severity.WARNING // change its severity
 			this += NoTodoLines // add your own, see below
 			externalNamespaces += "bs" // never report a missing id of this namespace
-			failOn = Severity.WARNING // fail the build on warnings too
+			knownPacks += Path("libs/bookshelf.zip") // the ids of this pack count as defined
 		}
 	}
 }
@@ -289,9 +289,12 @@ dataPack("my_pack") {
 - `this -= Check` removes a built-in check, `this += check` appends one that runs after the others.
 - `this[Check] = Severity.X` reports the diagnostics of a check with another severity. `Severity` is ordered
   `INFO`, `WARNING`, `ERROR`.
-- `failOn` is the lowest severity that fails the build, `Severity.ERROR` by default. The diagnostics below it are logged.
+- Only an `ERROR` fails the build, the other severities are logged.
 - `externalNamespaces` lists the namespaces of other packs you add files to. Overriding a function of a library in its own
   namespace would otherwise make that namespace look owned, and its missing ids be reported.
+- `knownPacks` lists folders or `.zip` files of other packs, like a library installed next to the pack. Their ids count as
+  defined, and the objectives, teams and bossbars their functions create as declared. The packs you give to `mergeWithPacks`
+  are known packs too.
 - `enabled = false` turns the whole validation off.
 
 Each pack has its own configuration, so changing it on one pack never affects another.
@@ -308,22 +311,19 @@ function("main") {
 }
 ```
 
-`suppress()` silences checks for a whole function:
+`kore:ignore-file` as the first line of a function silences checks for the whole function:
 
 ```kotlin
 function("legacy") {
-	suppress(MacroLineWithoutVariableCheck, VariableOutsideMacroLineCheck)
+	comment("kore:ignore-file macro-line-without-variable, variable-outside-macro-line")
 	addLine("\$say hi")
 }
 ```
 
-`suppress()` covers only the function it is called in, not the function generated from a multi-command `run { }` block of it.
-There, put the `comment("kore:ignore <id>")` above the line instead.
-
 ## Validating without writing
 
-`validate()` runs every check on the pack as it is and returns the diagnostics, in check order then location order. It runs no
-optimization pass, logs nothing and throws nothing, and ignores `enabled`:
+`validate()` runs every check on the files the pack would write now and returns the diagnostics, in check order then location
+order. It runs no optimization pass, logs nothing and throws no `PackValidationException`, and ignores `enabled`:
 
 ```kotlin
 val pack = dataPack("my_pack") { function("main") { function("mian") } }
@@ -333,22 +333,22 @@ pack.validate().forEach { println(it) }
 ```
 
 A `Diagnostic` holds its `check`, its `location` (the `id` of the resource, its `kind` and the 1-based `line` in a function),
-its `message` and its `severity`. For a pack built with Kore, `line` counts in the lines of the `Function`, so without the
-`# Called by` header or the debug `tellraw` markers the written file may start with.
+its `message` and its `severity`. The checks read the files about to be written, so `line` is the line of the written file,
+the `# Called by` header and the debug `tellraw` markers included.
 
 ## External packs
 
 The same checks run on a pack that wasn't built with Kore, to check a download or a pack you maintain by hand.
-`Validation.validateExternalPack` reads a folder or a `.zip` and returns the diagnostics:
+`Validation.checkExternalPack` reads a folder or a `.zip`, given as a `Path` or a `String`, and returns the diagnostics:
 
 ```kotlin
-val diagnostics = Validation.validateExternalPack(Path("downloads/some_pack.zip"))
+val diagnostics = Validation.checkExternalPack(Path("downloads/some_pack.zip"))
 ```
 
 The same configuration block is available as its last argument:
 
 ```kotlin
-Validation.validateExternalPack(Path("downloads/some_pack.zip")) {
+Validation.checkExternalPack(Path("downloads/some_pack.zip")) {
 	externalNamespaces += "lib"
 	this -= UndefinedResourceCheck
 }
@@ -358,7 +358,7 @@ Reading a path is synchronous and needs a real filesystem, so it works on the JV
 works everywhere, including the browser. It takes the path of each file from the root of the pack, mapped to its content:
 
 ```kotlin
-Validation.validateExternalPack(mapOf("data/my_pack/function/main.mcfunction" to "function my_pack:missing"))
+Validation.checkExternalPack(mapOf("data/my_pack/function/main.mcfunction" to "function my_pack:missing"))
 // [undefined-function] function my_pack:main, line 1: calls `my_pack:missing`, which the pack never defines
 ```
 
@@ -377,7 +377,7 @@ range includes [`[{{mc.packFormatMajor}}, {{mc.packFormatMinor}}]`](https://mine
 files are checked, and replace those at the same place in the pack, a later entry winning over an earlier one.
 
 ```kotlin
-Validation.validateExternalPack(
+Validation.checkExternalPack(
 	mapOf(
 		"pack.mcmeta" to """{"pack":{"description":"My pack","min_format":48,"max_format":{{mc.packFormatMajor}},"pack_format":48,"supported_formats":[48,{{mc.packFormatMajor}}]},
 			|"overlays":{"entries":[{"directory":"new","min_format":82,"max_format":{{mc.packFormatMajor}},"formats":[82,{{mc.packFormatMajor}}]}]}}""".trimMargin(),
@@ -410,7 +410,7 @@ object NoTodoLines : PackCheck {
 }
 ```
 
-Add it with `this += NoTodoLines`. `# kore:ignore no-todo-lines` and `suppress(NoTodoLines)` work on it like on a built-in check.
+Add it with `this += NoTodoLines`. `# kore:ignore no-todo-lines` works on it like on a built-in check.
 Use `index.isMissing(kind, id)` for a reference check, as in `index.isMissing(ResourceKinds.PREDICATE, "my_pack:is_night")`:
 it is `true` only for an id of an owned namespace that the pack never defines, so it never reports another pack or the game.
 `ResourceKinds` names the data folders the built-in checks look up, any other folder works as a string (`"worldgen/biome"`).
@@ -418,8 +418,8 @@ it is `true` only for an id of an owned namespace that the pack never defines, s
 
 ## Limits
 
-- **Merged packs.** With `mergeWithPacks`, the reference checks and `undeclared-symbol` are skipped, because the files of the
-  merged packs are only copied after the pack is checked. The command syntax, path, macro and `pack.mcmeta` checks still run.
+- **Merged packs.** The packs given to `mergeWithPacks` are read before the pack is written and count as [known packs](#configuring).
+  Their own files aren't checked.
 - **Command syntax.** Ids aren't looked up in the registries of the game, so `give @s minecraft:dimond` passes. Permission
   levels aren't read: `op Steve` passes, whatever the `function-permission-level` of the server. Neither are the names and
   values of selector options (`@e[typ=pig]`), nor whether a selector only matches players where the command wants them
@@ -433,8 +433,8 @@ it is `true` only for an id of an owned namespace that the pack never defines, s
   tag isn't checked there, and neither is the predicate of an advancement, an enchantment or a villager trade, or the loot table
   of a function such as `set_loot_table`. Besides those places, the advancement parent and rewards and the function tag entries
   are checked.
-- **Unwritable resources.** `validate()` leaves out a resource of a Kore pack that can't be serialized, like an item modifier
-  without any function: writing the pack fails on it.
+- **Unwritable resources.** A resource of a Kore pack that can't be serialized, like an item modifier without any function,
+  makes `validate()` throw its own error, as writing the pack does.
 - **Symbols.** A creation the checks can't read, like a command stored in a command block or a structure, doesn't count.
   Declare nothing of that kind, or silence the use with `# kore:ignore undeclared-symbol`.
 - **pack.mcmeta.** Only the [problems listed above](#pack-mcmeta) are reported. The other sections, `features` and `filter`

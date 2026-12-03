@@ -357,7 +357,7 @@ class DataPackStateKey<T : Any>(val name: String) {
 /** Creates a new [DataPack] and applies the provided configuration block. */
 fun dataPack(name: String, block: DataPack.() -> Unit) = DataPack(name).apply(block)
 
-/** Edits the datapack configuration with the result of the given block. */
+/** Applies the given block to the datapack configuration, on top of what an earlier call set. */
 fun DataPack.configuration(block: Configuration.() -> Unit) {
 	configuration.block()
 }
@@ -395,8 +395,7 @@ fun DataPack.folderName(folderName: String) {
  * Exports the whole datapack as an in-memory map of relative path (`data/...` or `pack.mcmeta`) to file content,
  * after running the enabled optimization passes and validating the pack like [generate] does.
  *
- * @throws io.github.ayfri.kore.validation.PackValidationException when a check reports a problem at or above
- * [io.github.ayfri.kore.validation.Validation.failOn]
+ * @throws io.github.ayfri.kore.validation.PackValidationException when a check reports an error
  *
  * This is the platform-neutral distribution path (works on JS): it never touches the filesystem, so the host
  * is free to write the returned entries however it wants. For on-disk/archive generation on the JVM, use
@@ -404,15 +403,16 @@ fun DataPack.folderName(folderName: String) {
  */
 fun DataPack.exportAsStrings(): Map<String, String> {
 	runOptimizationPasses()
-	runValidation()
-	return resourceFiles(linkedMapOf("pack.mcmeta" to generatePackMCMetaFile()))
+	return packFiles().also { runValidation(it) }
 }
 
 /**
- * Adds every function and generator file to [files] as pack-relative path (`data/...`) to content. Two resources
+ * Every file of the pack as pack-relative path (`pack.mcmeta`, `data/...`) to content, the `pack.mcmeta` first. Two resources
  * claiming one path must have the same content, else it throws instead of silently keeping one of them.
  */
-internal fun DataPack.resourceFiles(files: MutableMap<String, String> = LinkedHashMap()): Map<String, String> {
+internal fun DataPack.packFiles(): Map<String, String> {
+	val files = linkedMapOf("pack.mcmeta" to generatePackMCMetaFile())
+
 	fun add(path: String, content: String) = check(files.getOrPut(path) { content } == content) {
 		"Two resources of datapack '$name' write '$path' with different contents, rename one of them."
 	}

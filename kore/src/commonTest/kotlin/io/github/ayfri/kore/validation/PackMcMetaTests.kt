@@ -19,7 +19,7 @@ private const val IGNORED = "the game ignores the whole pack"
 private const val INCOMPATIBLE = "the game can't read the format of the pack and treats it as incompatible"
 private const val NOT_A_FORMAT = "that is neither a positive integer nor a `[major, minor]` list"
 
-private fun diagnostics(content: String) = Validation.validateExternalPack(mapOf("pack.mcmeta" to content)) {
+private fun diagnostics(content: String) = Validation.checkExternalPack(mapOf("pack.mcmeta" to content)) {
 	checks = mutableListOf(PackMcMetaCheck)
 }
 
@@ -196,7 +196,7 @@ class PackMcMetaTests : FunSpec({
 	}
 
 	test("a pack without pack.mcmeta isn't reported, a Kore pack with a minimum above its maximum is") {
-		Validation.validateExternalPack(mapOf("data/v/function/main.mcfunction" to "say hi")).shouldBeEmpty()
+		Validation.checkExternalPack(mapOf("data/v/function/main.mcfunction" to "say hi")).shouldBeEmpty()
 		dataPack("v") {}.validate().shouldBeEmpty()
 		dataPack("v") {
 			pack {

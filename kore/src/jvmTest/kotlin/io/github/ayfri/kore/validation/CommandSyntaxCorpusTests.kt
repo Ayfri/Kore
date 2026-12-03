@@ -29,7 +29,7 @@ class CommandSyntaxCorpusTests : FunSpec({
 		val commands = File(corpusFile!!).readLines()
 		val files = mapOf("data/corpus/function/commands.mcfunction" to commands.joinToString("\n"))
 
-		report(Validation.validateExternalPack(files) { useCommandSyntaxOnly() }.map { diagnostic ->
+		report(Validation.checkExternalPack(files) { useCommandSyntaxOnly() }.map { diagnostic ->
 			val line = diagnostic.location.line!!
 			"$corpusFile:$line: ${diagnostic.message}\n\t${commands[line - 1]}" to diagnostic
 		})
@@ -37,7 +37,7 @@ class CommandSyntaxCorpusTests : FunSpec({
 
 	test("the commands of the corpus packs are read").config(enabled = corpusPacks != null) {
 		report(corpusPacks!!.split(';').filter(String::isNotBlank).flatMap { folder ->
-			Validation.validateExternalPack(Path(folder)) { useCommandSyntaxOnly() }.map { "$folder: $it" to it }
+			Validation.checkExternalPack(Path(folder)) { useCommandSyntaxOnly() }.map { "$folder: $it" to it }
 		})
 	}
 })

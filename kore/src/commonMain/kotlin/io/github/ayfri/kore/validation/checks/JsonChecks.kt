@@ -14,9 +14,9 @@ import io.github.ayfri.kore.validation.Severity
  * JSON itself.
  *
  * ```
- * Validation.validateExternalPack(mapOf("data/my_pack/advancement/a.json" to "{"))
+ * Validation.checkExternalPack(mapOf("data/my_pack/advancement/a.json" to "{"))
  * // [invalid-json] advancement my_pack:a: can't be read as an advancement: ...
- * Validation.validateExternalPack(mapOf("data/my_pack/predicate/p.json" to """{"type":"minecraft:killed_by_player",}"""))
+ * Validation.checkExternalPack(mapOf("data/my_pack/predicate/p.json" to """{"type":"minecraft:killed_by_player",}"""))
  * // [invalid-json] predicate my_pack:p: has a trailing comma or a comment, so the game skips the file
  * ```
  *

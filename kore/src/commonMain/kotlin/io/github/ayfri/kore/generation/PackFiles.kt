@@ -7,7 +7,6 @@ import io.github.ayfri.kore.generation.platform.runSuspendBlocking
 import io.github.ayfri.kore.generation.zip.readZipFiles
 import io.github.ayfri.kore.utils.absolute
 import io.github.ayfri.kore.utils.asInvariantPathSeparator
-import io.github.ayfri.kore.utils.relativeTo
 import kotlinx.io.files.FileNotFoundException
 import kotlinx.io.files.Path
 
@@ -30,9 +29,10 @@ fun readPackFiles(path: Path, accepts: (String) -> Boolean = { true }): Map<Stri
 	if (zip != null) return@runSuspendBlocking readZipFiles(zip, accepts)
 
 	val root = path.absolute()
+	val prefix = "${root.asInvariantPathSeparator.trimEnd('/')}/"
 	buildMap {
 		platformWalk(root).forEach { file ->
-			val relative = file.relativeTo(root).asInvariantPathSeparator
+			val relative = file.asInvariantPathSeparator.removePrefix(prefix)
 			if (accepts(relative)) platformReadFile(file)?.let { put(relative, it.decodeToString()) }
 		}
 	}

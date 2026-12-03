@@ -41,7 +41,6 @@ open class Function(
 ) : FunctionArgument {
 	private var debug = false
 	internal var nextLineHasMacro = false
-	internal val suppressedChecks = mutableSetOf<String>()
 	val lines = mutableListOf<String>()
 	val commands = mutableListOf<Command>()
 	/** A fresh filtered copy of [lines] on each access, read it once into a local when using it several times. */

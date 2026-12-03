@@ -27,7 +27,6 @@ import io.github.ayfri.kore.utils.KoreLogger
 import io.github.ayfri.kore.validation.checks.InvalidPathCheck
 import io.github.ayfri.kore.validation.checks.MacroLineWithoutVariableCheck
 import io.github.ayfri.kore.validation.checks.UndefinedFunctionCheck
-import io.github.ayfri.kore.validation.checks.VariableOutsideMacroLineCheck
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -151,7 +150,7 @@ class ValidationTests : FunSpec({
 		logged { pack.runValidation() } shouldBe listOf(KoreLogger.Level.WARN to "[custom] function v:Bad Name: is not allowed")
 	}
 
-	test("failOn decides which severities fail the build") {
+	test("only an error fails the build, the other severities are logged") {
 		val pack = dataPack("v") {
 			function("x") {}
 			function("main") { addLine("\$say hi") }
@@ -167,13 +166,14 @@ class ValidationTests : FunSpec({
 			KoreLogger.Level.WARN to "[macro-line-without-variable] function v:main, line 1: $MACRO_WITHOUT_VARIABLE",
 			KoreLogger.Level.INFO to REMARK,
 		)
+	}
 
-		pack.configuration.validation.failOn = Severity.WARNING
-		shouldThrow<PackValidationException> { pack.runValidation() }.diagnostics.map { it.check } shouldBe listOf(MacroLineWithoutVariableCheck)
-
-		pack.configuration.validation.failOn = Severity.INFO
-		shouldThrow<PackValidationException> { pack.runValidation() }.diagnostics.map { it.check } shouldBe
-			listOf(MacroLineWithoutVariableCheck, RemarkCheck)
+	test("a line is reported at its number in the written file, the header of a generated function included") {
+		dataPack("v") {
+			configuration { generateCommentOfGeneratedFunctionCall = true }
+			function("main") { addLine("function v:generated_scopes/g") }
+			generatedFunction("g") { addLine("\$say hi") }
+		}.diagnostics() shouldBe listOf("[macro-line-without-variable] function v:generated_scopes/g, line 2: $MACRO_WITHOUT_VARIABLE")
 	}
 
 	test("the line above a diagnostic can ignore it by check id, and only that line") {
@@ -193,10 +193,10 @@ class ValidationTests : FunSpec({
 		)
 	}
 
-	test("suppress silences a check for the whole function and no other") {
+	test("the first line of a function can ignore checks for the whole function and no other") {
 		dataPack("v") {
 			function("legacy") {
-				suppress(MacroLineWithoutVariableCheck, VariableOutsideMacroLineCheck)
+				comment("kore:ignore-file macro-line-without-variable, variable-outside-macro-line")
 				addLine("\$say a")
 				addLine("say \$(x)")
 			}
@@ -359,7 +359,7 @@ class ValidationTests : FunSpec({
 		exception.message!! shouldContain "[macro-line-without-variable] function v:main, line 3"
 	}
 
-	test("exporting logs the diagnostics below failOn and writes the pack") {
+	test("exporting logs the diagnostics that aren't errors and writes the pack") {
 		val pack = dataPack("v") {
 			function("main") { function("one") }
 			function("x") {}
@@ -377,11 +377,26 @@ class ValidationTests : FunSpec({
 			KoreLogger.Level.INFO to REMARK,
 		)
 
-		pack.configuration.validation.failOn = Severity.INFO
-		shouldThrow<PackValidationException> { pack.exportAsStrings() }.diagnostics.size shouldBe 2
-
 		pack.configuration.validation.enabled = false
 		pack.exportAsStrings().keys.contains("data/v/function/main.mcfunction") shouldBe true
+	}
+
+	test("a second configuration block keeps what the first one set") {
+		val pack = dataPack("v") {
+			configuration {
+				validation { this -= InvalidPathCheck }
+				optimization()
+			}
+			configuration {
+				validation { externalNamespaces += "lib" }
+				optimization { verbose = false }
+			}
+		}
+
+		pack.configuration.validation.checks.contains(InvalidPathCheck) shouldBe false
+		pack.configuration.validation.externalNamespaces shouldBe setOf("lib")
+		pack.configuration.optimization.enabled shouldBe true
+		pack.configuration.optimization.verbose shouldBe false
 	}
 
 	test("each pack gets its own validation settings") {

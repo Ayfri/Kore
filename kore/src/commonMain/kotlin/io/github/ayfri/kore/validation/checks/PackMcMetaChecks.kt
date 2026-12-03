@@ -176,7 +176,7 @@ private fun overlayProblems(overlay: Overlay, index: Int, requiresFormats: Boole
  * reported.
  *
  * ```
- * Validation.validateExternalPack(mapOf("pack.mcmeta" to """{"pack":{"description":"x","pack_format":121}}"""))
+ * Validation.checkExternalPack(mapOf("pack.mcmeta" to """{"pack":{"description":"x","pack_format":121}}"""))
  * // [pack-mcmeta] file pack.mcmeta: has the `pack_format` 121 without `min_format` and `max_format`, required above 81, ...
  * ```
  *

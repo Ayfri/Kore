@@ -3,7 +3,7 @@ package io.github.ayfri.kore.validation
 /**
  * How serious a [Diagnostic] is, from the least to the most serious so they compare with `>=`.
  *
- * Diagnostics at or above [Validation.failOn] fail the build, the others are only logged.
+ * An [ERROR] fails the build, the others are only logged.
  *
  * ```
  * Severity.ERROR >= Severity.WARNING // true

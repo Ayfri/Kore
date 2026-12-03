@@ -47,12 +47,14 @@ import io.github.ayfri.kore.generated.arguments.tagged.LootTableTagArgument
 import io.github.ayfri.kore.generated.arguments.types.ItemModifierArgument
 import io.github.ayfri.kore.generated.arguments.types.LootTableArgument
 import io.github.ayfri.kore.generated.arguments.types.PredicateArgument
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 
-private fun diagnostics(files: Map<String, String>) = Validation.validateExternalPack(files).map(Diagnostic::toString)
+private fun diagnostics(files: Map<String, String>) = Validation.checkExternalPack(files).map(Diagnostic::toString)
 
 private const val MAIN = "data/v/function/main.mcfunction"
 private const val NEVER = "which the pack never defines"
@@ -251,15 +253,17 @@ class NestedReferenceTests : FunSpec({
 		diagnostics(pack.exportAsStrings()) shouldBe fromModel
 	}
 
-	test("a resource that can't be written is left out instead of making validate throw") {
-		dataPack("v") {
+	test("a resource that can't be written fails the validation with its own message") {
+		val pack = dataPack("v") {
 			function("main") { addLine("function v:main") }
 			itemModifier("empty") {}
-		}.validate().shouldBeEmpty()
+		}
+
+		shouldThrow<IllegalArgumentException> { pack.validate() }.message shouldContain "needs at least one function"
 	}
 
 	test("a trailing comma or a comment is an error, the file being read nonetheless, and a byte order mark is nothing") {
-		val result = Validation.validateExternalPack(
+		val result = Validation.checkExternalPack(
 			mapOf(
 				MAIN to "say hi",
 				"data/v/loot_table/comma.json" to """{"pools":[{"rolls":1,"condition":"v:gone","entries":[],},]}""",

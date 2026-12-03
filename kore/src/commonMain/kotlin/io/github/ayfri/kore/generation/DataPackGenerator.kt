@@ -7,7 +7,7 @@ import io.github.ayfri.kore.generation.platform.*
 import io.github.ayfri.kore.generation.zip.ZipWriter
 import io.github.ayfri.kore.optimization.runOptimizationPasses
 import io.github.ayfri.kore.pack.PackMCMeta
-import io.github.ayfri.kore.resourceFiles
+import io.github.ayfri.kore.packFiles
 import io.github.ayfri.kore.utils.*
 import io.github.ayfri.kore.utils.KoreLogger.info
 import io.github.ayfri.kore.utils.KoreLogger.warn
@@ -66,18 +66,19 @@ class DataPackGenerator(
 			return null
 		}
 
-		datapack.runOptimizationPasses()
-		datapack.runValidation(isComplete = options.mergeWithPacks.isEmpty())
+		options.mergeWithPacks.forEach { require(platformExists(it)) { "The pack at '$it' does not exist." } }
 
-		val packMCMeta = datapack.generatePackMCMetaFile()
+		datapack.runOptimizationPasses()
+		val files = datapack.packFiles()
+		datapack.runValidation(files, options.mergeWithPacks)
 
 		init()
-		writeFile("pack.mcmeta", packMCMeta)
+		writeFile("pack.mcmeta", files.getValue("pack.mcmeta"))
 
 		datapack.iconPath?.let { path -> platformReadFile(path)?.let { writeFile("pack.png", it) } }
 
-		datapack.resourceFiles().forEach { (path, content) ->
-			if (options.mergeWithPacks.isNotEmpty() && path.removePrefix("data/") in tagsToMerge) return@forEach
+		files.forEach { (path, content) ->
+			if (path == "pack.mcmeta" || options.mergeWithPacks.isNotEmpty() && path.removePrefix("data/") in tagsToMerge) return@forEach
 			writeFile(path, content)
 		}
 
@@ -105,8 +106,6 @@ class DataPackGenerator(
 		val foundTags = tagsToMerge.associateWith { mutableListOf<Tag<TaggedResourceLocationArgument>>() }
 
 		mergeWithPacks.forEach { otherPath ->
-			require(platformExists(otherPath)) { "The pack at '$otherPath' does not exist." }
-
 			var otherPackFile = otherPath
 			if (otherPath.toString().endsWith(".zip")) {
 				otherPackFile = platformUnzipToTempDir(otherPath).also { options.temporaryPaths += it }

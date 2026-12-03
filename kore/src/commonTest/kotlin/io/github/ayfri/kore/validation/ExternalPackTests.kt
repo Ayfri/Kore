@@ -21,7 +21,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 
 private fun diagnostics(files: Map<String, String>, block: Validation.() -> Unit = {}) =
-	Validation.validateExternalPack(files, block).map(Diagnostic::toString)
+	Validation.checkExternalPack(files, block).map(Diagnostic::toString)
 
 private const val MAIN = "data/v/function/main.mcfunction"
 
@@ -216,8 +216,6 @@ class ExternalPackTests : FunSpec({
 				"data/v/tags/worldgen/biome/d.json" to "{}",
 				"data\\v\\predicate\\e.json" to "{}",
 			),
-			isComplete = true,
-			externalNamespaces = emptySet(),
 		)
 
 		index.definedIds shouldBe mapOf(
@@ -236,10 +234,10 @@ class ExternalPackTests : FunSpec({
 		diagnostics(files) { externalNamespaces += "v" }.shouldBeEmpty()
 		diagnostics(files) { this -= UndefinedFunctionCheck }.shouldBeEmpty()
 		diagnostics(files) { this[UndefinedFunctionCheck] = Severity.WARNING }.size shouldBe 1
-		Validation.validateExternalPack(files) { this[UndefinedFunctionCheck] = Severity.WARNING }.single().severity shouldBe Severity.WARNING
+		Validation.checkExternalPack(files) { this[UndefinedFunctionCheck] = Severity.WARNING }.single().severity shouldBe Severity.WARNING
 	}
 
-	test("a pack gives the same diagnostics from its model and from its exported files") {
+	test("a pack built with Kore gives the diagnostics of its exported files") {
 		val pack = dataPack("v") {
 			function("main") {
 				function("missing")
@@ -264,8 +262,8 @@ class ExternalPackTests : FunSpec({
 			configuration.validation.enabled = false
 		}
 
-		val fromModel = pack.validate().map(Diagnostic::toString)
-		fromModel.size shouldBe 12
-		diagnostics(pack.exportAsStrings()) shouldBe fromModel
+		val fromPack = pack.validate().map(Diagnostic::toString)
+		fromPack.size shouldBe 12
+		diagnostics(pack.exportAsStrings()) shouldBe fromPack
 	}
 })

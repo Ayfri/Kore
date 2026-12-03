@@ -14,7 +14,8 @@ import io.github.ayfri.kore.validation.utils.didYouMean
 
 /**
  * A scoreboard objective, a team or a bossbar the commands use and the pack never creates, which makes the command fail without
- * a word in a function. Each one is reported at its first use. Storages need no declaration and aren't checked.
+ * a word in a function. Each one is reported at its first use. Storages need no declaration and aren't checked. What the functions
+ * of the known packs create counts as declared.
  *
  * Nothing is reported for a kind the pack never creates at all, nor for one it creates with a name coming from a macro variable,
  * nor for removing a symbol. A name prefixed with an external namespace (`bs.` or `bs_`), an objective or a team prefixed with a
@@ -33,8 +34,6 @@ data object UndeclaredSymbolCheck : PackCheck {
 	override val id = "undeclared-symbol"
 
 	override fun check(index: PackIndex): List<Diagnostic> {
-		if (!index.isComplete) return emptyList()
-
 		val inFunctions = index.functions.flatMap { function ->
 			function.logicalLines.flatMap { line ->
 				val location = DiagnosticLocation(function.id, ResourceKinds.FUNCTION, line.number)
@@ -46,9 +45,9 @@ data object UndeclaredSymbolCheck : PackCheck {
 			ResourceScanner.commands(resource).flatMap(SymbolScanner::symbols).map { it to location }
 		}
 		val symbols = inFunctions + inResources
-		val inOverlays = index.overlayFunctions.flatMap { function -> function.logicalLines.flatMap { SymbolScanner.symbols(it.text) } }
+		val inOtherPacks = index.otherFunctions.flatMap { function -> function.logicalLines.flatMap { SymbolScanner.symbols(it.text) } }
 
-		val declarations = (symbols.map { it.first } + inOverlays).filter(Symbol::isDeclaration).groupBy(Symbol::kind)
+		val declarations = (symbols.map { it.first } + inOtherPacks).filter(Symbol::isDeclaration).groupBy(Symbol::kind)
 		/* A kind without any declaration comes from another pack or from commands run by hand, a macro one can be any name. */
 		val declared = declarations.filterValues { kind -> kind.none { it.name == null } }
 			.mapValues { (_, kind) -> kind.mapNotNullTo(linkedSetOf()) { it.name } }

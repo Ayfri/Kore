@@ -34,7 +34,7 @@ import io.kotest.matchers.shouldBe
 private val current get() = DataPack.DEFAULT_PACK_FORMAT.major
 
 private fun diagnosticsOfFile(content: String) =
-	Validation.validateExternalPack(mapOf("data/v/function/main.mcfunction" to content))
+	Validation.checkExternalPack(mapOf("data/v/function/main.mcfunction" to content))
 		.filter { it.check == CommandSyntaxCheck }
 		.map(Diagnostic::toString)
 
@@ -181,7 +181,7 @@ class CommandSyntaxTests : FunSpec({
 	}
 
 	test("a pack only declaring formats of other versions gets a single remark instead") {
-		fun diagnosticsWith(packMcMeta: String) = Validation.validateExternalPack(
+		fun diagnosticsWith(packMcMeta: String) = Validation.checkExternalPack(
 			mapOf("data/v/function/main.mcfunction" to "kill @s extra\nsay a \\", "pack.mcmeta" to packMcMeta)
 		).filter { it.check == CommandSyntaxCheck }
 

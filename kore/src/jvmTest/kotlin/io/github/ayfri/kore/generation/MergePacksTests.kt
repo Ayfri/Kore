@@ -55,18 +55,22 @@ class MergePacksTests : FunSpec({
 		tickTag shouldContain "tick_other:generated_scopes/t_other"
 	}
 
-	test("merging skips the reference checks, as the merged files may define what the pack calls") {
-		val other = dataPack("ref_other") {
-			path(File(root, "ref_other").absolutePath)
-			function("x") { say("x") }
-		}
+	test("a merged pack counts as defined what it adds, the rest is still checked") {
+		fun other() = dataPack("ref_other") { function("x", namespace = "ref_merged") { say("x") } }
 
 		dataPack("ref_merged") {
 			path(File(root, "ref_merged").absolutePath)
-			function("main") { function("missing") }
-		}.generate { mergeWithPacks(other) }
+			function("main") { function("x") }
+		}.generate { mergeWithPacks(other()) }
 
-		File(root, "ref_merged/ref_merged/data/ref_merged/function/main.mcfunction").readText() shouldBe "function ref_merged:missing"
+		File(root, "ref_merged/ref_merged/data/ref_merged/function/main.mcfunction").readText() shouldBe "function ref_merged:x"
+
+		shouldThrow<PackValidationException> {
+			dataPack("ref_merged_missing") {
+				path(File(root, "ref_merged_missing").absolutePath)
+				function("main") { function("missing") }
+			}.generate { mergeWithPacks(other()) }
+		}.diagnostics.size shouldBe 1
 
 		shouldThrow<PackValidationException> {
 			dataPack("ref_alone") {
@@ -75,6 +79,15 @@ class MergePacksTests : FunSpec({
 			}.generate()
 		}.diagnostics.size shouldBe 1
 		File(root, "ref_alone/ref_alone").exists() shouldBe false
+	}
+
+	test("merging a pack that doesn't exist fails before anything is written") {
+		shouldThrow<IllegalArgumentException> {
+			dataPack("ref_gone") { path(File(root, "ref_gone").absolutePath) }.generate {
+				mergeWithPacks = listOf(Path(File(root, "nothing").absolutePath))
+			}
+		}
+		File(root, "ref_gone/ref_gone").exists() shouldBe false
 	}
 
 	test("zip entries escaping the extraction folder are rejected") {

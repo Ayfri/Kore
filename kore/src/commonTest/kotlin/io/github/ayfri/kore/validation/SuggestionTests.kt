@@ -3,7 +3,7 @@ package io.github.ayfri.kore.validation
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
-private fun messages(files: Map<String, String>) = Validation.validateExternalPack(files).map { it.message }
+private fun messages(files: Map<String, String>) = Validation.checkExternalPack(files).map { it.message }
 
 private const val MAIN = "data/v/function/main.mcfunction"
 private const val NEVER = "which the pack never defines"

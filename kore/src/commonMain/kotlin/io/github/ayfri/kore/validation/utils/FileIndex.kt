@@ -56,7 +56,7 @@ private val lenientJson = Json {
 internal fun isValidatedFile(path: String) = path.endsWith(".mcfunction") || path.endsWith(".json") || path.substringAfterLast('/') == PACK_MCMETA
 
 /**
- * Builds the [PackIndex] of a pack read from files, the same index [toPackIndex] builds from the model.
+ * Builds the [PackIndex] of a pack read from files, a pack built with Kore included: its files are the ones about to be written.
  *
  * [files] maps the path of each file from the root of the pack (`data/my_pack/function/main.mcfunction`) to its content, the pack
  * being allowed to sit in a folder (`repo-main/data/...`, see [dataRootOf]). The files are read as the targeted version loads
@@ -67,15 +67,22 @@ internal fun isValidatedFile(path: String) = path.endsWith(".mcfunction") || pat
  * `.json` are ignored, apart from the `pack.mcmeta`. Those of the [legacyFolders] define nothing, their
  * ids are only kept to explain a reference to them. A function whose first line is `# kore:ignore-file <id>...` silences those
  * checks for the whole file.
+ *
+ * [knownPacks] are the files of other packs, read like the unloaded ones: their ids count as defined and their functions as creating
+ * objectives, teams and bossbars, nothing is reported in them.
  */
-internal fun packIndexOfFiles(files: Map<String, String>, isComplete: Boolean, externalNamespaces: Set<String>): PackIndex {
+internal fun packIndexOfFiles(
+	files: Map<String, String>,
+	externalNamespaces: Set<String> = emptySet(),
+	knownPacks: List<Map<String, String>> = emptyList(),
+): PackIndex {
 	val advancements = mutableListOf<ValidatedAdvancement>()
 	val definedIds = linkedMapOf<String, MutableSet<String>>()
 	val functions = mutableListOf<ValidatedFunction>()
 	val functionTags = mutableListOf<ValidatedFunctionTag>()
 	val legacyIds = mutableMapOf<String, MutableSet<String>>()
-	val overlayFunctions = mutableListOf<ValidatedFunction>()
-	val overlayIds = mutableMapOf<String, MutableSet<String>>()
+	val otherFunctions = mutableListOf<ValidatedFunction>()
+	val otherIds = mutableMapOf<String, MutableSet<String>>()
 	val resources = mutableListOf<ValidatedResource>()
 	val unreadable = mutableListOf<UnreadableResource>()
 
@@ -109,12 +116,12 @@ internal fun packIndexOfFiles(files: Map<String, String>, isComplete: Boolean, e
 		if (extension != ".json" && !(extension == ".mcfunction" && kind == ResourceKinds.FUNCTION)) return@forEach
 
 		if (overlay == null) definedIds.getOrPut(kind, ::linkedSetOf) += id
-		else overlayIds.getOrPut(kind, ::mutableSetOf) += id
+		else otherIds.getOrPut(kind, ::mutableSetOf) += id
 
 		/* The game reads the copy of the winning overlay, else the file of the pack itself. */
 		val isRead = if (overlay == null) innerPath !in overrides else overrides[innerPath] == overlay && currentFolder == null
 		if (!isRead) {
-			if (extension == ".mcfunction") overlayFunctions += ValidatedFunction(id, content.lines())
+			if (extension == ".mcfunction") otherFunctions += ValidatedFunction(id, content.lines())
 			return@forEach
 		}
 
@@ -135,18 +142,22 @@ internal fun packIndexOfFiles(files: Map<String, String>, isComplete: Boolean, e
 		}
 	}
 
+	knownPacks.map { packIndexOfFiles(it) }.forEach { known ->
+		(known.definedIds.asSequence() + known.otherIds.asSequence()).forEach { (kind, ids) -> otherIds.getOrPut(kind, ::mutableSetOf) += ids }
+		otherFunctions += known.functions + known.otherFunctions
+	}
+
 	return PackIndex(
 		advancements = advancements,
 		definedIds = definedIds,
 		externalNamespaces = externalNamespaces,
 		functions = functions,
 		functionTags = functionTags,
-		isComplete = isComplete,
 		legacyIds = legacyIds,
-		overlayFunctions = overlayFunctions,
-		overlayIds = overlayIds,
-		lazyPackMcMeta = lazyOf(packMcMetaOf(normalized, dataRoot)),
-		lazyResources = lazyOf(resources),
+		otherFunctions = otherFunctions,
+		otherIds = otherIds,
+		packMcMeta = packMcMetaOf(normalized, dataRoot),
+		resources = resources,
 		unreadableResources = unreadable,
 	)
 }

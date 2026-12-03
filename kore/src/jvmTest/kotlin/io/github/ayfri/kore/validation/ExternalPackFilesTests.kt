@@ -35,7 +35,7 @@ class ExternalPackFilesTests : FunSpec({
 		val folder = File(root, "folder_pack")
 		files.forEach { (path, content) -> File(folder, path).apply { parentFile.mkdirs() }.writeText(content) }
 
-		Validation.validateExternalPack(Path(folder.absolutePath)).map(Diagnostic::toString) shouldBe expected
+		Validation.checkExternalPack(Path(folder.absolutePath)).map(Diagnostic::toString) shouldBe expected
 	}
 
 	test("a zip compressed by another tool is read in memory") {
@@ -48,11 +48,27 @@ class ExternalPackFilesTests : FunSpec({
 			}
 		}
 
-		Validation.validateExternalPack(Path(zip.absolutePath)).map(Diagnostic::toString) shouldBe expected
+		Validation.checkExternalPack(Path(zip.absolutePath)).map(Diagnostic::toString) shouldBe expected
+	}
+
+	test("the ids and the symbols a known pack creates count as defined and declared") {
+		val main = File(root, "main_pack")
+		File(main, "data/v/function/main.mcfunction").apply { parentFile.mkdirs() }
+			.writeText("function v:extra\nfunction v:missing\nscoreboard objectives add kills dummy\nscoreboard players add @s hits 1")
+		val library = File(root, "library_pack")
+		File(library, "data/v/function/extra.mcfunction").apply { parentFile.mkdirs() }.writeText("scoreboard objectives add hits dummy")
+
+		Validation.checkExternalPack(main.absolutePath).map { it.message } shouldBe listOf(
+			"uses the objective `hits`, which the pack never creates",
+			"calls `v:extra`, which the pack never defines",
+			"calls `v:missing`, which the pack never defines",
+		)
+		Validation.checkExternalPack(main.absolutePath) { knownPacks += Path(library.absolutePath) }.map { it.message } shouldBe
+			listOf("calls `v:missing`, which the pack never defines")
 	}
 
 	test("a path that doesn't exist is an error") {
-		shouldThrow<FileNotFoundException> { Validation.validateExternalPack(Path(File(root, "nothing").absolutePath)) }
-		shouldThrow<FileNotFoundException> { Validation.validateExternalPack(Path(File(root, "nothing.zip").absolutePath)) }
+		shouldThrow<FileNotFoundException> { Validation.checkExternalPack(Path(File(root, "nothing").absolutePath)) }
+		shouldThrow<FileNotFoundException> { Validation.checkExternalPack(Path(File(root, "nothing.zip").absolutePath)) }
 	}
 })
