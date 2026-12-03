@@ -26,31 +26,46 @@ internal data class ResourceReference(val id: String, val kind: String, val loca
  * - in a loot table or an item modifier, the item modifiers written as a bare ID in a `modifier`, in the `functions` of a
  *   `sequence` and in the `on_pass` and `on_fail` of a `filtered`, and the loot tables of the `value` of a `loot_table` entry.
  *
- * Tags and user data (`components`, `custom_data`, `tag`) aren't read.
+ * Tags, user data (`components`, `custom_data`, `tag`) and the load conditions of mod loaders aren't read.
  */
 internal object ResourceScanner {
 	private val itemModifierHolders = setOf(ResourceKinds.ITEM_MODIFIER, ResourceKinds.LOOT_TABLE)
+
+	/** Their `condition` names a condition type of the mod loader, not a predicate. */
+	private val loaderConditionKeys = setOf("fabric:load_conditions", "neoforge:conditions")
 	private val predicateHolders = itemModifierHolders + ResourceKinds.PREDICATE
+
+	/** The commands of the `run_command` click events and dialog actions of [resource], without their leading `/`. */
+	fun commands(resource: ValidatedResource): List<String> {
+		val found = mutableListOf<String>()
+		walk(resource.json) { json -> runCommand(json)?.let { found += it } }
+		return found
+	}
 
 	/** The references of [resource], each id once. */
 	fun references(resource: ValidatedResource): Set<ResourceReference> {
 		val location = DiagnosticLocation(resource.id, resource.kind)
 		val found = linkedSetOf<ResourceReference>()
-		walk(resource.kind, resource.json) { kind, id -> found += ResourceReference(id, kind, location) }
+		walk(resource.json) { json -> read(resource.kind, json) { kind, id -> found += ResourceReference(id, kind, location) } }
 		return found
 	}
 
-	private fun walk(resourceKind: String, element: JsonElement, report: (kind: String, id: String) -> Unit) {
+	/** Visits every object of [element] outside user data. */
+	private fun walk(element: JsonElement, visit: (JsonObject) -> Unit) {
 		when (element) {
-			is JsonArray -> element.forEach { walk(resourceKind, it, report) }
+			is JsonArray -> element.forEach { walk(it, visit) }
 			is JsonObject -> {
-				read(resourceKind, element, report)
-				element.forEach { (key, value) -> if (!CommandScanner.isUserData(key)) walk(resourceKind, value, report) }
+				visit(element)
+				element.forEach { (key, value) -> if (key !in loaderConditionKeys && !CommandScanner.isUserData(key)) walk(value, visit) }
 			}
 
 			is JsonPrimitive -> {}
 		}
 	}
+
+	private fun runCommand(json: JsonObject) = json["command"].string()
+		?.takeIf { CommandScanner.isRunCommand(json["action"].string(), json["type"].string()) }
+		?.removePrefix("/")
 
 	private fun read(resourceKind: String, json: JsonObject, report: (kind: String, id: String) -> Unit) {
 		/** Reports [element] when it is an ID, or each of its elements that is one when it is a list. */
@@ -61,9 +76,7 @@ internal object ResourceScanner {
 
 		val type = json["type"].string()?.removePrefix("minecraft:")
 
-		if (CommandScanner.isRunCommand(json["action"].string(), type)) {
-			json["command"].string()?.let { command -> CommandScanner.references(command.removePrefix("/")).forEach { report(it.kind, it.id) } }
-		}
+		runCommand(json)?.let { command -> CommandScanner.references(command).forEach { report(it.kind, it.id) } }
 
 		if (resourceKind == ResourceKinds.ENCHANTMENT && type == "run_function") ids(ResourceKinds.FUNCTION, json["function"])
 

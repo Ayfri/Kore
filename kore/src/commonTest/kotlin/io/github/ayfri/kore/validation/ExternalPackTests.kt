@@ -12,6 +12,7 @@ import io.github.ayfri.kore.generated.arguments.tagged.LootTableTagArgument
 import io.github.ayfri.kore.generated.arguments.types.AdvancementArgument
 import io.github.ayfri.kore.generated.arguments.types.LootTableArgument
 import io.github.ayfri.kore.generated.arguments.types.RecipeArgument
+import io.github.ayfri.kore.validation.checks.PackMcMetaCheck
 import io.github.ayfri.kore.validation.checks.UndefinedFunctionCheck
 import io.github.ayfri.kore.validation.utils.packIndexOfFiles
 import io.kotest.core.spec.style.FunSpec
@@ -116,7 +117,7 @@ class ExternalPackTests : FunSpec({
 
 	test("what the overlays listed in pack.mcmeta define counts as defined, without being checked or owning a namespace") {
 		val files = mapOf(
-			"repo/pack.mcmeta" to """{"pack":{},"overlays":{"entries":[{"directory":"new","min_format":100,"max_format":101}]}}""",
+			"repo/pack.mcmeta" to """{"pack":{"description":"v","min_format":121,"max_format":121},"overlays":{"entries":[{"directory":"new","min_format":100,"max_format":101}]}}""",
 			"repo/data/v/function/main.mcfunction" to
 				"function v:only_new\nfunction #v:new_tag\nexecute if predicate v:new_predicate run say hi\nfunction lib:other\nfunction v:unlisted",
 			"repo/data/v/tags/function/hooks.json" to """{"values":["v:only_new","#v:new_tag"]}""",
@@ -138,7 +139,7 @@ class ExternalPackTests : FunSpec({
 			"[undefined-resource] function v:main, line 3: uses the predicate `v:new_predicate`, which the pack never defines",
 		)
 		diagnostics(files - "repo/pack.mcmeta") shouldBe withoutOverlays
-		diagnostics(files + ("repo/pack.mcmeta" to "{")) shouldBe withoutOverlays
+		diagnostics(files + ("repo/pack.mcmeta" to "{")) { this -= PackMcMetaCheck } shouldBe withoutOverlays
 
 		diagnostics(
 			mapOf(
@@ -158,7 +159,7 @@ class ExternalPackTests : FunSpec({
 				"data/v/structure/house.nbt" to "function v:missing",
 				"data/v/function/readme.txt" to "function v:missing",
 			)
-		).shouldBeEmpty()
+		) { this -= PackMcMetaCheck }.shouldBeEmpty()
 	}
 
 	test("a pack nested in a folder is found, and an overlay listed first is not taken for it") {
@@ -168,7 +169,7 @@ class ExternalPackTests : FunSpec({
 				"repo-main/pack.mcmeta" to "{",
 				"repo-main/data/v/function/main.mcfunction" to "function v:missing",
 			)
-		) shouldBe listOf("[undefined-function] function v:main, line 1: calls `v:missing`, which the pack never defines")
+		) { this -= PackMcMetaCheck } shouldBe listOf("[undefined-function] function v:main, line 1: calls `v:missing`, which the pack never defines")
 
 		diagnostics(
 			mapOf(

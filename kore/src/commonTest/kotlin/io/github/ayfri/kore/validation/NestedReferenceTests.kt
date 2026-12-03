@@ -47,7 +47,6 @@ import io.github.ayfri.kore.generated.arguments.tagged.LootTableTagArgument
 import io.github.ayfri.kore.generated.arguments.types.ItemModifierArgument
 import io.github.ayfri.kore.generated.arguments.types.LootTableArgument
 import io.github.ayfri.kore.generated.arguments.types.PredicateArgument
-import io.github.ayfri.kore.validation.checks.InvalidJsonCheck
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -102,6 +101,30 @@ class NestedReferenceTests : FunSpec({
 				).joinToString("\n")
 			)
 		).shouldBeEmpty()
+	}
+
+	test("what only looks like a click event in a storage or in the data of an entity isn't read") {
+		diagnostics(
+			mapOf(
+				MAIN to listOf(
+					"""data merge storage v:s {event:{action:run_command,command:"function v:a"}}""",
+					"""execute as @a run data modify storage v:s list append value {action:run_command,command:"function v:b"}""",
+					"""summon marker ~ ~ ~ {data:{event:{action:run_command,command:"function v:c"}}}""",
+					"""data modify entity @s data.event set value {action:run_command,command:"function v:d"}""",
+					"""data modify entity @s text set value {text:"x",click_event:{action:run_command,command:"function v:e"}}""",
+					"""summon text_display ~ ~ ~ {data:{a:1},text:{text:"x",click_event:{action:run_command,command:"function v:f"}}}""",
+				).joinToString("\n")
+			)
+		) shouldBe listOf(call("function v:main, line 5", "v:e"), call("function v:main, line 6", "v:f"))
+	}
+
+	test("the load conditions of mod loaders aren't predicates") {
+		diagnostics(
+			mapOf(
+				"data/v/predicate/a.json" to """{"fabric:load_conditions":[{"condition":"v:fabric"}],""" +
+					""""neoforge:conditions":[{"condition":"v:neoforge"}],"type":"minecraft:inverted","term":"v:gone"}""",
+			)
+		) shouldBe listOf(use("predicate v:a", "predicate", "v:gone"))
 	}
 
 	test("a macro function called by a click event is not checked for its arguments") {
@@ -235,7 +258,7 @@ class NestedReferenceTests : FunSpec({
 		}.validate().shouldBeEmpty()
 	}
 
-	test("a trailing comma or a comment is a warning, the file being read nonetheless, and a byte order mark is nothing") {
+	test("a trailing comma or a comment is an error, the file being read nonetheless, and a byte order mark is nothing") {
 		val result = Validation.validateExternalPack(
 			mapOf(
 				MAIN to "say hi",
@@ -248,14 +271,11 @@ class NestedReferenceTests : FunSpec({
 
 		result.map { "${it.severity} ${it.location}" } shouldBe listOf(
 			"ERROR tags/function v:comment",
-			"WARNING loot_table v:comma",
-			"WARNING tags/function v:comment",
+			"ERROR loot_table v:comma",
+			"ERROR tags/function v:comment",
 			"ERROR predicate v:broken",
 			"ERROR loot_table v:comma",
 		)
-		result[1].message shouldBe "has a trailing comma or a comment, the game may reject it"
-		Validation.validateExternalPack(mapOf("data/v/predicate/a.json" to """{"type":"x",}""")) {
-			this[InvalidJsonCheck] = Severity.ERROR
-		}.single().severity shouldBe Severity.ERROR
+		result[1].message shouldBe "has a trailing comma or a comment, so the game skips the file"
 	}
 })

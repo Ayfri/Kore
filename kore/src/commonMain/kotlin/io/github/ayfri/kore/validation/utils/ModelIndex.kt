@@ -45,7 +45,9 @@ internal fun DataPack.toPackIndex(isComplete: Boolean): PackIndex {
 		},
 		isComplete = isComplete,
 		legacyIds = emptyMap(),
+		overlayFunctions = emptyList(),
 		overlayIds = emptyMap(),
+		lazyPackMcMeta = lazy { runCatching { generatePackMCMetaFile() }.getOrNull() },
 		/* A resource that can't be serialized is left out: writing the pack fails on it with its own message. */
 		lazyResources = lazy {
 			files.mapNotNull { runCatching { ValidatedResource(it.idIn(this), it.generateJsonElement(this), it.kind) }.getOrNull() }

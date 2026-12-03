@@ -25,7 +25,7 @@ import kotlinx.serialization.json.jsonPrimitive
 private val ignoreFile = Regex("""#\s*kore:ignore-file\s+(.+)""")
 private val separator = Regex("""[\s,]+""")
 
-private const val PACK_MCMETA = "pack.mcmeta"
+internal const val PACK_MCMETA = "pack.mcmeta"
 
 /** The data folders Java Edition 1.21 renamed, the old plural name by the current one: the game no longer reads the old ones. */
 internal val legacyFolders = mapOf(
@@ -49,7 +49,7 @@ private val lenientJson = Json {
 	allowTrailingComma = true
 }
 
-/** Whether the validation reads the file at [path]: a function, a JSON resource, or a `pack.mcmeta` for the overlays it lists. */
+/** Whether the validation reads the file at [path]: a function, a JSON resource or a `pack.mcmeta`. */
 internal fun isValidatedFile(path: String) = path.endsWith(".mcfunction") || path.endsWith(".json") || path.substringAfterLast('/') == PACK_MCMETA
 
 /**
@@ -57,8 +57,9 @@ internal fun isValidatedFile(path: String) = path.endsWith(".mcfunction") || pat
  *
  * [files] maps the path of each file from the root of the pack (`data/my_pack/function/main.mcfunction`) to its content, the pack
  * being allowed to sit in a folder (`repo-main/data/...`, see [dataRootOf]). The resources of the overlays listed in `pack.mcmeta`
- * only count as defined: they may target another game version, so no check reads them. Other files outside `data` (`assets`, unlisted
- * folders) and files that are neither `.mcfunction` nor `.json` are ignored. Those of the [legacyFolders] define nothing, their
+ * only count as defined, and their functions as creating objectives, teams and bossbars: they may target another game version, so
+ * nothing is reported in them. Other files outside `data` (`assets`, unlisted folders) and files that are neither `.mcfunction` nor
+ * `.json` are ignored, apart from the `pack.mcmeta`. Those of the [legacyFolders] define nothing, their
  * ids are only kept to explain a reference to them. A function whose first line is `# kore:ignore-file <id>...` silences those
  * checks for the whole file.
  */
@@ -68,6 +69,7 @@ internal fun packIndexOfFiles(files: Map<String, String>, isComplete: Boolean, e
 	val functions = mutableListOf<ValidatedFunction>()
 	val functionTags = mutableListOf<ValidatedFunctionTag>()
 	val legacyIds = mutableMapOf<String, MutableSet<String>>()
+	val overlayFunctions = mutableListOf<ValidatedFunction>()
 	val overlayIds = mutableMapOf<String, MutableSet<String>>()
 	val resources = mutableListOf<ValidatedResource>()
 	val unreadable = mutableListOf<UnreadableResource>()
@@ -101,6 +103,7 @@ internal fun packIndexOfFiles(files: Map<String, String>, isComplete: Boolean, e
 
 		if (overlay != null) {
 			overlayIds.getOrPut(kind, ::mutableSetOf) += id
+			if (extension == ".mcfunction") overlayFunctions += ValidatedFunction(id, content.lines())
 			return@forEach
 		}
 
@@ -114,7 +117,7 @@ internal fun packIndexOfFiles(files: Map<String, String>, isComplete: Boolean, e
 		}
 
 		if (kind in foldersWithoutJson) return@forEach
-		val json = parseJson(kind, id, content, unreadable) ?: return@forEach
+		val json = readJson(kind, id, content, unreadable) ?: return@forEach
 		resources += ValidatedResource(id, json, kind)
 
 		when (kind) {
@@ -131,37 +134,54 @@ internal fun packIndexOfFiles(files: Map<String, String>, isComplete: Boolean, e
 		functionTags = functionTags,
 		isComplete = isComplete,
 		legacyIds = legacyIds,
+		overlayFunctions = overlayFunctions,
 		overlayIds = overlayIds,
+		lazyPackMcMeta = lazyOf(packMcMetaOf(normalized, dataRoot)),
 		lazyResources = lazyOf(resources),
 		unreadableResources = unreadable,
 	)
 }
 
-/** The tree of the JSON file [content], reporting it when it isn't strict JSON, `null` when a lenient parse fails too. */
-private fun parseJson(kind: String, id: String, content: String, unreadable: MutableList<UnreadableResource>): JsonElement? {
+/**
+ * A JSON file as read.
+ *
+ * @property json its tree, `null` when even a lenient parse fails
+ * @property failure why it isn't strict JSON, `null` when it is
+ */
+internal class ParsedJson(val json: JsonElement?, val failure: String?)
+
+/** Reads the JSON file [content], leniently when it isn't strict JSON: a trailing comma or a comment. */
+internal fun parseJson(content: String): ParsedJson {
 	/* The JSON reader of the game skips a byte order mark. */
 	val text = content.removePrefix("﻿")
 	val failure = try {
-		return Json.parseToJsonElement(text)
+		return ParsedJson(Json.parseToJsonElement(text), null)
 	} catch (exception: Exception) {
-		exception
+		exception.reason
 	}
 
-	val lenient = try {
-		lenientJson.parseToJsonElement(text)
+	return try {
+		ParsedJson(lenientJson.parseToJsonElement(text), failure)
 	} catch (_: Exception) {
-		null
+		ParsedJson(null, failure)
 	}
+}
 
-	unreadable += UnreadableResource(id, kind, failure.reason, isLenientJson = lenient != null)
-	return lenient
+/** The tree of the JSON file [content], reporting it when it isn't strict JSON, `null` when a lenient parse fails too. */
+private fun readJson(kind: String, id: String, content: String, unreadable: MutableList<UnreadableResource>): JsonElement? {
+	val parsed = parseJson(content)
+	parsed.failure?.let { unreadable += UnreadableResource(id, kind, it, isLenientJson = parsed.json != null) }
+	return parsed.json
 }
 
 private val Exception.reason get() = message.orEmpty().lineSequence().first().ifEmpty { this::class.simpleName.orEmpty() }
 
+/** The content of the `pack.mcmeta` of the [root] folder of [files]. */
+private fun packMcMetaOf(files: Map<String, String>, root: String) = files[if (root.isEmpty()) PACK_MCMETA else "$root/$PACK_MCMETA"]
+
 /** The overlay folders listed by the `pack.mcmeta` of the [root] folder of [files], none when it is missing or can't be read. */
 private fun overlaysOf(files: Map<String, String>, root: String) = try {
-	files[if (root.isEmpty()) PACK_MCMETA else "$root/$PACK_MCMETA"]
+	packMcMetaOf(files, root)
 		?.let { Json.parseToJsonElement(it).jsonObject["overlays"]?.jsonObject?.get("entries")?.jsonArray }
 		?.map { it.jsonObject.getValue("directory").jsonPrimitive.content }
 		.orEmpty()

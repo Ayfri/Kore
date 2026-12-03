@@ -22,6 +22,12 @@ internal object CommandScanner {
 	val idPattern = Regex("[a-z0-9_.-]+:[a-z0-9_./-]+")
 	private val mentions = listOf("function", "item modify", "loot ", "predicate", "run_command")
 
+	/** The commands taking a free text, in which a `run` followed by a command is only a word of the message. */
+	private val messageCommands = setOf("me", "msg", "say", "teammsg", "tell", "tm", "w")
+
+	/** The commands [commandTokens] looks for after a `run`. */
+	private val runTargets = setOf("bossbar", "execute", "return", "scoreboard", "team", "trigger")
+
 	/** What a player or the server stores in these is data of their own, not references of the pack. */
 	private val userDataKeys = setOf("components", "custom_data", "tag")
 
@@ -48,13 +54,14 @@ internal object CommandScanner {
 
 	/**
 	 * The commands of the `run_command` click events and dialog actions written inline in [line], in SNBT or JSON, without their
-	 * leading `/`.
+	 * leading `/`. What only looks like one in a storage or in the `data` of an entity, like a marker, is data and isn't read.
 	 * ```
 	 * textCommands("""tellraw @a {text:"x",click_event:{action:run_command,command:"/function v:a"}}""") // ["function v:a"]
+	 * textCommands("""data merge storage v:s {event:{action:run_command,command:"/function v:a"}}""") // []
 	 * ```
 	 */
 	fun textCommands(line: String): List<String> {
-		if ("run_command" !in line) return emptyList()
+		if ("run_command" !in line || writesData(line)) return emptyList()
 
 		val commands = mutableListOf<String>()
 		val frames = mutableListOf<Frame>()
@@ -70,7 +77,7 @@ internal object CommandScanner {
 
 				'{', '[' -> {
 					val parent = frames.lastOrNull()
-					frames += Frame(parent != null && (parent.isUserData || parent.key?.let(::isUserData) == true))
+					frames += Frame(parent != null && (parent.isUserData || parent.key?.let { it == "data" || isUserData(it) } == true))
 				}
 
 				'}', ']' -> {
@@ -137,6 +144,27 @@ internal object CommandScanner {
 	}
 
 	/**
+	 * Splits [tokens] into the command and what follows the `run` of an `execute` or of a `return`, for the commands of
+	 * [runTargets]. Any other command stays with its `execute`, and the text after the `run` of a message command is dropped.
+	 * An objective or a target named `run` isn't taken for the keyword, no command name following it.
+	 * ```
+	 * commandTokens(listOf("execute", "as", "@a", "run", "team", "leave", "@s")) // [[execute, as, @a], [team, leave, @s]]
+	 * ```
+	 */
+	fun commandTokens(tokens: List<String>): List<List<String>> {
+		if (tokens.firstOrNull() != "execute" && tokens.firstOrNull() != "return") return listOf(tokens)
+
+		for (index in 1 until tokens.lastIndex) {
+			if (tokens[index] != "run") continue
+			val next = tokens[index + 1]
+			if (next in runTargets) return listOf(tokens.take(index)) + commandTokens(tokens.drop(index + 1))
+			if (next in messageCommands) return listOf(tokens.take(index))
+		}
+
+		return listOf(tokens)
+	}
+
+	/**
 	 * The function calls and resource uses of [command]: `function`, `schedule function`, `return run`, `execute` and its `run`,
 	 * `loot`, `item modify`, and the same in the commands of its [textCommands].
 	 */
@@ -163,6 +191,22 @@ internal object CommandScanner {
 		}
 
 		return null
+	}
+
+	/** Whether [line] runs a `data merge` or `data modify` writing in a storage, or a `data modify` writing in the `data` of an entity. */
+	private fun writesData(line: String): Boolean {
+		val tokens = tokens(line.removePrefix("$")) ?: return false
+
+		return tokens.indices.any {
+			if (tokens[it] != "data" || (it > 0 && tokens[it - 1] != "run")) return@any false
+			val action = tokens.getOrNull(it + 1)
+			val path = tokens.getOrNull(it + 4)
+			when (tokens.getOrNull(it + 2)) {
+				"entity" -> action == "modify" && (path == "data" || path?.startsWith("data.") == true)
+				"storage" -> action == "merge" || action == "modify"
+				else -> false
+			}
+		}
 	}
 
 	private fun reference(kind: String, token: String?, arguments: String? = null): Reference? {

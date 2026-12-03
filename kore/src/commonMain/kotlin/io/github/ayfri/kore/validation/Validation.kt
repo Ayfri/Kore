@@ -10,6 +10,8 @@ import io.github.ayfri.kore.validation.checks.InvalidJsonCheck
 import io.github.ayfri.kore.validation.checks.InvalidPathCheck
 import io.github.ayfri.kore.validation.checks.MacroLineWithoutVariableCheck
 import io.github.ayfri.kore.validation.checks.MissingMacroArgumentCheck
+import io.github.ayfri.kore.validation.checks.PackMcMetaCheck
+import io.github.ayfri.kore.validation.checks.UndeclaredSymbolCheck
 import io.github.ayfri.kore.validation.checks.UndefinedFunctionCheck
 import io.github.ayfri.kore.validation.checks.UndefinedResourceCheck
 import io.github.ayfri.kore.validation.checks.VariableOutsideMacroLineCheck
@@ -74,6 +76,8 @@ data class Validation(
 			InvalidPathCheck,
 			MacroLineWithoutVariableCheck,
 			MissingMacroArgumentCheck,
+			PackMcMetaCheck,
+			UndeclaredSymbolCheck,
 			UndefinedFunctionCheck,
 			UndefinedResourceCheck,
 			VariableOutsideMacroLineCheck,

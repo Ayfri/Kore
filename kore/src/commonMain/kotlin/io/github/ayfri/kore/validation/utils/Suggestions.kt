@@ -38,6 +38,23 @@ internal fun PackIndex.undefinedHint(kind: String, id: String): String {
 	return ", did you mean `$prefix$closest`?"
 }
 
+/**
+ * What a message about the unknown [name] ends with: the one of [candidates] two edits away or less with the fewest edits, then
+ * the first alphabetically, nothing without any. As many edits as a name has characters leave nothing of it, so it isn't meant.
+ * ```
+ * didYouMean("kils", listOf("deaths", "kills")) // ", did you mean `kills`?"
+ * didYouMean("a", listOf("b"))                  // ""
+ * ```
+ */
+internal fun didYouMean(name: String, candidates: Collection<String>): String {
+	val closest = candidates.filter { abs(it.length - name.length) <= MAX_EDITS }
+		.map { it to editDistance(name, it) }
+		.filter { (candidate, edits) -> edits <= MAX_EDITS && edits < minOf(name.length, candidate.length) }
+		.minWithOrNull(compareBy({ it.second }, { it.first }))?.first ?: return ""
+
+	return ", did you mean `$closest`?"
+}
+
 /** The Levenshtein distance: the fewest characters to insert, remove or replace to turn [from] into [to]. */
 private fun editDistance(from: String, to: String): Int {
 	var previous = IntArray(to.length + 1) { it }

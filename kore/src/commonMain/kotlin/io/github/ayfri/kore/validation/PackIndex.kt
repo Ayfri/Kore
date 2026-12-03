@@ -27,6 +27,9 @@ object ResourceKinds {
 	const val LOOT_TABLE_TAG = "tags/loot_table"
 	const val PREDICATE = "predicate"
 	const val RECIPE = "recipe"
+
+	/** Not a data folder: the kind of a [DiagnosticLocation] about a file at the root of the pack, its id being the file name. */
+	const val ROOT_FILE = "file"
 }
 
 /**
@@ -115,16 +118,22 @@ data class ValidatedResource(val id: String, val json: JsonElement, val kind: St
 class PackIndex internal constructor(
 	val advancements: List<ValidatedAdvancement>,
 	val definedIds: Map<String, Set<String>>,
-	private val externalNamespaces: Set<String>,
+	internal val externalNamespaces: Set<String>,
 	val functions: List<ValidatedFunction>,
 	val functionTags: List<ValidatedFunctionTag>,
 	val isComplete: Boolean,
 	/** The ids of an external pack sitting in a folder the game no longer reads, by the data folder that replaced it. */
 	internal val legacyIds: Map<String, Set<String>>,
+	/** The functions of the overlays of an external pack, only read for what they create. */
+	internal val overlayFunctions: List<ValidatedFunction>,
 	private val overlayIds: Map<String, Set<String>>,
+	lazyPackMcMeta: Lazy<String?>,
 	lazyResources: Lazy<List<ValidatedResource>>,
 	val unreadableResources: List<UnreadableResource>,
 ) {
+	/** The content of the `pack.mcmeta`, `null` when there is none. */
+	internal val packMcMeta: String? by lazyPackMcMeta
+
 	val resources: List<ValidatedResource> by lazyResources
 
 	/** The [functions] by id. */

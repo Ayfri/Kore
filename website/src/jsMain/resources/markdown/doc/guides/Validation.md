@@ -39,15 +39,17 @@ Each check has a kebab-case id, used in the messages, in `# kore:ignore` and in 
 
 | Id                                | Default | What it catches                                                                                                    |
 |-----------------------------------|---------|--------------------------------------------------------------------------------------------------------------------|
+| `broken-function-tag`             | error   | A function tag the game fails to load: a required entry that doesn't exist, a required tag that fails, or a cycle. |
+| `invalid-json`                    | error   | A malformed JSON file, trailing commas and comments included, or a function tag or advancement of the wrong shape, which the game skips. Only on [external packs](#external-packs). |
+| `invalid-path`                    | error   | A namespace or a path with a character outside `a-z 0-9 _ . -` (and `/` in a path), which the game skips.          |
+| `macro-line-without-variable`     | error   | A line starting with `$` that uses no `$(variable)`, which makes the game drop the whole function.                 |
+| `missing-macro-argument`          | error   | A call of a macro function with a literal compound lacking one of its `$(variable)`s, which does nothing in game.  |
+| `pack-mcmeta`                     | error   | A [`pack.mcmeta`](#pack-mcmeta) the game can't read.                                                               |
+| `undeclared-symbol`               | warning | A scoreboard objective, a team or a bossbar that is [used but never created](#objectives-teams-and-bossbars).      |
+| `undefined-advancement-reference` | error   | An advancement whose parent, reward function, reward loot tables or reward recipes the pack never defines.         |
 | `undefined-function`              | error   | A call of a function or a function tag the pack never defines, in a [command or a resource](#where-references-are-read). |
 | `undefined-resource`              | error   | A predicate, loot table or item modifier the pack never defines, used by a [command or a resource](#where-references-are-read). |
-| `broken-function-tag`             | error   | A function tag the game fails to load: a required entry that doesn't exist, a required tag that fails, or a cycle. |
-| `undefined-advancement-reference` | error   | An advancement whose parent, reward function, reward loot tables or reward recipes the pack never defines.         |
-| `missing-macro-argument`          | error   | A call of a macro function with a literal compound lacking one of its `$(variable)`s, which does nothing in game.  |
-| `macro-line-without-variable`     | error   | A line starting with `$` that uses no `$(variable)`, which makes the game drop the whole function.                 |
 | `variable-outside-macro-line`     | warning | A `$(variable)` on a line that doesn't start with `$`, written as plain text instead of being replaced.            |
-| `invalid-path`                    | error   | A namespace or a path with a character outside `a-z 0-9 _ . -` (and `/` in a path), which the game skips.          |
-| `invalid-json`                    | error   | A malformed JSON file, or a function tag or advancement of the wrong shape. Only on [external packs](#external-packs). A trailing comma or a comment is only a warning: the game may reject it, and the file is still read. |
 
 Like the game, the checks read a line ending with `\` together with the next one, so a
 [command split over several lines](https://minecraft.wiki/w/Function_(Java_Edition)) is checked as one and reported on its
@@ -61,6 +63,86 @@ The reference checks only look at the namespaces the pack owns, so a missing id 
 - `minecraft` is never owned, and neither is a namespace that only holds tags, since adding to the tag of a library
   (`#bs.load:...`) is the normal way to hook into it.
 - Calls to a function of another pack or of the game are never reported, whatever their id.
+
+## pack.mcmeta
+
+`pack-mcmeta` reports what Java Edition certainly rejects in a [`pack.mcmeta`](https://minecraft.wiki/w/Pack.mcmeta):
+
+```kotlin
+Validation.validateExternalPack(mapOf("pack.mcmeta" to """{"pack":{"description":"My pack","pack_format":121}}"""))
+// [pack-mcmeta] file pack.mcmeta: has the `pack_format` 121 without `min_format` and `max_format`, required above 81, the game can't read the format of the pack and treats it as incompatible
+```
+
+| Problem                                                                            | What the game does              |
+|------------------------------------------------------------------------------------|---------------------------------|
+| Invalid JSON, no `pack` object or no `pack.description`                            | Ignores the whole pack          |
+| A format above 81 without both `min_format` and `max_format`                       | Treats the pack as incompatible |
+| A `min_format` or `max_format` that isn't a format                                 | Treats the pack as incompatible |
+| A `min_format` greater than the `max_format`                                       | Treats the pack as incompatible |
+| A range crossing 81 without both `supported_formats` and `pack_format`             | Treats the pack as incompatible |
+| A `supported_formats` not matching such a range, or kept with `min_format` over 81 | Treats the pack as incompatible |
+| A `pack_format` outside a range reaching above 81, or below 15                     | Treats the pack as incompatible |
+| A broken [overlay entry](#overlay-entries)                                         | Ignores the whole pack          |
+
+A format is an integer or a `[major, minor]` list, and a `max_format` without a minor covers every minor of its major. A
+`supported_formats` starts at the major of `min_format` and ends at the major of `max_format` or at 81.
+
+A pack declaring only formats up to 81 ([Java Edition 1.21.8](https://minecraft.wiki/w/Java_Edition_1.21.8) and older) is
+valid for those versions and isn't reported, nor is a pack without a `pack.mcmeta`. A trailing comma or a comment is only a
+warning. A JSON file can't hold a comment ignoring the check, remove it with `this -= PackMcMetaCheck`.
+
+### Overlay entries
+
+The `overlays` are checked when the `pack` section declares a format above 81. An entry of `overlays.entries` is broken when:
+
+- it has no `directory`, or one with a character outside `a-z A-Z 0-9 _ - .`,
+- it has only one of `min_format` and `max_format`, a value that isn't a format, or a minimum above the maximum,
+- an entry starts at 81 or below and it has no `formats`, which every entry then needs,
+- its `formats` doesn't start at the major of its `min_format` and end at the major of its `max_format` or at 81,
+- it keeps `formats` while every entry starts above 81,
+- its `formats` goes above 81 without `min_format` and `max_format`.
+
+An entry with none of `min_format`, `max_format` and `formats` only gets skipped by the game, so it isn't reported.
+
+Kore writes `formats` in the overlays starting below 82. Mixing those with an overlay starting at 82 or above is therefore
+reported: give every overlay a `min_format` below 82, or none of them.
+
+## Objectives, teams and bossbars
+
+A command using a [scoreboard](https://minecraft.wiki/w/Scoreboard) objective that doesn't exist fails without a word in a
+function, `execute store result score` included. `undeclared-symbol` reports the first use of each objective, team or
+[bossbar](https://minecraft.wiki/w/Commands/bossbar) that no command of the pack creates:
+
+```kotlin
+dataPack("my_pack") {
+	load { scoreboard.objectives.add("kills") }
+	function("main") { scoreboard.players.add(allPlayers(), "kils", 1) }
+}
+// [undeclared-symbol] function my_pack:main, line 1: uses the objective `kils`, which the pack never creates, did you mean `kills`?
+```
+
+| Symbol    | Created by                  | Used by                                                                                                                                          |
+|-----------|-----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| Bossbar   | `bossbar add`               | `bossbar get` and `set`, `execute store ... bossbar`                                                                                             |
+| Objective | `scoreboard objectives add` | `scoreboard players`, `scoreboard objectives modify` and `setdisplay`, `execute if score`, `unless score` and `store ... score`, `trigger`, `scores={}` |
+| Team      | `team add`                  | `team empty`, `join` and `modify`, `team=`                                                                                                       |
+
+Removing isn't a use: `bossbar remove`, `scoreboard objectives remove`, `scoreboard players reset` and `team remove` report
+nothing, so a pack can clean up the symbols of its older versions.
+
+The commands of the functions are read, after `execute ... run` and `return run` too, and those of the `run_command` click
+events and dialog actions. It stays silent when:
+
+- the pack creates **no** symbol of that kind, which then comes from another pack or from commands run by hand,
+- the pack creates a symbol of that kind with a [macro](/docs/commands/macros) name, `scoreboard objectives add $(name) dummy`,
+- the name holds a macro variable, a quote or `*`,
+- the name starts with an external namespace followed by `.` or `_`, like `bs.id` with `externalNamespaces += "bs"`,
+- the objective or team name starts with a namespace the pack references without owning it, followed by `.`, like `core.id`
+  in a pack calling `function core:load`,
+- the bossbar isn't in a namespace the pack owns,
+- the pack is merged with other packs.
+
+[Storages](https://minecraft.wiki/w/Command_storage_format) need no declaration and aren't checked.
 
 ## Where references are read
 
@@ -88,13 +170,15 @@ dataPack("my_pack") {
 | `loot_table`, `item_modifier`              | Item modifiers in a `modifier`, in the `functions` of `sequence` and in the `on_pass`/`on_fail` of `filtered`     |
 | `loot_table`, `item_modifier`              | Loot tables in the `value` of a `loot_table` entry                                                               |
 
-What sits under `components`, `custom_data` or `tag` is data of its own and is never read.
+What sits under `components`, `custom_data` or `tag` is data of its own and is never read, and neither are the
+`fabric:load_conditions` and `neoforge:conditions` of a resource. In a command, what looks like a click event isn't one in the
+`data` of an entity, like a marker, or in what `data merge` and `data modify` write in a storage.
 
 ## Did you mean
 
 A message about an undefined id names the one probably meant, when the pack defines an id of the same kind two edits away
 or less, at the same path in another of its namespaces, or with the same file name in another folder. The closest one is
-suggested.
+suggested. An undeclared objective, team or bossbar gets the closest created name, two edits away or less.
 
 On an [external pack](#external-packs), the file of a missing id may sit in a folder that
 [Java Edition 1.21](https://minecraft.wiki/w/Java_Edition_1.21) renamed and the game no longer reads: `functions`,
@@ -199,8 +283,8 @@ Validation.validateExternalPack(mapOf("data/my_pack/function/main.mcfunction" to
 ```
 
 - A pack nested in a folder (`repo-main/data/...`, like a GitHub archive) is found.
-- The `data` folder is checked, and the overlays listed in `pack.mcmeta` only add [definitions](#limits). Other files are
-  ignored.
+- The `data` folder and the [`pack.mcmeta`](#pack-mcmeta) are checked, and the overlays it lists only add
+  [definitions](#limits). Other files are ignored.
 - Line numbers count from the first line of the file.
 - A path where nothing exists throws a `FileNotFoundException`.
 - `# kore:ignore <id>` above a line works like in Kore. `# kore:ignore-file <id>` as the first line of a `.mcfunction` silences
@@ -232,8 +316,8 @@ it is `true` only for an id of an owned namespace that the pack never defines, s
 
 ## Limits
 
-- **Merged packs.** With `mergeWithPacks`, the reference checks are skipped, because the files of the merged packs are only
-  copied after the pack is checked. The path and macro checks still run.
+- **Merged packs.** With `mergeWithPacks`, the reference checks and `undeclared-symbol` are skipped, because the files of the
+  merged packs are only copied after the pack is checked. The path, macro and `pack.mcmeta` checks still run.
 - **Which commands.** The calls found are `function`, `schedule function`, `return run`, `execute if function`,
   `execute if predicate`, `execute run`, `loot ... loot|fish` and `item modify`. A function called with arguments from data
   (`function ns:f with storage ns:s`) or from a `run_command` action isn't checked for its macro variables.
@@ -245,8 +329,13 @@ it is `true` only for an id of an owned namespace that the pack never defines, s
   are checked.
 - **Unwritable resources.** `validate()` leaves out a resource of a Kore pack that can't be serialized, like an item modifier
   without any function: writing the pack fails on it.
+- **Symbols.** A creation the checks can't read, like a command stored in a command block or a structure, doesn't count.
+  Declare nothing of that kind, or silence the use with `# kore:ignore undeclared-symbol`.
+- **pack.mcmeta.** Only the [problems listed above](#pack-mcmeta) are reported. The other sections, `features` and `filter`
+  included, aren't checked.
 - **Overlays.** A function or a resource defined only in an overlay listed in `pack.mcmeta`
-  (`overlays.entries[].directory`) counts as defined, whatever the format range of the overlay. The overlay files themselves
+  (`overlays.entries[].directory`) counts as defined, as do the objectives, teams and bossbars its functions create, whatever
+  the format range of the overlay. The overlay files themselves
   aren't checked, function tags included, since they may target another game version, and a namespace only an overlay defines
   isn't owned. Without a readable `pack.mcmeta`, no folder is treated as an overlay.
 - **External packs.** Beyond its syntax, only the shape of function tags and advancements is checked, so a recipe with a wrong

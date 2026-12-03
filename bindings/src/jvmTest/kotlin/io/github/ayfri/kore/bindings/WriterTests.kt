@@ -29,7 +29,7 @@ fun testPackMetadataGenerationUsesPackHelpers() = newTest("pack_metadata_generat
 			maxFormat = packFormat(95, 1)
 			@Suppress("DEPRECATION")
 			run {
-				packFormat = packFormat(90)
+				packFormat = packFormat(95)
 			}
 		}
 	}
@@ -48,7 +48,7 @@ fun testPackMetadataGenerationUsesPackHelpers() = newTest("pack_metadata_generat
 	content.contains("description = textComponent(\"Imported datapack\")") assertsIs true
 	content.contains("minFormat = packFormat(95)") assertsIs true
 	content.contains("maxFormat = packFormat(95, 1)") assertsIs true
-	content.contains("packFormat = packFormat(90)") assertsIs true
+	content.contains("packFormat = packFormat(95)") assertsIs true
 	content.contains("supportedFormats =") assertsIs false
 }
 
