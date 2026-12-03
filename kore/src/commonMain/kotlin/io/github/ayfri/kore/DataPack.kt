@@ -160,7 +160,7 @@ class DataPack(val name: String) {
 	val worldPresets = registerGenerator<WorldPreset>()
 	val zombieNautilusVariants = registerGenerator<ZombieNautilusVariant>()
 
-	var configuration = Configuration.DEFAULT
+	var configuration = Configuration()
 	var features: Features? = null
 	var filter: Filter? = null
 	var overlays: PackOverlays? = null

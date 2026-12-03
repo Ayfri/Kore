@@ -28,6 +28,12 @@ class DataPackTests : FunSpec({
 		second.stateOrNull(counterKey) assertsIs null
 	}
 
+	test("each pack gets its own configuration") {
+		dataPack("configured") { configuration.optimization.enabled = true }
+
+		dataPack("untouched") {}.configuration.optimization.enabled assertsIs false
+	}
+
 	test("generated functions sharing a path with different bodies throw") {
 		dataPack("generated_collision") {
 			generatedFunction("same") { say("a") }
