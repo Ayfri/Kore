@@ -9,7 +9,11 @@ import io.github.ayfri.kore.validation.checks.PackMcMetaCheck
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 
 private const val IGNORED = "the game ignores the whole pack"
 private const val INCOMPATIBLE = "the game can't read the format of the pack and treats it as incompatible"
@@ -37,11 +41,22 @@ class PackMcMetaTests : FunSpec({
 		messages("""{"pack":{"min_format":121,"max_format":121}}""") shouldBe listOf("has no `pack.description`, $IGNORED")
 	}
 
-	test("a trailing comma or a comment is a warning, the file being checked nonetheless") {
+	test("a trailing comma or a comment is an error, the file being checked nonetheless") {
 		val found = diagnostics("""{"pack":{"description":"x","pack_format":121,},}""")
 
-		found.map { it.severity } shouldBe listOf(Severity.WARNING, Severity.ERROR)
-		found.first().message shouldBe "has a trailing comma or a comment, the game may reject it"
+		found.map { it.severity } shouldBe listOf(Severity.ERROR, Severity.ERROR)
+		found.first().message shouldBe "has a trailing comma or a comment, $IGNORED"
+		listOf(
+			"""/* a */{"pack":{"description":"x",$NEW}}""",
+			"""{"pack":{"description":"x",$NEW} // a
+				|}""".trimMargin(),
+		).forEach { messages(it) shouldBe listOf("has a trailing comma or a comment, $IGNORED") }
+	}
+
+	test("nothing after the first object is read, like in the game") {
+		listOf(" // made by me", "\n/* } */\n", ",", "}").forEach {
+			messages("""{"pack":{"description":"} /* \" {",$NEW}}$it""").shouldBeEmpty()
+		}
 	}
 
 	test("a format above 81 needs a readable min_format and max_format, in order") {
@@ -140,35 +155,22 @@ class PackMcMetaTests : FunSpec({
 			.shouldBeEmpty()
 	}
 
-	test("the pack.mcmeta Kore writes with overlays, for older versions too, is fine") {
-		dataPack("v") {
-			pack {
-				minFormat(48)
-				maxFormat(121)
-			}
-			overlays {
-				entry("old") {
-					minFormat(48)
-					maxFormat(81)
-				}
-				entry("spanning") {
-					minFormat(60)
-					maxFormat(121)
-				}
-			}
-		}.validate().shouldBeEmpty()
-		dataPack("v") {
+	test("the pack.mcmeta Kore writes with newer overlays only is fine, without formats") {
+		val pack = dataPack("v") {
 			overlays {
 				entry("new") {
 					minFormat(100)
 					maxFormat(121)
 				}
 			}
-		}.validate().shouldBeEmpty()
+		}
+
+		pack.validate().shouldBeEmpty()
+		pack.generatePackMCMetaFile() shouldNotContain "formats"
 	}
 
-	test("a Kore pack mixing an overlay for older versions with a newer one only is reported") {
-		dataPack("v") {
+	test("a Kore pack mixing an overlay for older versions with a newer one only writes formats in both") {
+		val pack = dataPack("v") {
 			pack {
 				minFormat(48)
 				maxFormat(121)
@@ -183,8 +185,14 @@ class PackMcMetaTests : FunSpec({
 					maxFormat(121)
 				}
 			}
-		}.validate().map { it.message } shouldBe
-			listOf("has no `formats` in the overlay `new`, required in every overlay when one starts at 81 or below, $IGNORED")
+		}
+
+		pack.validate().shouldBeEmpty()
+		val entries = Json.parseToJsonElement(pack.generatePackMCMetaFile()).jsonObject.getValue("overlays").jsonObject.getValue("entries")
+		entries.jsonArray.map { it.jsonObject["formats"].toString() } shouldBe listOf(
+			"""{"min_inclusive":48,"max_inclusive":81}""",
+			"""{"min_inclusive":100,"max_inclusive":121}""",
+		)
 	}
 
 	test("a pack without pack.mcmeta isn't reported, a Kore pack with a minimum above its maximum is") {

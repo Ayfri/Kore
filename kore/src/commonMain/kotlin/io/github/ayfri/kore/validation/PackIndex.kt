@@ -104,11 +104,12 @@ data class ValidatedResource(val id: String, val json: JsonElement, val kind: St
  * @property advancements the advancements of the pack
  * @property definedIds the ids the `data` folder of the pack defines, by data folder (`function`, `advancement`,
  * `tags/function`...), in pack order, without those only its overlays define
- * @property functions the functions of the pack, in pack order
+ * @property functions the functions of the pack, in pack order. For an external pack, as the targeted version loads them: those of
+ * an overlay it applies are included, instead of the files they replace
  * @property functionTags the function tags of the pack, in pack order
  * @property isComplete `false` when files are merged into the pack after it is validated, so an id the pack doesn't define may still exist
- * @property resources the JSON resources of the pack, in pack order, without those of its overlays. For a pack built with Kore they
- * are serialized on the first read, and one that can't be serialized is left out. For an external pack, the files no JSON parser
+ * @property resources the JSON resources of the pack, in pack order, with the same overlays as [functions]. For a pack built with
+ * Kore they are serialized on the first read, and one that can't be serialized is left out. For an external pack, the files no JSON parser
  * reads are in [unreadableResources] instead
  * @property unreadableResources the JSON files of an external pack that are malformed or wrongly shaped, always empty for a pack
  * built with Kore
@@ -124,7 +125,7 @@ class PackIndex internal constructor(
 	val isComplete: Boolean,
 	/** The ids of an external pack sitting in a folder the game no longer reads, by the data folder that replaced it. */
 	internal val legacyIds: Map<String, Set<String>>,
-	/** The functions of the overlays of an external pack, only read for what they create. */
+	/** The functions of an external pack the targeted version may not load, of its overlays or replaced by one, only read for what they create. */
 	internal val overlayFunctions: List<ValidatedFunction>,
 	private val overlayIds: Map<String, Set<String>>,
 	lazyPackMcMeta: Lazy<String?>,

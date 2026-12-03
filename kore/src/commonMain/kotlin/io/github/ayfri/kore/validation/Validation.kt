@@ -6,6 +6,7 @@ import io.github.ayfri.kore.generation.readPackFiles
 import io.github.ayfri.kore.utils.KoreLogger
 import io.github.ayfri.kore.validation.checks.AdvancementReferenceCheck
 import io.github.ayfri.kore.validation.checks.BrokenFunctionTagCheck
+import io.github.ayfri.kore.validation.checks.CommandSyntaxCheck
 import io.github.ayfri.kore.validation.checks.InvalidJsonCheck
 import io.github.ayfri.kore.validation.checks.InvalidPathCheck
 import io.github.ayfri.kore.validation.checks.MacroLineWithoutVariableCheck
@@ -72,6 +73,7 @@ data class Validation(
 		fun defaultChecks(): MutableList<PackCheck> = mutableListOf(
 			AdvancementReferenceCheck,
 			BrokenFunctionTagCheck,
+			CommandSyntaxCheck,
 			InvalidJsonCheck,
 			InvalidPathCheck,
 			MacroLineWithoutVariableCheck,

@@ -54,6 +54,7 @@ suspend fun main(args: Array<String>) {
 
 	println("Generating assets for Minecraft version $minecraftVersion")
 
+	downloadCommandTree()
 	downloadDataPacks()
 	downloadDefaultDatapackVersion()
 	downloadGamerules()

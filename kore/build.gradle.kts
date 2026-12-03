@@ -63,6 +63,10 @@ kotlin {
 			kotlin.srcDir(syncTestHelpers.map { it.destinationDir.resolve("commonMain/kotlin") })
 		}
 
+		jsTest {
+			kotlin.srcDir(syncTestHelpers.map { it.destinationDir.resolve("jsMain/kotlin") })
+		}
+
 		jvmTest {
 			dependencies {
 				implementation(libs.kotlin.dotenv)

@@ -6,22 +6,19 @@ import io.github.ayfri.kore.validation.PackCheck
 import io.github.ayfri.kore.validation.PackIndex
 import io.github.ayfri.kore.validation.ResourceKinds
 import io.github.ayfri.kore.validation.Severity
+import io.github.ayfri.kore.validation.utils.LAST_OLD_FORMAT
+import io.github.ayfri.kore.validation.utils.Overlay
 import io.github.ayfri.kore.validation.utils.PACK_MCMETA
-import io.github.ayfri.kore.validation.utils.parseJson
+import io.github.ayfri.kore.validation.utils.field
+import io.github.ayfri.kore.validation.utils.formatNumber
+import io.github.ayfri.kore.validation.utils.parsePackMcMeta
+import io.github.ayfri.kore.validation.utils.readFormat
+import io.github.ayfri.kore.validation.utils.readRange
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
-
-/** The last data pack format whose `pack.mcmeta` needs no `min_format` and `max_format`, Java Edition 1.21.8. */
-private const val LAST_OLD_FORMAT = 81
-
-/** The most numbers the game accepts in the list of a format. */
-private const val MAX_FORMAT_SIZE = 256
 
 /** The lowest `pack_format` the game accepts for a pack with a `min_format` and a `max_format`, when it needs one. */
 private const val MIN_MULTI_VERSION_FORMAT = 15
@@ -31,40 +28,19 @@ private const val INCOMPATIBLE = "the game can't read the format of the pack and
 
 private val overlayDirectory = Regex("[-_a-zA-Z0-9.]+")
 
-private data class Format(val major: Int, val minor: Int) : Comparable<Format> {
-	override fun compareTo(other: Format) = compareValuesBy(this, other, Format::major, Format::minor)
-}
-
-/** The number of [element] as the game reads it, decimals being truncated and booleans read as 0 or 1, `null` when it rejects it. */
-private fun formatNumber(element: JsonElement): Int? {
-	val primitive = (element as? JsonPrimitive)?.takeUnless { it.isString } ?: return null
-	val number = primitive.booleanOrNull?.let { if (it) 1.0 else 0.0 } ?: primitive.doubleOrNull
-	return number?.toInt()?.takeIf { it >= 0 }
-}
-
-/** A `min_format` or a `max_format`: a major, or a list starting with a major and a minor, [defaultMinor] filling a missing minor. */
-private fun readFormat(element: JsonElement, defaultMinor: Int): Format? {
-	if (element !is JsonArray) return formatNumber(element)?.let { Format(it, defaultMinor) }
-	if (element.size !in 1..MAX_FORMAT_SIZE) return null
-	val numbers = element.map { formatNumber(it) ?: return null }
-	return Format(numbers[0], numbers.getOrElse(1) { defaultMinor })
-}
-
-/** The value of [key], a `null` one counting as absent like in the game. */
-private fun JsonObject.field(key: String) = get(key)?.takeUnless { it is JsonNull }
-
 /**
- * The range of a `supported_formats` or of the `formats` of an overlay: a major, a `[min, max]` list or a `min_inclusive` and
- * `max_inclusive` object, `null` for anything else.
+ * The majors of the data formats the `pack.mcmeta` [content] declares, from its `min_format` and `max_format`, else its
+ * `supported_formats`, else its `pack_format`. `null` when they can't be read.
+ * ```
+ * supportedDataFormats("""{"pack":{"pack_format":48,"supported_formats":[48,81]}}""") // 48..81
+ * ```
  */
-private fun readRange(element: JsonElement): IntRange? {
-	val bounds = when (element) {
-		is JsonArray -> element.takeIf { it.size == 2 }
-		is JsonObject -> listOfNotNull(element["min_inclusive"], element["max_inclusive"]).takeIf { it.size == 2 }
-		else -> listOf(element, element)
-	}?.map { formatNumber(it) ?: return null } ?: return null
-
-	return (bounds[0]..bounds[1]).takeUnless { it.isEmpty() }
+internal fun supportedDataFormats(content: String): IntRange? {
+	val section = (parsePackMcMeta(content).json as? JsonObject)?.get("pack") as? JsonObject ?: return null
+	val min = section.field("min_format")?.let { readFormat(it, 0) }
+	val max = section.field("max_format")?.let { readFormat(it, Int.MAX_VALUE) }
+	if (min != null && max != null) return (min.major..max.major).takeUnless { it.isEmpty() }
+	return (section.field("supported_formats") ?: section.field("pack_format"))?.let(::readRange)
 }
 
 private fun notAFormat(key: String) = "a `$key` that is neither a positive integer nor a `[major, minor]` list"
@@ -144,17 +120,6 @@ private fun rangeProblems(label: String, range: IntRange, min: Int, max: Int) = 
 		.takeIf { range.last != max && range.last != LAST_OLD_FORMAT },
 )
 
-/** An entry of `overlays.entries`, [min], [max] and [formats] being `null` when missing or unreadable. */
-private class Overlay(val json: JsonObject) {
-	val directory = (json.field("directory") as? JsonPrimitive)?.takeIf { it.isString }?.content
-	val min = json.field("min_format")?.let { readFormat(it, 0) }
-	val max = json.field("max_format")?.let { readFormat(it, Int.MAX_VALUE) }
-	val formats = json.field("formats")?.let(::readRange)
-
-	/** Whether this entry makes the game require `formats` in every entry. */
-	val isOld = listOfNotNull(min?.major, formats?.first).any { it <= LAST_OLD_FORMAT }
-}
-
 /**
  * What is wrong with the `overlays` section [element]. An entry declaring no format at all isn't reported, the game only skips it.
  */
@@ -206,8 +171,9 @@ private fun overlayProblems(overlay: Overlay, index: Int, requiresFormats: Boole
  *   a minimum above the maximum, a `pack_format` or a `supported_formats` missing, rejected or not matching them,
  * - for such a pack, a broken `overlays` entry, which makes the game ignore the whole pack.
  *
- * A file only a trailing comma or a comment makes invalid is a warning. A pack that only declares older formats is valid for its
- * version, and a pack without a `pack.mcmeta` isn't reported.
+ * Like the game, nothing after the first object of the file is read, so a trailing comma or a comment is only wrong before its
+ * closing brace. A pack that only declares older formats is valid for its version, and a pack without a `pack.mcmeta` isn't
+ * reported.
  *
  * ```
  * Validation.validateExternalPack(mapOf("pack.mcmeta" to """{"pack":{"description":"x","pack_format":121}}"""))
@@ -223,11 +189,11 @@ data object PackMcMetaCheck : PackCheck {
 	override fun check(index: PackIndex): List<Diagnostic> {
 		val content = index.packMcMeta ?: return emptyList()
 		val location = DiagnosticLocation(PACK_MCMETA, ResourceKinds.ROOT_FILE)
-		fun report(message: String, severity: Severity = defaultSeverity) = Diagnostic(this, location, message, severity)
+		fun report(message: String) = Diagnostic(this, location, message)
 
-		val parsed = parseJson(content)
+		val parsed = parsePackMcMeta(content)
 		val json = parsed.json ?: return listOf(report("isn't valid JSON, $IGNORED: ${parsed.failure}"))
-		val lenient = listOfNotNull(parsed.failure?.let { report("has a trailing comma or a comment, the game may reject it", Severity.WARNING) })
+		val lenient = listOfNotNull(parsed.failure?.let { report("has a trailing comma or a comment, $IGNORED") })
 		val root = json as? JsonObject ?: JsonObject(emptyMap())
 		val section = root["pack"] as? JsonObject ?: return lenient + report("has no `pack` object, $IGNORED")
 		val description = listOfNotNull(report("has no `pack.description`, $IGNORED").takeIf { section.field("description") == null })

@@ -1,5 +1,8 @@
 package io.github.ayfri.kore.validation
 
+import io.github.ayfri.kore.DataPack
+import io.github.ayfri.kore.generated.DEFAULT_PACK_FORMAT
+import io.github.ayfri.kore.generated.MINECRAFT_VERSION
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -17,8 +20,10 @@ private val files = mapOf(
 	"new/data/v/function/overlaid.mcfunction" to "say hi",
 )
 
-private val expected = listOf(
+private val expected get() = listOf(
 	"[undefined-advancement-reference] advancement v:a: has the parent `v:typo`, which the pack never defines",
+	"[command-syntax] file pack.mcmeta: declares data formats 1-1, which don't include ${DataPack.DEFAULT_PACK_FORMAT.major} " +
+		"(Minecraft $MINECRAFT_VERSION), so the command syntax isn't checked",
 	"[undefined-function] function v:main, line 1: calls `v:missing`, which the pack never defines",
 )
 

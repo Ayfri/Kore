@@ -1,8 +1,11 @@
 package io.github.ayfri.kore.validation.utils
 
+import io.github.ayfri.kore.DataPack
+import io.github.ayfri.kore.generated.DEFAULT_PACK_FORMAT
 import io.github.ayfri.kore.generation.dataRootOf
 import io.github.ayfri.kore.generation.parsePackFilePath
 import io.github.ayfri.kore.generation.relativeToDataRoot
+import io.github.ayfri.kore.pack.minorOrNull
 import io.github.ayfri.kore.validation.PackIndex
 import io.github.ayfri.kore.validation.ResourceKinds
 import io.github.ayfri.kore.validation.UnreadableResource
@@ -56,9 +59,11 @@ internal fun isValidatedFile(path: String) = path.endsWith(".mcfunction") || pat
  * Builds the [PackIndex] of a pack read from files, the same index [toPackIndex] builds from the model.
  *
  * [files] maps the path of each file from the root of the pack (`data/my_pack/function/main.mcfunction`) to its content, the pack
- * being allowed to sit in a folder (`repo-main/data/...`, see [dataRootOf]). The resources of the overlays listed in `pack.mcmeta`
- * only count as defined, and their functions as creating objectives, teams and bossbars: they may target another game version, so
- * nothing is reported in them. Other files outside `data` (`assets`, unlisted folders) and files that are neither `.mcfunction` nor
+ * being allowed to sit in a folder (`repo-main/data/...`, see [dataRootOf]). The files are read as the targeted version loads
+ * them: those of the overlays listed in `pack.mcmeta` for its data format replace the files of the pack at the same place. The
+ * files it doesn't load, of other overlays or replaced, only count as defined, and their functions as creating objectives, teams
+ * and bossbars: they may target another game version, so nothing is reported in them. When it can't be told whether an overlay is
+ * loaded, neither its files nor those they would replace are read. Other files outside `data` (`assets`, unlisted folders) and files that are neither `.mcfunction` nor
  * `.json` are ignored, apart from the `pack.mcmeta`. Those of the [legacyFolders] define nothing, their
  * ids are only kept to explain a reference to them. A function whose first line is `# kore:ignore-file <id>...` silences those
  * checks for the whole file.
@@ -78,15 +83,17 @@ internal fun packIndexOfFiles(files: Map<String, String>, isComplete: Boolean, e
 	val shortestRoot = dataRootOf(normalized.keys)
 	val parent = shortestRoot.substringBeforeLast('/', "")
 	/* A pack whose `data` folders are all in overlays has one of them as the shortest folder holding `data`. */
-	val dataRoot = if (shortestRoot.substringAfterLast('/') in overlaysOf(normalized, parent)) parent else shortestRoot
+	val isOverlayRoot = overlaysOf(normalized, parent).any { it.directory == shortestRoot.substringAfterLast('/') }
+	val dataRoot = if (isOverlayRoot) parent else shortestRoot
 	val overlays = overlaysOf(normalized, dataRoot)
 
-	normalized.forEach { (path, content) ->
-		if (dataRoot.isNotEmpty() && !path.startsWith("$dataRoot/")) return@forEach
+	val packFiles = normalized.filterKeys { dataRoot.isEmpty() || it.startsWith("$dataRoot/") }.mapKeys { it.key.relativeToDataRoot(dataRoot) }
+	val overrides = overriddenFiles(packFiles.keys, overlays)
 
-		val relativePath = path.relativeToDataRoot(dataRoot)
-		val overlay = overlays.firstOrNull { relativePath.startsWith("$it/") }
-		val file = parsePackFilePath(if (overlay == null) relativePath else relativePath.removePrefix("$overlay/")) ?: return@forEach
+	packFiles.forEach { (relativePath, content) ->
+		val overlay = overlays.firstOrNull { relativePath.startsWith("${it.directory}/") }?.directory
+		val innerPath = if (overlay == null) relativePath else relativePath.removePrefix("$overlay/")
+		val file = parsePackFilePath(innerPath) ?: return@forEach
 		val extension = file.extension
 		val id = file.id
 		val kind = file.folder
@@ -101,13 +108,15 @@ internal fun packIndexOfFiles(files: Map<String, String>, isComplete: Boolean, e
 
 		if (extension != ".json" && !(extension == ".mcfunction" && kind == ResourceKinds.FUNCTION)) return@forEach
 
-		if (overlay != null) {
-			overlayIds.getOrPut(kind, ::mutableSetOf) += id
+		if (overlay == null) definedIds.getOrPut(kind, ::linkedSetOf) += id
+		else overlayIds.getOrPut(kind, ::mutableSetOf) += id
+
+		/* The game reads the copy of the winning overlay, else the file of the pack itself. */
+		val isRead = if (overlay == null) innerPath !in overrides else overrides[innerPath] == overlay && currentFolder == null
+		if (!isRead) {
 			if (extension == ".mcfunction") overlayFunctions += ValidatedFunction(id, content.lines())
 			return@forEach
 		}
-
-		definedIds.getOrPut(kind, ::linkedSetOf) += id
 
 		if (extension == ".mcfunction") {
 			val lines = content.lines()
@@ -179,14 +188,29 @@ private val Exception.reason get() = message.orEmpty().lineSequence().first().if
 /** The content of the `pack.mcmeta` of the [root] folder of [files]. */
 private fun packMcMetaOf(files: Map<String, String>, root: String) = files[if (root.isEmpty()) PACK_MCMETA else "$root/$PACK_MCMETA"]
 
-/** The overlay folders listed by the `pack.mcmeta` of the [root] folder of [files], none when it is missing or can't be read. */
-private fun overlaysOf(files: Map<String, String>, root: String) = try {
-	packMcMetaOf(files, root)
-		?.let { Json.parseToJsonElement(it).jsonObject["overlays"]?.jsonObject?.get("entries")?.jsonArray }
-		?.map { it.jsonObject.getValue("directory").jsonPrimitive.content }
-		.orEmpty()
-} catch (_: Exception) {
-	emptyList()
+/** The overlays with a folder listed by the `pack.mcmeta` of the [root] folder of [files], none when it is missing or can't be read. */
+private fun overlaysOf(files: Map<String, String>, root: String): List<Overlay> {
+	val json = packMcMetaOf(files, root)?.let { parsePackMcMeta(it).json } as? JsonObject
+	val entries = (json?.get("overlays") as? JsonObject)?.get("entries") as? JsonArray
+	return entries.orEmpty().mapNotNull { entry -> (entry as? JsonObject)?.let(::Overlay)?.takeIf { it.directory != null } }
+}
+
+/**
+ * The files of [paths] some of the [overlays] may replace, by path inside the overlay folder, with the folder the targeted version
+ * reads them from, a later overlay winning over an earlier one. The folder is `null` when it can't be told whether it is loaded.
+ */
+private fun overriddenFiles(paths: Collection<String>, overlays: List<Overlay>): Map<String, String?> {
+	val current = DataPack.DEFAULT_PACK_FORMAT.let { Format(it.major, it.minorOrNull() ?: 0) }
+
+	return buildMap {
+		overlays.forEach { overlay ->
+			val isActive = overlay.isActive(current)
+			if (isActive == false) return@forEach
+
+			val prefix = "${overlay.directory}/"
+			paths.forEach { if (it.startsWith(prefix)) put(it.removePrefix(prefix), overlay.directory.takeIf { isActive == true }) }
+		}
+	}
 }
 
 private inline fun readOrReport(kind: String, id: String, unreadable: MutableList<UnreadableResource>, read: () -> Unit) {

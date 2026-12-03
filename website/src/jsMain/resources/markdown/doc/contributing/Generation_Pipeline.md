@@ -5,7 +5,7 @@ nav-title: "Generation Pipeline"
 description: How the generation module downloads Minecraft data and generates Kotlin enums and argument types, with registries, caching and the extension API.
 keywords: arguments, codegen, contributing, generation, kore, registries, minecraft data, enum generation, kotlin codegen, datapack generator internals
 date-created: 2026-07-01
-date-modified: 2026-11-11
+date-modified: 2026-12-03
 routeOverride: /docs/contributing/generation-pipeline
 ---
 
@@ -21,12 +21,14 @@ folder. The folder is gitignored: every `kore` compilation regenerates it throug
 `generation/src/main/kotlin/Main.kt` runs, in order:
 
 1. Clear `kore/src/commonMain/kotlin/io/github/ayfri/kore/generated` and (with `--reload-cache`) the download cache.
-2. Download datapacks, the default datapack version, gamerules and item component types.
-3. Run every simple generator ([`launchAllSimpleGenerators`](https://github.com/ayfri/kore/blob/master/generation/src/main/kotlin/generators/generators.kt)) - lists and registries that become
+2. Download the command tree (`minecraft-generated/reports/commands.json`) and write it as `GeneratedCommandTree`, which
+   the [`command-syntax` check](/docs/guides/validation#command-syntax) parses function lines against.
+3. Download datapacks, the default datapack version, gamerules and item component types.
+4. Run every simple generator ([`launchAllSimpleGenerators`](https://github.com/ayfri/kore/blob/master/generation/src/main/kotlin/generators/generators.kt)) - lists and registries that become
    enums or enum trees.
-4. Run the argument type generator ([`launchArgumentTypeGenerators`](https://github.com/ayfri/kore/blob/master/generation/src/main/kotlin/generators/arguments.kt)) - registries that become typed
+5. Run the argument type generator ([`launchArgumentTypeGenerators`](https://github.com/ayfri/kore/blob/master/generation/src/main/kotlin/generators/arguments.kt)) - registries that become typed
    `*Argument` / `*OrTagArgument` / `*TagArgument` interfaces.
-5. Write the resolved Minecraft version into the generated package.
+6. Write the resolved Minecraft version into the generated package.
 
 Source data is fetched from the [`PixiGeko/Minecraft-generated-data`](https://github.com/PixiGeko/Minecraft-generated-data) GitHub repo, pinned to the
 `minecraft.version` in `gradle.properties`. Downloads are cached under `generation/build/cache`; pass

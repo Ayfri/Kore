@@ -149,6 +149,33 @@ class ExternalPackTests : FunSpec({
 		).shouldBeEmpty()
 	}
 
+	test("an overlay loaded by the targeted version is checked instead of the files it replaces, a later one winning") {
+		val files = mapOf(
+			MAIN to "function v:old_only",
+			"data/v/tags/function/hooks.json" to """{"values":["v:old_tag_entry"]}""",
+			"first/data/v/function/main.mcfunction" to "function v:first",
+			"first/data/v/function/added.mcfunction" to "function v:from_added",
+			"first/data/v/tags/function/hooks.json" to """{"values":["v:main"]}""",
+			"second/data/v/function/main.mcfunction" to "function v:second",
+		)
+		fun missing(function: String, id: String) = "[undefined-function] function v:$function, line 1: calls `v:$id`, which the pack never defines"
+		fun check(first: String, second: String) = diagnostics(
+			files + ("pack.mcmeta" to """{"overlays":{"entries":[{"directory":"first",$first},{"directory":"second",$second}]}}""")
+		) { this -= PackMcMetaCheck }
+
+		val active = """"min_format":82,"max_format":121"""
+		val inactive = """"min_format":82,"max_format":120"""
+		check(active, active) shouldBe listOf(missing("added", "from_added"), missing("main", "second"))
+		check(active, inactive) shouldBe listOf(missing("main", "first"), missing("added", "from_added"))
+		check(inactive, inactive) shouldBe listOf(
+			"[broken-function-tag] tags/function v:hooks: entry `v:old_tag_entry` is not defined",
+			missing("main", "old_only"),
+		)
+		/* An entry that can't be read may or may not replace the files, unless a later one certainly does. */
+		check(inactive, """"min_format":82""") shouldBe listOf("[broken-function-tag] tags/function v:hooks: entry `v:old_tag_entry` is not defined")
+		check(""""min_format":82""", active) shouldBe listOf(missing("main", "second"))
+	}
+
 	test("files outside the data folder, unlisted overlays and other file types are ignored") {
 		diagnostics(
 			mapOf(

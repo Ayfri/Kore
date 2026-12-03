@@ -60,7 +60,11 @@ private infix fun String.shouldBeAcrossPlatforms(expected: String) {
 	if (!(this equalsAcrossPlatforms expected)) this shouldBe expected
 }
 
-infix fun Command.assertsIs(string: String) = also { toString() shouldBeAcrossPlatforms string }
+infix fun Command.assertsIs(string: String) = also {
+	val command = toString()
+	command shouldBeAcrossPlatforms string
+	recordCommand(command)
+}
 
 infix fun Command.assertsMatches(regex: Regex) = also { toString() shouldMatch regex }
 
