@@ -3,7 +3,9 @@ package io.github.ayfri.kore.teams
 import io.github.ayfri.kore.arguments.chatcomponents.ChatComponents
 import io.github.ayfri.kore.arguments.colors.FormattingColor
 import io.github.ayfri.kore.arguments.numbers.ranges.IntRangeOrInt
+import io.github.ayfri.kore.arguments.scores.score
 import io.github.ayfri.kore.arguments.selector.SelectorArguments
+import io.github.ayfri.kore.arguments.selector.scores
 import io.github.ayfri.kore.arguments.types.ScoreHolderArgument
 import io.github.ayfri.kore.commands.CollisionRule
 import io.github.ayfri.kore.commands.Visibility
@@ -63,10 +65,10 @@ fun ExecuteCondition.hasPlayer(team: Team, name: String) = hasPlayer(team, Playe
 fun ExecuteCondition.hasPlayer(team: Team, player: Player) = hasMember(team, player)
 
 /** Checks whether this team currently has a member whose [objective] score matches [range]. */
-fun ExecuteCondition.hasScore(team: Team, objective: String, range: IntRangeOrInt) = score(
-	team.members().asSelector(limitToOne = false),
-	objective,
-	range,
+fun ExecuteCondition.hasScore(team: Team, objective: String, range: IntRangeOrInt) = entity(
+	team.members().asSelector(limitToOne = false) {
+		scores { score(objective, range) }
+	}
 )
 
 /** Updates the display name shown for this team. */

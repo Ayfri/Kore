@@ -212,7 +212,7 @@ fun oopTests() = dataPack("oop") {
 			run {
 				say("Team ready")
 			}
-		} assertsIs "execute if entity @e[team=red] if entity @e[name=Ayfri,team=red,type=minecraft:player] if entity @e[name=Ayfri,team=red,type=minecraft:player] if score @e[team=red] round.points matches 3 run say Team ready"
+		} assertsIs "execute if entity @e[team=red] if entity @e[name=Ayfri,team=red,type=minecraft:player] if entity @e[name=Ayfri,team=red,type=minecraft:player] if entity @e[scores={round.points=3},team=red] run say Team ready"
 
 		lines.size assertsIs 1
 	}

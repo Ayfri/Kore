@@ -38,7 +38,7 @@ fun entityCommandsTests() = dataPack("entity_commands_tests") {
 
 	function("entity_factory_with_type_arg_multiple") {
 		val endermen = entity(EntityTypes.ENDERMAN, limitToOne = false) { tag = "target" }
-		endermen.damage(10f) assertsIs "damage @e[tag=target,type=minecraft:enderman] 10"
+		endermen.damage(10f) assertsIs "execute as @e[tag=target,type=minecraft:enderman] run damage @s 10"
 		lines.size assertsIs 1
 	}
 

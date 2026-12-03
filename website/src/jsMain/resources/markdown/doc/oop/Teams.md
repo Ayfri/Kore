@@ -5,7 +5,7 @@ nav-title: Teams
 description: Create, configure and populate Minecraft teams with the Kore OOP module, and reuse them as selectors, counters and conditions in other features.
 keywords: minecraft, datapack, kore, oop, teams, scoreboard, collision, nametag, friendly fire
 date-created: 2026-03-03
-date-modified: 2026-11-11
+date-modified: 2026-12-03
 routeOverride: /docs/oop/teams
 ---
 
@@ -114,7 +114,7 @@ reuse by timers, [Events](/docs/oop/events), or custom game rules.
 | `addMembers`                | Add entities to the team                            |
 | `hasMembers`                | Check if the team still has at least one member     |
 | `hasPlayer` / `hasMember`   | Check if a specific player or entity is in the team |
-| `hasScore`                  | Check a score range directly on the team selector   |
+| `hasScore`                  | Check if a member's score is in a range             |
 | `members`                   | Reuse the team as an `Entity` selector              |
 | `clearMembers`              | Remove every current team member                    |
 

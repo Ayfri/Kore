@@ -25,7 +25,7 @@ fun entityEffectsTests() = dataPack("effects_tests") {
 		player.giveInfiniteEffect(
 			nightVision,
 			hideParticles = true
-		) assertsIs "effect give @e[limit=1,name=TestPlayer,type=minecraft:player] minecraft:night_vision infinite true"
+		) assertsIs "effect give @e[limit=1,name=TestPlayer,type=minecraft:player] minecraft:night_vision infinite 0 true"
 		player.clearEffect(speed) assertsIs "effect clear @e[limit=1,name=TestPlayer,type=minecraft:player] minecraft:speed"
 		player.clearAllEffects() assertsIs "effect clear @e[limit=1,name=TestPlayer,type=minecraft:player]"
 		lines.size assertsIs 5
