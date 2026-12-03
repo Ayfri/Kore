@@ -3,11 +3,13 @@ package io.github.ayfri.kore.scoreboard
 import io.github.ayfri.kore.arguments.enums.DataType
 import io.github.ayfri.kore.arguments.types.ScoreHolderArgument
 import io.github.ayfri.kore.arguments.types.resources.StorageArgument
+import io.github.ayfri.kore.commands.Command
 import io.github.ayfri.kore.commands.data
 import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.scoreboard.Operation
 import io.github.ayfri.kore.commands.scoreboard.scoreboard
 import io.github.ayfri.kore.entities.Entity
+import io.github.ayfri.kore.entities.requireSingle
 import io.github.ayfri.kore.entities.storeCountIn
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.teams.Team
@@ -68,11 +70,14 @@ fun ScoreboardEntity.copyFrom(source: ScoreboardEntity) = copyFrom(source.entity
 
 /** Stores the current numeric NBT value from [source] at [path] into this score. */
 context(fn: Function)
-fun ScoreboardEntity.copyDataFrom(source: Entity, path: String, scale: Double = 1.0) = fn.execute {
-	storeResult { score(entity.asScoreHolder(), name) }
-	run {
-		data(source.asSelector()) {
-			get(path, scale)
+fun ScoreboardEntity.copyDataFrom(source: Entity, path: String, scale: Double = 1.0): Command {
+	source.requireSingle("copyDataFrom")
+	return fn.execute {
+		storeResult { score(entity.asScoreHolder(), name) }
+		run {
+			data(source.asSelector()) {
+				get(path, scale)
+			}
 		}
 	}
 }
@@ -98,8 +103,10 @@ fun ScoreboardEntity.copyMemberCountFrom(source: Team) = copyEntityCountFrom(sou
 
 /** Stores this score value into an entity NBT path. */
 context(fn: Function)
-fun ScoreboardEntity.copyTo(target: Entity, path: String, type: DataType = DataType.INT, scale: Double = 1.0) =
-	fn.execute {
+fun ScoreboardEntity.copyTo(target: Entity, path: String, type: DataType = DataType.INT, scale: Double = 1.0): Command {
+	target.requireSingle("copyTo")
+	entity.requireSingle("copyTo")
+	return fn.execute {
 		storeResult { entity(target.asSelector(), path, type, scale) }
 		run {
 			scoreboard {
@@ -109,11 +116,13 @@ fun ScoreboardEntity.copyTo(target: Entity, path: String, type: DataType = DataT
 			}
 		}
 	}
+}
 
 /** Stores this score value into a storage NBT path. */
 context(fn: Function)
-fun ScoreboardEntity.copyTo(target: StorageArgument, path: String, type: DataType = DataType.INT, scale: Double = 1.0) =
-	fn.execute {
+fun ScoreboardEntity.copyTo(target: StorageArgument, path: String, type: DataType = DataType.INT, scale: Double = 1.0): Command {
+	entity.requireSingle("copyTo")
+	return fn.execute {
 		storeResult { storage(target, path, type, scale) }
 		run {
 			scoreboard {
@@ -123,6 +132,7 @@ fun ScoreboardEntity.copyTo(target: StorageArgument, path: String, type: DataTyp
 			}
 		}
 	}
+}
 
 /** Emits `scoreboard players operation <this> <operation> <source>`. */
 context(fn: Function)

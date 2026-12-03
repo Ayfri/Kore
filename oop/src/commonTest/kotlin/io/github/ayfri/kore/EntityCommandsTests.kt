@@ -10,6 +10,7 @@ import io.github.ayfri.kore.generated.EntityTypes
 import io.github.ayfri.kore.generated.Items
 import io.github.ayfri.kore.generated.SoundEvents
 import io.github.ayfri.kore.generated.arguments.types.DamageTypeArgument
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 
 fun entityCommandsTests() = dataPack("entity_commands_tests") {
@@ -67,6 +68,16 @@ fun entityCommandsTests() = dataPack("entity_commands_tests") {
 			5
 		) assertsIs "clear @e[limit=1,name=TestPlayer,type=minecraft:player] minecraft:diamond 5"
 		lines.size assertsIs 1
+	}
+
+	function("single_target_commands_on_several_entities") {
+		val endermen = entity(EntityTypes.ENDERMAN, limitToOne = false)
+		endermen.dismount() assertsIs "execute as @e[type=minecraft:enderman] run ride @s dismount"
+		endermen.mount(zombie) assertsIs
+			"execute as @e[type=minecraft:enderman] run ride @s mount @e[limit=1,type=minecraft:zombie]"
+		shouldThrow<IllegalArgumentException> { zombie.mount(endermen) }
+		shouldThrow<IllegalArgumentException> { zombie.teleportTo(endermen) }
+		lines.size assertsIs 2
 	}
 
 	function("test_damage") {

@@ -5,7 +5,7 @@ nav-title: Entities & Players
 description: Create and manage entities, players and spawners with the Kore OOP module - selectors, execute helpers, batch commands, effects and wave spawning.
 keywords: minecraft, datapack, kore, oop, entity, player, commands, execute, batch, effects, teleport, kill, damage, spawner, summon, mob, wave
 date-created: 2026-03-03
-date-modified: 2026-11-11
+date-modified: 2026-12-03
 routeOverride: /docs/oop/entities-and-players
 ---
 
@@ -218,6 +218,10 @@ function("commands_demo") {
 ```
 
 {{{ .components.mc.TitleMockup }}}
+
+`/damage` and `/ride` take a single target, so `damage`, `mount` and `dismount` on an entity built with `limitToOne = false`
+run through `execute as <selector> run ...`. The vehicle of `mount`, the destination of `teleportTo`, and the target and
+source of `copyTo`, `copyDataFrom` and `storeCountIn(target, ...)` must be a single entity: they throw otherwise.
 
 | Function        | Description                                                               |
 |-----------------|---------------------------------------------------------------------------|

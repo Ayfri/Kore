@@ -7,6 +7,7 @@ import io.github.ayfri.kore.arguments.enums.SwingAnimationType
 import io.github.ayfri.kore.arguments.maths.Vec3
 import io.github.ayfri.kore.arguments.numbers.TimeNumber
 import io.github.ayfri.kore.arguments.numbers.Xp
+import io.github.ayfri.kore.arguments.types.EntityArgument
 import io.github.ayfri.kore.arguments.types.literals.self
 import io.github.ayfri.kore.arguments.types.resources.ItemArgument
 import io.github.ayfri.kore.commands.*
@@ -21,17 +22,22 @@ fun Entity.addTag(tag: String) = fn.tag(asSelector()) { add(tag) }
 context(fn: Function)
 fun Entity.clearItems(item: ItemArgument? = null, maxCount: Int? = null) = fn.clear(asSelector(), item, maxCount)
 
-/** Damages the entity. `/damage` takes a single target, so each of several entities runs it on itself. */
+/** Runs [command] on this entity, for a command taking a single target: each of several entities runs it on itself. */
 context(fn: Function)
-fun Entity.damage(amount: Float, damageType: DamageTypeArgument? = null) =
-	if (limitToOne) fn.damage(asSelector(), amount, damageType)
+private fun Entity.runOnEach(command: Function.(target: EntityArgument) -> Command) =
+	if (limitToOne) fn.command(asSelector())
 	else fn.execute {
 		asTarget(asSelector())
-		run { damage(self(), amount, damageType) }
+		run { command(self()) }
 	}
 
+/** Damages the entity. `/damage` takes a single target, so each of several entities runs it on itself. */
 context(fn: Function)
-fun Entity.dismount() = fn.rideDismount(asSelector())
+fun Entity.damage(amount: Float, damageType: DamageTypeArgument? = null) = runOnEach { damage(it, amount, damageType) }
+
+/** Makes the entity leave its vehicle. `/ride` takes a single target, so each of several entities runs it on itself. */
+context(fn: Function)
+fun Entity.dismount() = runOnEach { rideDismount(it) }
 
 context(fn: Function)
 fun Entity.giveXp(amount: Xp) = fn.experience(asSelector()) { add(amount) }
@@ -39,8 +45,12 @@ fun Entity.giveXp(amount: Xp) = fn.experience(asSelector()) { add(amount) }
 context(fn: Function)
 fun Entity.kill() = fn.kill(asSelector())
 
+/** Makes the entity ride [vehicle], which must be a single entity. Each of several entities rides it from itself. */
 context(fn: Function)
-fun Entity.mount(vehicle: Entity) = fn.rideMount(asSelector(), vehicle.asSelector())
+fun Entity.mount(vehicle: Entity): Command {
+	vehicle.requireSingle("mount")
+	return runOnEach { rideMount(it, vehicle.asSelector()) }
+}
 
 context(fn: Function)
 fun Entity.playSound(

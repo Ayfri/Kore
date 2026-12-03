@@ -4,7 +4,10 @@ import io.github.ayfri.kore.arguments.SlotsArgument
 import io.github.ayfri.kore.arguments.enums.DataType
 import io.github.ayfri.kore.arguments.maths.Vec3
 import io.github.ayfri.kore.arguments.maths.coordinate
+import io.github.ayfri.kore.arguments.numbers.ranges.IntRangeOrInt
+import io.github.ayfri.kore.arguments.scores.score
 import io.github.ayfri.kore.arguments.selector.SelectorArguments
+import io.github.ayfri.kore.arguments.selector.scores
 import io.github.ayfri.kore.arguments.types.ScoreHolderArgument
 import io.github.ayfri.kore.arguments.types.literals.RotationArgument
 import io.github.ayfri.kore.arguments.types.literals.allEntities
@@ -16,6 +19,7 @@ import io.github.ayfri.kore.arguments.types.resources.StorageArgument
 import io.github.ayfri.kore.arguments.types.resources.storage
 import io.github.ayfri.kore.commands.*
 import io.github.ayfri.kore.commands.execute.Execute
+import io.github.ayfri.kore.commands.execute.ExecuteCondition
 import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.scoreboard.scoreboard
 import io.github.ayfri.kore.data.item.ItemStack
@@ -63,6 +67,18 @@ open class Entity(
 	 */
 	open fun asScoreHolder(): ScoreHolderArgument = asSelector()
 }
+
+/** Fails when this entity can match several, for the commands reading a single one. */
+internal fun Entity.requireSingle(command: String) =
+	require(limitToOne) { "$command needs a single entity, but '${asSelector().asString()}' can match several." }
+
+/**
+ * Tests the [objective] score of [target] against [range]. `execute if score` reads a single score holder, so several entities
+ * are tested through their selector, which holds when one of them matches.
+ */
+internal fun ExecuteCondition.hasScore(target: Entity, objective: String, range: IntRangeOrInt) =
+	if (target.limitToOne) score(target.asSelector(), objective, range)
+	else entity(target.asSelector { scores { score(objective, range) } })
 
 /** Executes a block as this entity. */
 context(fn: Function)
@@ -116,12 +132,15 @@ fun Entity.storeCountIn(score: ScoreboardEntity) = fn.execute {
 
 /** Stores how many entities currently match this selector into an entity NBT path. */
 context(fn: Function)
-fun Entity.storeCountIn(target: Entity, path: String, type: DataType = DataType.INT, scale: Double = 1.0) = fn.execute {
-	storeResult { entity(target.asSelector(), path, type, scale) }
-	run {
-		execute {
-			ifCondition {
-				entity(this@storeCountIn.asSelector(limitToOne = false))
+fun Entity.storeCountIn(target: Entity, path: String, type: DataType = DataType.INT, scale: Double = 1.0): Command {
+	target.requireSingle("storeCountIn")
+	return fn.execute {
+		storeResult { entity(target.asSelector(), path, type, scale) }
+		run {
+			execute {
+				ifCondition {
+					entity(this@storeCountIn.asSelector(limitToOne = false))
+				}
 			}
 		}
 	}
@@ -220,7 +239,10 @@ fun Entity.teleportTo(coordinate: Vec3, rotation: RotationArgument? = null) =
 
 /** Teleports this entity to another entity. */
 context(fn: Function)
-fun Entity.teleportTo(entity: Entity) = fn.teleport(asSelector(), if (entity == this) self() else entity.asSelector())
+fun Entity.teleportTo(entity: Entity): Command {
+	if (entity != this) entity.requireSingle("teleportTo")
+	return fn.teleport(asSelector(), if (entity == this) self() else entity.asSelector())
+}
 
 /** Teleports this entity to explicit coordinates and optional yaw/pitch. */
 context(fn: Function)

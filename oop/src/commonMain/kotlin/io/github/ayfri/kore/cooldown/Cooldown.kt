@@ -14,6 +14,7 @@ import io.github.ayfri.kore.arguments.types.literals.allEntities
 import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.scoreboard.scoreboard
 import io.github.ayfri.kore.entities.Entity
+import io.github.ayfri.kore.entities.hasScore
 import io.github.ayfri.kore.features.tags.functionTag
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.hashedGeneratedFunction
@@ -49,7 +50,7 @@ data class CooldownHandle(val cooldown: Cooldown) {
 
 		fn.execute {
 			ifCondition {
-				score(entity.asSelector(), cooldown.name, rangeOrInt(0))
+				hasScore(entity, cooldown.name, rangeOrInt(0))
 			}
 			run { functionCommand(generated) }
 		}
