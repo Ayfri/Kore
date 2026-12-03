@@ -35,7 +35,7 @@ data object PruneUnreferencedGeneratedFunctionsPass : DataPackPass {
 			if (mentions[id].orEmpty().any { it !== function && it !in pruned }) continue
 
 			pruned += function
-			function.lines.forEach { line -> mentionedIds(line).forEach { generatedById[it]?.let(queue::addLast) } }
+			function.mentionedIds().forEach { generatedById[it]?.let(queue::addLast) }
 		}
 
 		if (pruned.isEmpty()) return PassResult.NONE

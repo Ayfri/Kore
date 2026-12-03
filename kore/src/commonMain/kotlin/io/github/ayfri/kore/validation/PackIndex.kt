@@ -1,8 +1,8 @@
 package io.github.ayfri.kore.validation
 
+import io.github.ayfri.kore.utils.logicalLines
 import io.github.ayfri.kore.validation.utils.CommandScanner
 import io.github.ayfri.kore.validation.utils.LineReference
-import io.github.ayfri.kore.validation.utils.logicalLines
 
 /**
  * The data folders of the resources the built-in checks look up: the kinds [PackIndex.isDefined], [PackIndex.isMissing] and

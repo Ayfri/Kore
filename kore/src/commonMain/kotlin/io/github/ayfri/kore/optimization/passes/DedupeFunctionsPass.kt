@@ -4,8 +4,10 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.optimization.DataPackPass
 import io.github.ayfri.kore.optimization.PassResult
+import io.github.ayfri.kore.optimization.utils.gameLines
 import io.github.ayfri.kore.optimization.utils.idsReferencedByResources
 import io.github.ayfri.kore.optimization.utils.namespacedIdToken
+import io.github.ayfri.kore.optimization.utils.rewriteGameLines
 
 /**
  * Merges functions sharing the exact same body, redirecting the calls to the survivor.
@@ -27,7 +29,7 @@ data class DedupeFunctionsPass(val includeUserFunctions: Boolean = false) : Data
 		val fromResources = dataPack.idsReferencedByResources()
 		val userFunctions = dataPack.functions.toHashSet()
 		val duplicates = (dataPack.functions + dataPack.generatedFunctions)
-			.groupBy { it.commandLines }
+			.groupBy { function -> function.gameLines().map { it.text }.filter { it.isNotBlank() && !it.startsWith('#') } }
 			.filterKeys(List<String>::isNotEmpty)
 			.values
 			.filter { it.size > 1 }
@@ -47,9 +49,7 @@ data class DedupeFunctionsPass(val includeUserFunctions: Boolean = false) : Data
 		dataPack.functions.removeAll(merged)
 		dataPack.generatedFunctions.removeAll(merged)
 		(dataPack.functions + dataPack.generatedFunctions).forEach { function ->
-			function.lines.forEachIndexed { index, line ->
-				function.lines[index] = namespacedIdToken.replace(line) { redirects[it.value] ?: it.value }
-			}
+			function.rewriteGameLines { line -> namespacedIdToken.replace(line) { redirects[it.value] ?: it.value }.takeIf { it != line } }
 		}
 
 		return PassResult(merged.size, "merged ${merged.size} duplicated functions")

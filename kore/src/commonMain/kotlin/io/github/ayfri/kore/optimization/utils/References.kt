@@ -16,11 +16,14 @@ internal fun mentionedIds(text: String) = namespacedIdToken.findAll(text).map { 
  */
 internal fun DataPack.idsReferencedByResources() = generators.flatten().flatMapTo(HashSet()) { mentionedIds(it.generateJson(this)) }
 
+/** Every namespaced id mentioned in the commands and comments of this function, an id split by a `\` continuation included. */
+internal fun Function.mentionedIds() = gameLines().asSequence().flatMap { mentionedIds(it.text) }
+
 /** Maps each namespaced id to the functions whose lines mention it, built in a single scan of every line. */
 internal fun DataPack.functionsById(): Map<String, Set<Function>> {
 	val mentions = HashMap<String, MutableSet<Function>>()
 	(functions + generatedFunctions).forEach { function ->
-		function.lines.forEach { line -> mentionedIds(line).forEach { mentions.getOrPut(it, ::HashSet) += function } }
+		function.mentionedIds().forEach { mentions.getOrPut(it, ::HashSet) += function }
 	}
 	return mentions
 }

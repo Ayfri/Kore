@@ -6,6 +6,7 @@ import io.github.ayfri.kore.optimization.DataPackPass
 import io.github.ayfri.kore.optimization.PassResult
 import io.github.ayfri.kore.optimization.utils.idsReferencedByResources
 import io.github.ayfri.kore.optimization.utils.mentionedIds
+import io.github.ayfri.kore.utils.logicalLines
 import io.github.ayfri.kore.validation.ignoreComment
 
 /**
@@ -36,8 +37,8 @@ data object PruneEmptyFunctionsPass : DataPackPass {
 		while (true) {
 			val prunedIds = dataPack.functions.filter { it.commandLines.isEmpty() && it.asId() !in fromResources }.mapTo(HashSet(), Function::asId)
 			(dataPack.functions + dataPack.generatedFunctions).forEach { function ->
-				function.lines.forEach { line ->
-					if (!line.trimStart().startsWith('#') && !isRemovableCall(line, prunedIds)) prunedIds -= mentionedIds(line).toSet()
+				logicalLines(function.lines).forEach { line ->
+					if (!line.text.startsWith('#') && !isRemovableCall(line.text, prunedIds)) prunedIds -= mentionedIds(line.text).toSet()
 				}
 			}
 
@@ -48,13 +49,14 @@ data object PruneEmptyFunctionsPass : DataPackPass {
 			prunedFunctions += pruned.size
 
 			(dataPack.functions + dataPack.generatedFunctions).forEach { function ->
-				val calls = function.lines.indices.filterTo(HashSet()) { isRemovableCall(function.lines[it], prunedIds) }
+				val lines = logicalLines(function.lines)
+				val calls = lines.indices.filterTo(HashSet()) { isRemovableCall(lines[it].text, prunedIds) }
 				if (calls.isEmpty()) return@forEach
 
 				/* A `# kore:ignore` goes with the call below it, else it would silence the line taking the place of that call. */
-				val kept = function.lines.filterIndexed { index, line ->
-					index !in calls && !(index + 1 in calls && ignoreComment.matches(line.trim()))
-				}
+				val kept = lines.filterIndexed { index, line ->
+					index !in calls && !(index + 1 in calls && line.size == 1 && ignoreComment.matches(line.text))
+				}.flatMap { function.lines.subList(it.number - 1, it.number - 1 + it.size) }
 				removedCalls += calls.size
 				function.lines.clear()
 				function.lines += kept
@@ -65,8 +67,6 @@ data object PruneEmptyFunctionsPass : DataPackPass {
 		return PassResult(prunedFunctions + removedCalls, "pruned $prunedFunctions empty functions and $removedCalls calls to them")
 	}
 
-	private fun isRemovableCall(line: String, prunedIds: Set<String>): Boolean {
-		val trimmed = line.trim()
-		return !(trimmed.startsWith('$') || UNSAFE_CLAUSES.any { it in trimmed }) && CALL_PATTERN.matchEntire(trimmed)?.groupValues?.get(1) in prunedIds
-	}
+	private fun isRemovableCall(command: String, prunedIds: Set<String>) =
+		!(command.startsWith('$') || UNSAFE_CLAUSES.any { it in command }) && CALL_PATTERN.matchEntire(command)?.groupValues?.get(1) in prunedIds
 }

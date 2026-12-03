@@ -199,6 +199,90 @@ class OptimizationTests : FunSpec({
 		}
 	}
 
+	test("a call continued with a backslash is pruned as a whole, and one that is part of another command is kept") {
+		dataPack("optimization_tests") {
+			val empty = function("empty") {}
+			val spoken = function("spoken") {}
+
+			function("caller") {
+				addLine("# kore:ignore undefined-function")
+				addLine("execute as @a run \\")
+				addLine("    function ${empty.asId()}")
+				addLine("say \\")
+				addLine("function ${spoken.asId()}")
+				addLine("# a comment going on \\")
+				addLine("function ${empty.asId()}")
+				addLine("say bye")
+			}
+
+			PruneEmptyFunctionsPass.run(this).changes shouldBe 2
+
+			functionNames() shouldBe listOf("caller", "spoken")
+			functions.last().lines shouldBe listOf("say \\", "function ${spoken.asId()}", "# a comment going on \\", "function ${empty.asId()}", "say bye")
+		}
+	}
+
+	test("the passes rewriting lines read a continued command as the single one the game runs") {
+		dataPack("optimization_tests") {
+			function("caller") {
+				addLine("say \\")
+				addLine("execute run foo")
+				addLine("execute as @a run \\")
+				addLine("    execute run say hi")
+			}
+
+			SimplifyExecuteChainsPass.run(this).changes shouldBe 1
+
+			functions.single().lines shouldBe listOf("say \\", "execute run foo", "execute as @a run say hi")
+		}
+	}
+
+	test("an id split by a continuation keeps its generated function and follows a merge") {
+		dataPack("optimization_tests") {
+			val first = generatedFunction("first") { say("hi") }
+			val second = generatedFunction("second") { say("ho") }
+			generatedFunctions.last().lines[0] = "say hi"
+			function("caller") {
+				function(first)
+				addLine("function ${second.asId().dropLast(3)}\\")
+				addLine(second.asId().takeLast(3))
+			}
+
+			PruneUnreferencedGeneratedFunctionsPass.run(this).changes shouldBe 0
+			DedupeFunctionsPass().run(this).changes shouldBe 1
+
+			functions.single().lines shouldBe listOf("function ${first.asId()}", "function ${first.asId()}")
+		}
+	}
+
+	test("functions only differing by a continuation line starting with # are not merged") {
+		dataPack("optimization_tests") {
+			function("first") {
+				addLine("function \\")
+				addLine("#optimization_tests:a")
+			}
+			function("second") {
+				addLine("function \\")
+				addLine("#optimization_tests:b")
+			}
+
+			DedupeFunctionsPass(includeUserFunctions = true).run(this).changes shouldBe 0
+		}
+	}
+
+	test("functions only differing by the indentation of a line or of a comment are not merged") {
+		dataPack("optimization_tests") {
+			function("plain") { addLine("say hi") }
+			function("indented") { addLine("  say hi") }
+			function("indented_comment") {
+				addLine("  # note")
+				addLine("say hi")
+			}
+
+			DedupeFunctionsPass(includeUserFunctions = true).run(this).changes shouldBe 0
+		}
+	}
+
 	test("execute chains are shortened without changing their behavior") {
 		SimplifyExecuteChainsPass.simplify("execute run say hi") shouldBe "say hi"
 		SimplifyExecuteChainsPass.simplify("execute as @e[type=pig] as @s at @s run say hi") shouldBe "execute as @e[type=pig] at @s run say hi"
@@ -284,6 +368,12 @@ class OptimizationTests : FunSpec({
 
 			function("conditional_return") {
 				addLine("execute if score @s obj matches 1 run return 1")
+				say("after")
+			}
+
+			function("continued_return") {
+				addLine("execute if score @s obj matches 1 run \\")
+				addLine("return 1")
 				say("after")
 			}
 

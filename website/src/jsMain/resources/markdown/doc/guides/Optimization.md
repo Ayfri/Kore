@@ -20,6 +20,9 @@ function, tag and resource is known. Every output path runs them, `generate()`, 
 `generateZipBytes()` and `exportAsStrings()` alike. They are disabled by default, since a pass deletes content.
 [Validation](/docs/guides/validation) runs right after them, on the optimized pack.
 
+The built-in passes that rewrite or remove lines read a command continued with `\` as the single command the game runs:
+it is rewritten or removed as a whole, and a rewritten one is written on one line.
+
 ## Enabling them
 
 ```kotlin
