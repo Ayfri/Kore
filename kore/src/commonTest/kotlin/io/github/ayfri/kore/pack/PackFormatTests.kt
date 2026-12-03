@@ -5,7 +5,10 @@ package io.github.ayfri.kore.pack
 import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.assertions.assertsIsJson
+import io.github.ayfri.kore.utils.KoreLogger
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import kotlinx.serialization.json.Json
 
 private val json = Json {
@@ -307,8 +310,34 @@ private fun testPackFormatSerializationDecimal() {
 	json.encodeToString(PackFormat.serializer(), format) assertsIsJson "94.1"
 }
 
+private fun warningsOf(block: () -> Unit): List<String> {
+	val warnings = mutableListOf<String>()
+	val previousHandler = KoreLogger.handler
+	try {
+		KoreLogger.handler = { _, message -> warnings += message }
+		block()
+	} finally {
+		KoreLogger.handler = previousHandler
+	}
+	return warnings
+}
+
+private fun section(min: PackFormat, max: PackFormat) = PackSection(textComponent("x"), min, max)
+
 class PackFormatTests : FunSpec({
 	test("pack format") {
 		packFormatTests()
+	}
+
+	test("a bare major maximum covers all its minors in the range warnings") {
+		warningsOf {
+			section(packFormat(82, 5), packFormat(82))
+			PackOverlayEntry("a", packFormat(82), packFormat(82, 7)).validateAgainst(section(packFormat(82), packFormat(82)))
+		}.shouldBeEmpty()
+		warningsOf { section(packFormat(83), packFormat(82)) } shouldBe listOf("minFormat (83) is greater than maxFormat (82)")
+
+		val pack = section(packFormat(82), packFormat(82, 5))
+		warningsOf { PackOverlayEntry("a", packFormat(82), packFormat(82)).validateAgainst(pack) } shouldBe
+			listOf("Overlay entry 'a' range [82, 82] is outside pack range [82, 82.5]")
 	}
 })

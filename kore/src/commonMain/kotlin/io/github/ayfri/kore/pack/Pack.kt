@@ -52,7 +52,7 @@ data class PackSection(
 	fun supportsOldVersions() = minFormat < packFormat(threshold)
 
 	init {
-		if (minFormat > maxFormat) {
+		if (minFormat.toComparable(isMax = false) > maxFormat.toComparable(isMax = true)) {
 			warn("minFormat (${minFormat.asFormatString()}) is greater than maxFormat (${maxFormat.asFormatString()})")
 		}
 		if (minFormat is PackFormatDecimal) {
@@ -207,7 +207,7 @@ data class PackOverlayEntry(
 
 	/** Warns if this overlay's format range is outside [pack]'s declared range. */
 	fun validateAgainst(pack: PackSection) {
-		if (minFormat < pack.minFormat || maxFormat > pack.maxFormat) {
+		if (minFormat < pack.minFormat || maxFormat.toComparable(isMax = true) > pack.maxFormat.toComparable(isMax = true)) {
 			warn("Overlay entry '$directory' range [${minFormat.asFormatString()}, ${maxFormat.asFormatString()}] is outside pack range [${pack.minFormat.asFormatString()}, ${pack.maxFormat.asFormatString()}]")
 		}
 	}
