@@ -5,7 +5,13 @@ import io.github.ayfri.kore.arguments.types.literals.bool
 import io.github.ayfri.kore.arguments.types.literals.int
 import io.github.ayfri.kore.arguments.types.literals.literal
 import io.github.ayfri.kore.functions.Function
+import io.github.ayfri.kore.generated.Effects
 import io.github.ayfri.kore.generated.arguments.types.MobEffectArgument
+
+private const val DEFAULT_SECONDS = 30
+
+/** The effects applied at once: the game reads their duration as ticks, and defaults it to 1. */
+private val instantaneousEffects = listOf(Effects.INSTANT_DAMAGE, Effects.INSTANT_HEALTH, Effects.SATURATION).map { it.asString() }
 
 /**
  * DSL scope for the `/effect` command bound to a [target] entity selector.
@@ -26,15 +32,25 @@ class Effect(private val fn: Function, val target: EntityArgument) {
 
 	/**
 	 * Gives [effect] to the target for [duration] seconds, with [amplifier] level and an optional
-	 * [hideParticles] flag to suppress particle rendering.
+	 * [hideParticles] flag to suppress particle rendering. An omitted [duration] before a given argument is written with the
+	 * default of the game: 30 seconds, or 1 tick for `instant_damage`, `instant_health` and `saturation`.
+	 *
+	 * ```
+	 * give(Effects.SPEED, amplifier = 2) // effect give @s minecraft:speed 30 2
+	 * ```
 	 *
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/effect)
 	 */
-	fun give(effect: MobEffectArgument, duration: Int? = null, amplifier: Int? = null, hideParticles: Boolean? = null) = fn.addLine(
-		command(
-			"effect", literal("give"), target, effect, int(duration), int(amplifier ?: hideParticles?.let { 0 }), bool(hideParticles)
+	fun give(effect: MobEffectArgument, duration: Int? = null, amplifier: Int? = null, hideParticles: Boolean? = null): Command {
+		val needsDuration = amplifier != null || hideParticles != null
+		val seconds = duration ?: (if (effect.asString() in instantaneousEffects) 1 else DEFAULT_SECONDS).takeIf { needsDuration }
+
+		return fn.addLine(
+			command(
+				"effect", literal("give"), target, effect, int(seconds), int(amplifier ?: hideParticles?.let { 0 }), bool(hideParticles)
+			)
 		)
-	)
+	}
 
 	/**
 	 * Gives [effect] to the target for an infinite duration, with optional [amplifier] and

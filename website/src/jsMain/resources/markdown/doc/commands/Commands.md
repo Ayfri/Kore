@@ -149,6 +149,9 @@ effect clear @a
 effect clear @s minecraft:poison
 ```
 
+The game reads the duration before the amplifier, so `give` with an `amplifier` or `hideParticles` and no `duration`
+writes the default one: 30 seconds, or 1 tick for `instant_damage`, `instant_health` and `saturation`.
+
 ### Gamemode Command
 
 The

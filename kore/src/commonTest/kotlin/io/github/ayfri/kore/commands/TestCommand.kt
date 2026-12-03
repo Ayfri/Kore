@@ -67,6 +67,12 @@ fun Function.testTests() {
 		runThese(3) assertsIs "test runthese 3"
 		runThese(3, false) assertsIs "test runthese 3 false"
 
+		run(selector, testsPerRow = 2) assertsIs "test run my_datapack:test_* 1 false 0 2"
+		runClosest(untilFailed = true) assertsIs "test runclosest 1 true"
+		runFailed(rotationSteps = 2) assertsIs "test runfailed 1 false 2"
+		runThat(untilFailed = true) assertsIs "test runthat 1 true"
+		runThese(untilFailed = true) assertsIs "test runthese 1 true"
+
 		stop() assertsIs "test stop"
 
 		verify(TestInstanceArgument("test1", "my_datapack")) assertsIs "test verify my_datapack:test1"

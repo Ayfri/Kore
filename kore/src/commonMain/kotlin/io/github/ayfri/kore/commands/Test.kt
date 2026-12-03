@@ -1,5 +1,6 @@
 package io.github.ayfri.kore.commands
 
+import io.github.ayfri.kore.arguments.Argument
 import io.github.ayfri.kore.arguments.types.TestSelectorArgument
 import io.github.ayfri.kore.arguments.types.literals.bool
 import io.github.ayfri.kore.arguments.types.literals.int
@@ -8,6 +9,15 @@ import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.generated.arguments.types.TestInstanceArgument
 
 private const val DEFAULT_SIZE = 5
+
+/** The arguments of the `test run...` commands, one omitted before a given one being written with the default of the game. */
+private fun runOptions(numberOfTimes: Int?, untilFailed: Boolean?, rotationSteps: Int? = null, testsPerRow: Int? = null): Array<Argument?> {
+	val rotation = rotationSteps ?: 0.takeIf { testsPerRow != null }
+	val haltOnFailure = untilFailed ?: false.takeIf { rotation != null }
+	val times = numberOfTimes ?: 1.takeIf { haltOnFailure != null }
+
+	return arrayOf(int(times), bool(haltOnFailure), int(rotation), int(testsPerRow))
+}
 
 /**
  * DSL scope for the `/test` command.
@@ -117,17 +127,7 @@ class Test(val fn: Function) {
 		untilFailed: Boolean? = null,
 		rotationSteps: Int? = null,
 		testsPerRow: Int? = null,
-	) = fn.addLine(
-		command(
-			"test",
-			literal("run"),
-			selector,
-			int(numberOfTimes),
-			bool(untilFailed),
-			int(rotationSteps),
-			int(testsPerRow)
-		)
-	)
+	) = fn.addLine(command("test", literal("run"), selector, *runOptions(numberOfTimes, untilFailed, rotationSteps, testsPerRow)))
 
 	/**
 	 * Runs the closest test, optionally repeating it.
@@ -135,7 +135,7 @@ class Test(val fn: Function) {
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/test)
 	 */
 	fun runClosest(numberOfTimes: Int? = null, untilFailed: Boolean? = null) =
-		fn.addLine(command("test", literal("runclosest"), int(numberOfTimes), bool(untilFailed)))
+		fn.addLine(command("test", literal("runclosest"), *runOptions(numberOfTimes, untilFailed)))
 
 	/**
 	 * Runs the test under the crosshair, optionally repeating it and changing the layout.
@@ -147,16 +147,7 @@ class Test(val fn: Function) {
 		untilFailed: Boolean? = null,
 		rotationSteps: Int? = null,
 		testsPerRow: Int? = null,
-	) = fn.addLine(
-		command(
-			"test",
-			literal("runfailed"),
-			int(numberOfTimes),
-			bool(untilFailed),
-			int(rotationSteps),
-			int(testsPerRow)
-		)
-	)
+	) = fn.addLine(command("test", literal("runfailed"), *runOptions(numberOfTimes, untilFailed, rotationSteps, testsPerRow)))
 
 	/**
 	 * Runs [selector] multiple times in the same batch.
@@ -172,7 +163,7 @@ class Test(val fn: Function) {
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/test)
 	 */
 	fun runThat(numberOfTimes: Int? = null, untilFailed: Boolean? = null) =
-		fn.addLine(command("test", literal("runthat"), int(numberOfTimes), bool(untilFailed)))
+		fn.addLine(command("test", literal("runthat"), *runOptions(numberOfTimes, untilFailed)))
 
 	/**
 	 * Runs all tests within the default radius multiple times.
@@ -180,7 +171,7 @@ class Test(val fn: Function) {
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/test)
 	 */
 	fun runThese(numberOfTimes: Int? = null, untilFailed: Boolean? = null) =
-		fn.addLine(command("test", literal("runthese"), int(numberOfTimes), bool(untilFailed)))
+		fn.addLine(command("test", literal("runthese"), *runOptions(numberOfTimes, untilFailed)))
 
 	/**
 	 * Stops all active tests.
