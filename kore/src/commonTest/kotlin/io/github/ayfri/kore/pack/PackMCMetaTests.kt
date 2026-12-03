@@ -52,8 +52,7 @@ private fun testPackMCMetaMinMaxFormat() = dataPack("minmax_pack") {
 			"max_format": [
 				94,
 				0
-			],
-			"pack_format": ${DataPack.DEFAULT_PACK_FORMAT.major}
+			]
 		}
 	}
 """.trimIndent()

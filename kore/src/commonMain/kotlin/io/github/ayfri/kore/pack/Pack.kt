@@ -144,9 +144,11 @@ data class PackSection(
 
 				val supportsOld = value.supportsOldVersions()
 
+				/* The default pack carries the current format, which a range set afterwards may not contain. */
 				@Suppress("DEPRECATION")
-				if (supportsOld || value.packFormat != null) {
-					encodeSerializableElement(descriptor, 3, PackFormat.serializer(), value.packFormat ?: value.minFormat.toMajorOnly())
+				val packFormat = value.packFormat?.takeIf { it.overlaps(value.minFormat, value.maxFormat) }
+				if (supportsOld || packFormat != null) {
+					encodeSerializableElement(descriptor, 3, PackFormat.serializer(), packFormat ?: value.minFormat.toMajorOnly())
 				}
 
 				@Suppress("DEPRECATION")
