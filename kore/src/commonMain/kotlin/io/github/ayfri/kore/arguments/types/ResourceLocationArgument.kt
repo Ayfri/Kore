@@ -9,12 +9,13 @@ interface ResourceLocationArgument : Argument {
 	val name: String
 	val namespace: String
 
-	fun asId() = "$namespace:$name"
+	/** A `\` in the name is a `/` in the written file, so it is one in the id too. */
+	fun asId() = "$namespace:$name".replace('\\', '/')
 	override fun asString() = asId()
 
 	companion object {
 		data object ResourceLocationArgumentSimpleSerializer : ToStringSerializer<ResourceLocationArgument>({
-			"$namespace:${name.lowercase()}"
+			"$namespace:${name.lowercase()}".replace('\\', '/')
 		})
 	}
 }

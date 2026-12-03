@@ -4,7 +4,7 @@ import io.github.ayfri.kore.serializers.ToStringSerializer
 import kotlinx.serialization.encoding.Encoder
 
 interface TaggedResourceLocationArgument : ResourceLocationArgument {
-	override fun asId() = "#$namespace:$name"
+	override fun asId() = "#$namespace:$name".replace('\\', '/')
 
 	data object TaggedResourceLocationUnPrefixedSerializer : ToStringSerializer<TaggedResourceLocationArgument>() {
 		override fun serialize(encoder: Encoder, value: TaggedResourceLocationArgument) =
