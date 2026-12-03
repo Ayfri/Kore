@@ -25,7 +25,7 @@ fun Function.timeTests() {
 	time.pause() assertsIs "time pause"
 	time.resume() assertsIs "time resume"
 	time.query(Timelines.DAY) assertsIs "time query minecraft:day"
-	time.queryRepetitions(Timelines.DAY) assertsIs "time query minecraft:day repetitions"
+	time.queryRepetitions(Timelines.DAY) assertsIs "time query minecraft:day repetition"
 	time.queryTime() assertsIs "time query time"
 	time.set(timeMarker("moon")) assertsIs "time set minecraft:moon"
 	time.rate(2.0f) assertsIs "time rate 2"
@@ -39,7 +39,7 @@ fun Function.timeTests() {
 	time.of(clock).query(TimeType.DAYS) assertsIs "time of minecraft:overworld query day"
 	time.of(clock).query(Timelines.DAY) assertsIs "time of minecraft:overworld query minecraft:day"
 	time.of(clock)
-		.queryRepetitions(Timelines.DAY) assertsIs "time of minecraft:overworld query minecraft:day repetitions"
+		.queryRepetitions(Timelines.DAY) assertsIs "time of minecraft:overworld query minecraft:day repetition"
 	time.of(clock).queryTime() assertsIs "time of minecraft:overworld query time"
 	time.of(clock).set(1) assertsIs "time of minecraft:overworld set 1"
 	time.of(clock).set(TimePeriod.DAY) assertsIs "time of minecraft:overworld set day"

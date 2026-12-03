@@ -5,7 +5,7 @@ nav-title: World Clocks
 description: Create custom world clocks in Kore datapacks. Define named time counters, time markers and timeCheck predicates, and control the /time command.
 keywords: minecraft world_clock, timeCheck predicate, custom time system datapack, datapack timeline, time marker minecraft, kore world clock, dimension_type clock, datapack time command, minecraft time counter
 date-created: 2026-06-16
-date-modified: 2026-11-11
+date-modified: 2026-12-03
 routeOverride: /docs/data-driven/world-clocks
 ---
 
@@ -121,7 +121,7 @@ function("my_func") {
 | `time.set(marker)`             | `time set <ns>:<name>`             | Jump to a named time marker                   |
 | `time.query(TimeType.DAYS)`    | `time query day`                   | Output the clock time in days                 |
 | `time.query(timeline)`         | `time query <ns>:<timeline>`       | Output progress through a timeline            |
-| `time.queryRepetitions(tl)`    | `time query <ns>:<tl> repetitions` | Output how many times the timeline has looped |
+| `time.queryRepetitions(tl)`    | `time query <ns>:<tl> repetition`  | Output how many times the timeline has looped |
 | `time.queryTime()`             | `time query time`                  | Output absolute game time                     |
 
 ### Targeting a Specific Clock with `time.of(clock)`

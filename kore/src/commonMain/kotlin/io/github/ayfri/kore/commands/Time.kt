@@ -81,7 +81,7 @@ data class TimeWithClock(private val fn: Function, private val clock: WorldClock
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/time)
 	 */
 	fun queryRepetitions(timeline: TimelineArgument) =
-		fn.addLine(command("time", literal("of"), clock, literal("query"), timeline, literal("repetitions")))
+		fn.addLine(command("time", literal("of"), clock, literal("query"), timeline, literal("repetition")))
 
 	/**
 	 * Queries the current absolute game time on this clock as an integer.
@@ -196,7 +196,7 @@ data class Time(private val fn: Function) {
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/time)
 	 */
 	fun queryRepetitions(timeline: TimelineArgument) =
-		fn.addLine(command("time", literal("query"), timeline, literal("repetitions")))
+		fn.addLine(command("time", literal("query"), timeline, literal("repetition")))
 
 	/**
 	 * Queries the current absolute game time as an integer.

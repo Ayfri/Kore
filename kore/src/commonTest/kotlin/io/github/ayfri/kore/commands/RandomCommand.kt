@@ -21,9 +21,9 @@ fun Function.randomTests() {
 
 	randomReset(randomSequenceId) assertsIs "random reset minecraft:sequence1"
 	randomReset(randomSequenceId, 1234) assertsIs "random reset minecraft:sequence1 1234"
-	randomReset(randomSequenceId, includeWorldSeed = false) assertsIs "random reset minecraft:sequence1 false"
+	randomReset(randomSequenceId, includeWorldSeed = false) assertsIs "random reset minecraft:sequence1 0 false"
 
-	randomResetAll(includeSequenceId = false) assertsIs "random reset * false"
+	randomResetAll(includeSequenceId = false) assertsIs "random reset * 0 true false"
 	randomResetAll(
 		1234,
 		includeWorldSeed = false,

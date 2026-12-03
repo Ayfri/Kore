@@ -23,7 +23,8 @@ fun Function.testTests() {
 		val testInstance = TestInstances.ALWAYS_PASS
 		create(testInstance) assertsIs "test create minecraft:always_pass"
 		create(testInstance, 10) assertsIs "test create minecraft:always_pass 10"
-		create(testInstance, 10, 5) assertsIs "test create minecraft:always_pass 10 5"
+		create(testInstance, 10, 5) assertsIs "test create minecraft:always_pass 10 5 10"
+		create(testInstance, depth = 8) assertsIs "test create minecraft:always_pass 5 5 8"
 		create(testInstance, 10, 5, 8) assertsIs "test create minecraft:always_pass 10 5 8"
 
 		val selector = testSelector("my_datapack:test_*")
@@ -48,8 +49,6 @@ fun Function.testTests() {
 		runClosest() assertsIs "test runclosest"
 		runClosest(2) assertsIs "test runclosest 2"
 		runClosest(2, false) assertsIs "test runclosest 2 false"
-		runClosest(2, false, 3) assertsIs "test runclosest 2 false 3"
-		runClosest(2, false, 3, 5) assertsIs "test runclosest 2 false 3 5"
 
 		runFailed() assertsIs "test runfailed"
 		runFailed(1) assertsIs "test runfailed 1"

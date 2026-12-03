@@ -34,6 +34,9 @@ fun Function.randomRoll(range: IntRange, sequence: RandomSequenceArgument? = nul
 
 /**
  * Resets the random [sequence] using an optional [seed].
+ * ```
+ * randomReset(RandomSequenceArgument("a"), includeSequenceId = false) // random reset minecraft:a 0 true false
+ * ```
  *
  * @param includeWorldSeed When true, the world seed is mixed into the sequence.
  * @param includeSequenceId When true, the sequence id is mixed into the sequence.
@@ -43,8 +46,15 @@ fun Function.randomReset(
 	seed: Long? = null,
 	includeWorldSeed: Boolean? = null,
 	includeSequenceId: Boolean? = null,
-) = addLine(command("random", literal("reset"), sequence, int(seed), bool(includeWorldSeed), bool(includeSequenceId)))
+) = addLine(command("random", literal("reset"), sequence, *resetSettings(seed, includeWorldSeed, includeSequenceId)))
 
 /** Resets every random sequence at once (`random reset *`). */
 fun Function.randomResetAll(seed: Long? = null, includeWorldSeed: Boolean? = null, includeSequenceId: Boolean? = null) =
-	addLine(command("random", literal("reset"), all(), int(seed), bool(includeWorldSeed), bool(includeSequenceId)))
+	addLine(command("random", literal("reset"), all(), *resetSettings(seed, includeWorldSeed, includeSequenceId)))
+
+/* The game reads these by position: the ones before a given one are written too, with the defaults of the game. */
+private fun resetSettings(seed: Long?, includeWorldSeed: Boolean?, includeSequenceId: Boolean?) = arrayOf(
+	int(seed ?: (includeWorldSeed ?: includeSequenceId)?.let { 0L }),
+	bool(includeWorldSeed ?: includeSequenceId?.let { true }),
+	bool(includeSequenceId),
+)

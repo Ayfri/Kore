@@ -168,7 +168,7 @@ fun Function.stopSound(
 fun Function.stopSoundAllSources(
 	targets: EntityArgument,
 	sound: SoundEventArgument? = null,
-) = addLine(command("stopsound", targets, all(), sound))
+) = stopSound(targets, sound = sound)
 
 /** Sends a team message as the command source. */
 fun Function.teamMsg(message: String) = addLine(command("teammsg", literal(message)))

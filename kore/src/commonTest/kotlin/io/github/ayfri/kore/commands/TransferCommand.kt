@@ -10,7 +10,7 @@ import io.kotest.core.spec.style.FunSpec
 fun Function.transferTests() {
 	transfer("localhost") assertsIs "transfer localhost"
 	transfer("localhost", 25565) assertsIs "transfer localhost 25565"
-	transfer("localhost", players = allPlayers()) assertsIs "transfer localhost @a"
+	transfer("localhost", players = allPlayers()) assertsIs "transfer localhost 25565 @a"
 }
 
 class TransferCommandTests : FunSpec({

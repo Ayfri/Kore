@@ -32,7 +32,7 @@ class Effect(private val fn: Function, val target: EntityArgument) {
 	 */
 	fun give(effect: MobEffectArgument, duration: Int? = null, amplifier: Int? = null, hideParticles: Boolean? = null) = fn.addLine(
 		command(
-			"effect", literal("give"), target, effect, int(duration), int(amplifier), bool(hideParticles)
+			"effect", literal("give"), target, effect, int(duration), int(amplifier ?: hideParticles?.let { 0 }), bool(hideParticles)
 		)
 	)
 
@@ -44,7 +44,7 @@ class Effect(private val fn: Function, val target: EntityArgument) {
 	 */
 	fun giveInfinite(effect: MobEffectArgument, amplifier: Int? = null, hideParticles: Boolean? = null) = fn.addLine(
 		command(
-			"effect", literal("give"), target, effect, literal("infinite"), int(amplifier), bool(hideParticles)
+			"effect", literal("give"), target, effect, literal("infinite"), int(amplifier ?: hideParticles?.let { 0 }), bool(hideParticles)
 		)
 	)
 }

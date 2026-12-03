@@ -7,6 +7,8 @@ import io.github.ayfri.kore.arguments.types.literals.literal
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.generated.arguments.types.TestInstanceArgument
 
+private const val DEFAULT_SIZE = 5
+
 /**
  * DSL scope for the `/test` command.
  *
@@ -43,7 +45,11 @@ class Test(val fn: Function) {
 
 	/**
 	 * Creates a test structure for [test]. Width defaults to 5, and height and depth default to
-	 * width.
+	 * width. The game reads the width alone or all three sides, so giving [height] or [depth] writes the three.
+	 *
+	 * ```
+	 * create(TestInstances.ALWAYS_PASS, 10, 5) // test create minecraft:always_pass 10 5 10
+	 * ```
 	 *
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/test)
 	 */
@@ -52,7 +58,13 @@ class Test(val fn: Function) {
 		width: Int? = null,
 		height: Int? = null,
 		depth: Int? = null,
-	) = fn.addLine(command("test", literal("create"), test, int(width), int(height), int(depth)))
+	): Command {
+		val side = width ?: (height ?: depth)?.let { DEFAULT_SIZE }
+		val isBox = height != null || depth != null
+		return fn.addLine(
+			command("test", literal("create"), test, int(side), int(height ?: side.takeIf { isBox }), int(depth ?: side.takeIf { isBox }))
+		)
+	}
 
 	/**
 	 * Locates the loaded chunks that contain [selector].
@@ -118,25 +130,12 @@ class Test(val fn: Function) {
 	)
 
 	/**
-	 * Runs the closest test, optionally repeating it and changing the layout.
+	 * Runs the closest test, optionally repeating it.
 	 *
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/test)
 	 */
-	fun runClosest(
-		numberOfTimes: Int? = null,
-		untilFailed: Boolean? = null,
-		rotationSteps: Int? = null,
-		testsPerRow: Int? = null,
-	) = fn.addLine(
-		command(
-			"test",
-			literal("runclosest"),
-			int(numberOfTimes),
-			bool(untilFailed),
-			int(rotationSteps),
-			int(testsPerRow)
-		)
-	)
+	fun runClosest(numberOfTimes: Int? = null, untilFailed: Boolean? = null) =
+		fn.addLine(command("test", literal("runclosest"), int(numberOfTimes), bool(untilFailed)))
 
 	/**
 	 * Runs the test under the crosshair, optionally repeating it and changing the layout.

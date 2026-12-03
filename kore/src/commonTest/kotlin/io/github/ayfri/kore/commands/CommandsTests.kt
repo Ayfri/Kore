@@ -97,7 +97,7 @@ fun Function.commandsTests() {
 		SoundEvents.Entity.Bat.TAKEOFF
 	) assertsIs "stopsound @s master minecraft:entity.bat.takeoff"
 	stopSound(self(), sound = SoundEvents.Entity.Bat.TAKEOFF) assertsIs "stopsound @s * minecraft:entity.bat.takeoff"
-	stopSoundAllSources(self()) assertsIs "stopsound @s *"
+	stopSoundAllSources(self()) assertsIs "stopsound @s"
 	stopSoundAllSources(self(), SoundEvents.Entity.Bat.TAKEOFF) assertsIs "stopsound @s * minecraft:entity.bat.takeoff"
 
 	teamMsg("test") assertsIs "teammsg test"

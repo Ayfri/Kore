@@ -5,7 +5,7 @@ nav-title: Commands
 description: Write any Minecraft command in type-safe Kotlin, from /say, /teleport and /give to /execute, /data and /summon, with the generated mcfunction output.
 keywords: minecraft commands, kore commands, kotlin commands dsl, mcfunction generator, execute command, data command, teleport command, summon command, minecraft command builder, type-safe commands
 date-created: 2026-02-03
-date-modified: 2026-12-02
+date-modified: 2026-12-03
 routeOverride: /docs/commands/commands
 ---
 
@@ -220,7 +220,7 @@ Generated output:
 
 ```mcfunction
 time query minecraft:day
-time query minecraft:day repetitions
+time query minecraft:day repetition
 ```
 
 #### Setting the Day-Night Cycle Rate
@@ -295,7 +295,7 @@ time of my_datapack:season set day
 time of my_datapack:season set mymod:summer
 time of my_datapack:season query day
 time of my_datapack:season query minecraft:day
-time of my_datapack:season query minecraft:day repetitions
+time of my_datapack:season query minecraft:day repetition
 time of my_datapack:season query time
 time of my_datapack:season rate 2
 ```
@@ -359,8 +359,8 @@ Higher-level spawning options:
 
 ### SetBlock Command
 
-The `setblock` command places a single block at the specified coordinates. Use modes to control behavior: `destroy` (drops items),
-`keep` (only if air), or `replace` (default).
+The `setblock` command places a single block at the specified coordinates. `SetBlockMode` picks one mode: `DESTROY` (drops items),
+`KEEP` (only if air), `REPLACE` (default) or `STRICT` (fails instead of skipping invalid placements).
 
 ```kotlin
 function("build") {
@@ -557,7 +557,7 @@ stopsound @s
 stopsound @s master
 stopsound @s master minecraft:entity.bat.takeoff
 stopsound @s * minecraft:entity.bat.takeoff
-stopsound @s *
+stopsound @s
 stopsound @s * minecraft:entity.bat.takeoff
 ```
 
