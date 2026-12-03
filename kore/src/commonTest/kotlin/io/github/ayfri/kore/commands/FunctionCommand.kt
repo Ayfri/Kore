@@ -51,4 +51,15 @@ class FunctionCommandTests : FunSpec({
 			load { functionTests() }
 		}
 	}
+
+	test("a function with a backslash directory is called with slashes, like the path it is written to") {
+		dataPack("unit_tests") {
+			val nested = function("nested", directory = "sub\\dir") { say("nested") }
+
+			nested.asId() assertsIs "unit_tests:sub/dir/nested"
+			function("caller") {
+				function(nested) assertsIs "function unit_tests:sub/dir/nested"
+			}
+		}
+	}
 })

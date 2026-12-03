@@ -10,7 +10,8 @@ import kotlinx.serialization.Serializable
 interface FunctionArgument : ResourceLocationArgument, FunctionOrTagArgument {
 	var directory: String
 
-	override fun asId() = "$namespace:${directory.ifNotEmpty { "$it/" }}$name"
+	/** A `\` in the directory or the name is a `/` in the written file, so it is one in the id too. */
+	override fun asId() = "$namespace:${directory.ifNotEmpty { "$it/" }}$name".replace('\\', '/')
 
 	companion object {
 		operator fun invoke(function: String, namespace: String = "minecraft", directory: String = "") = object : FunctionArgument {
