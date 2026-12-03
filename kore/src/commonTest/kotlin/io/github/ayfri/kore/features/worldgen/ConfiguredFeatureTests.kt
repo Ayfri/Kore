@@ -1629,7 +1629,7 @@ fun DataPack.configuredFeatureTests() {
 	""".trimIndent()
 
 	configuredFeaturesBuilder.springFeature("test_spring_feature") {
-		state = blockState(Blocks.STONE)
+		state = fluidState(Fluids.WATER, "falling" to "true")
 		rockCount = 4
 		holeCount = 1
 		requiresBlockBelow = true
@@ -1639,7 +1639,12 @@ fun DataPack.configuredFeatureTests() {
 	configuredFeatures.last() assertsIs """
 		{
 			"type": "minecraft:spring_feature",
-			"state": "minecraft:stone",
+			"state": {
+				"id": "minecraft:water",
+				"properties": {
+					"falling": "true"
+				}
+			},
 			"rock_count": 4,
 			"hole_count": 1,
 			"requires_block_below": true,
