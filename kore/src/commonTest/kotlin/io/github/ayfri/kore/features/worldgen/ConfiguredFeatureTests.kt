@@ -584,23 +584,23 @@ fun DataPack.configuredFeatureTests() {
 		{
 			"type": "minecraft:geode",
 			"blocks": {
-				"filling": {
+				"filling_provider": {
 					"type": "minecraft:simple",
 					"state": "minecraft:stone"
 				},
-				"inner_layer": {
+				"inner_layer_provider": {
 					"type": "minecraft:simple",
 					"state": "minecraft:stone"
 				},
-				"alternate_inner_layer": {
+				"alternate_inner_layer_provider": {
 					"type": "minecraft:simple",
 					"state": "minecraft:stone"
 				},
-				"middle_layer": {
+				"middle_layer_provider": {
 					"type": "minecraft:simple",
 					"state": "minecraft:stone"
 				},
-				"outer_layer": {
+				"outer_layer_provider": {
 					"type": "minecraft:simple",
 					"state": "minecraft:stone"
 				},
@@ -2657,52 +2657,40 @@ fun DataPack.configuredFeatureTests() {
 							{
 								"weight": 1,
 								"data": {
-									"type": "minecraft:simple",
-									"state": {
-										"id": "minecraft:leaf_litter",
-										"properties": {
-											"facing": "north",
-											"segment_amount": "1"
-										}
+									"id": "minecraft:leaf_litter",
+									"properties": {
+										"facing": "north",
+										"segment_amount": "1"
 									}
 								}
 							},
 							{
 								"weight": 1,
 								"data": {
-									"type": "minecraft:simple",
-									"state": {
-										"id": "minecraft:leaf_litter",
-										"properties": {
-											"facing": "east",
-											"segment_amount": "1"
-										}
+									"id": "minecraft:leaf_litter",
+									"properties": {
+										"facing": "east",
+										"segment_amount": "1"
 									}
 								}
 							},
 							{
 								"weight": 1,
 								"data": {
-									"type": "minecraft:simple",
-									"state": {
-										"id": "minecraft:leaf_litter",
-										"properties": {
-											"facing": "south",
-											"segment_amount": "1"
-										}
+									"id": "minecraft:leaf_litter",
+									"properties": {
+										"facing": "south",
+										"segment_amount": "1"
 									}
 								}
 							},
 							{
 								"weight": 1,
 								"data": {
-									"type": "minecraft:simple",
-									"state": {
-										"id": "minecraft:leaf_litter",
-										"properties": {
-											"facing": "west",
-											"segment_amount": "1"
-										}
+									"id": "minecraft:leaf_litter",
+									"properties": {
+										"facing": "west",
+										"segment_amount": "1"
 									}
 								}
 							}
@@ -2720,13 +2708,10 @@ fun DataPack.configuredFeatureTests() {
 							{
 								"weight": 1,
 								"data": {
-									"type": "minecraft:simple",
-									"state": {
-										"id": "minecraft:leaf_litter",
-										"properties": {
-											"facing": "north",
-											"segment_amount": "4"
-										}
+									"id": "minecraft:leaf_litter",
+									"properties": {
+										"facing": "north",
+										"segment_amount": "4"
 									}
 								}
 							}
@@ -2835,17 +2820,11 @@ fun DataPack.configuredFeatureTests() {
 						"entries": [
 							{
 								"weight": 2,
-								"data": {
-									"type": "minecraft:simple",
-									"state": "minecraft:red_mushroom"
-								}
+								"data": "minecraft:red_mushroom"
 							},
 							{
 								"weight": 1,
-								"data": {
-									"type": "minecraft:simple",
-									"state": "minecraft:brown_mushroom"
-								}
+								"data": "minecraft:brown_mushroom"
 							}
 						]
 					},
@@ -2884,17 +2863,11 @@ fun DataPack.configuredFeatureTests() {
 						"entries": [
 							{
 								"weight": 2,
-								"data": {
-									"type": "minecraft:simple",
-									"state": "minecraft:red_mushroom"
-								}
+								"data": "minecraft:red_mushroom"
 							},
 							{
 								"weight": 1,
-								"data": {
-									"type": "minecraft:simple",
-									"state": "minecraft:brown_mushroom"
-								}
+								"data": "minecraft:brown_mushroom"
 							}
 						]
 					},

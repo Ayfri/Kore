@@ -107,10 +107,7 @@ fun DataPack.blockStateProviderTests() {
 					"entries": [
 						{
 							"weight": 1,
-							"data": {
-								"type": "minecraft:simple",
-								"state": "minecraft:oak_log"
-							}
+							"data": "minecraft:oak_log"
 						}
 					]
 				}
@@ -151,25 +148,18 @@ fun DataPack.blockStateProviderTests() {
 				"entries": [
 					{
 						"weight": 3,
-						"data": {
-							"type": "minecraft:simple",
-							"state": "minecraft:dandelion"
-						}
+						"data": "minecraft:dandelion"
 					},
 					{
 						"weight": 1,
-						"data": {
-							"type": "minecraft:simple",
-							"state": "minecraft:poppy"
-						}
+						"data": "minecraft:poppy"
 					},
 					{
 						"weight": 2,
 						"data": {
-							"type": "minecraft:rotated",
-							"state": {
-								"type": "minecraft:simple",
-								"state": "minecraft:oak_log"
+							"id": "minecraft:oak_log",
+							"properties": {
+								"axis": "y"
 							}
 						}
 					}
@@ -181,7 +171,7 @@ fun DataPack.blockStateProviderTests() {
 			entry(Blocks.DANDELION, weight = 3)
 			entry(blockState(Blocks.POPPY))
 			entry(weight = 2) {
-				data = rotatedBlockProvider(Blocks.OAK_LOG)
+				data = blockState(Blocks.OAK_LOG, "axis" to "y")
 			}
 		}
 	}
@@ -446,64 +436,6 @@ fun DataPack.blockStateProviderTests() {
 			}
 		""".trimIndent()
 	) { ruleBasedStateProvider() }
-
-	assertProvider(
-		"nested_providers", """
-			{
-				"type": "minecraft:weighted",
-				"entries": [
-					{
-						"weight": 1,
-						"data": {
-							"type": "minecraft:randomized_int",
-							"property": "age",
-							"values": {
-								"type": "minecraft:uniform",
-								"min_inclusive": 0,
-								"max_inclusive": 7
-							},
-							"source": {
-								"type": "minecraft:simple",
-								"state": "minecraft:wheat"
-							}
-						}
-					},
-					{
-						"weight": 4,
-						"data": {
-							"type": "minecraft:rule_based",
-							"rules": [
-								{
-									"if_true": {
-										"type": "minecraft:solid"
-									},
-									"then": {
-										"type": "minecraft:simple",
-										"state": "minecraft:carrots"
-									}
-								}
-							]
-						}
-					}
-				]
-			}
-		""".trimIndent()
-	) {
-		weightedStateProvider {
-			entry(
-				randomizedIntStateProvider("age") {
-					values(0, 7)
-					source = simpleStateProvider(Blocks.WHEAT)
-				}
-			)
-			entry(
-				ruleBasedStateProvider {
-					rule(simpleStateProvider(Blocks.CARROTS)) { solid() }
-				},
-				weight = 4,
-			)
-		}
-	}
 }
 
 fun DataPack.blockStateProviderFileTests() {
@@ -544,17 +476,11 @@ fun DataPack.blockStateProviderFileTests() {
 			"entries": [
 				{
 					"weight": 3,
-					"data": {
-						"type": "minecraft:simple",
-						"state": "minecraft:dirt"
-					}
+					"data": "minecraft:dirt"
 				},
 				{
 					"weight": 1,
-					"data": {
-						"type": "minecraft:simple",
-						"state": "minecraft:grass_block"
-					}
+					"data": "minecraft:grass_block"
 				}
 			]
 		}

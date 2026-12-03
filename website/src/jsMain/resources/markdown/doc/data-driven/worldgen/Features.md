@@ -456,8 +456,7 @@ A block state provider decides which block state is placed at a position. It fil
 `simpleBlock`, `stateProvider` on `disk`, `trunkProvider` and `foliageProvider` on `tree`, and so on.
 
 Every builder extends `BlockStateProviderScope`, so they resolve inside the configuration block of a feature actually taking a provider, and
-nowhere else. Providers nest freely: any of them can be the `source` of a `randomizedIntStateProvider`, the `data` of a weighted entry or
-the `then` of a rule.
+nowhere else. Providers nest freely: any of them can be the `source` of a `randomizedIntStateProvider` or the `then` of a rule, except in a weighted entry, which takes block states.
 
 | Builder                                    | Written type      | Picks the state from                                              |
 |--------------------------------------------|-------------------|-------------------------------------------------------------------|
@@ -470,7 +469,7 @@ the `then` of a rule.
 | `rotatedBlockProvider(state, direction)`   | `rotated`         | A block or provider, rotated on its `axis` or `facing`            |
 | `ruleBasedStateProvider { }`               | `rule_based`      | Ordered block predicate rules, with an optional fallback          |
 | `simpleStateProvider(block)`               | `simple`          | A fixed block                                                     |
-| `weightedStateProvider { }`                | `weighted`        | A weighted random pick across several providers                   |
+| `weightedStateProvider { }`                | `weighted`        | A weighted random pick across several block states                   |
 
 The Kotlin classes carry the full name (`SimpleBlockStateProvider`, `RuleBasedBlockStateProvider`, and so on).
 
@@ -502,14 +501,14 @@ randomBlockProvider(Tags.Block.FLOWERS)
 ### Weighted
 
 Entries are declared inside the provider block, each drawn proportionally to its weight, which defaults to `1`. An entry takes a block, a
-block state, another provider, or a receiver block setting `data` itself.
+block state, or a receiver block setting `data` itself. Providers can't be nested in the entries because the game reads each `data` as a block state.
 
 ```kotlin
 weightedStateProvider {
 	entry(Blocks.DANDELION, weight = 3)
 	entry(Blocks.POPPY)
 	entry(weight = 2) {
-		data = rotatedBlockProvider(Blocks.OAK_LOG)
+		data = blockState(Blocks.OAK_LOG, "axis" to "y")
 	}
 }
 ```

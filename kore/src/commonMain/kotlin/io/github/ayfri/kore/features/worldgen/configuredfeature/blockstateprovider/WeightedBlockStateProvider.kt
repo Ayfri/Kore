@@ -3,14 +3,18 @@ package io.github.ayfri.kore.features.worldgen.configuredfeature.blockstateprovi
 import io.github.ayfri.kore.arguments.types.resources.BlockArgument
 import io.github.ayfri.kore.data.block.BlockState
 import io.github.ayfri.kore.data.block.blockState
+import io.github.ayfri.kore.data.block.blockStateStone
 import kotlinx.serialization.Serializable
 
 /**
- * Picks one of [entries] at random, each entry being drawn proportionally to its weight.
+ * Picks one of the block states of [entries] at random, each entry being drawn proportionally to its weight.
+ *
+ * The game only takes block states in the entries, not other providers: nesting a provider isn't possible because
+ * `weighted` reads each `data` as a block state.
  *
  * Minecraft Wiki: https://minecraft.wiki/w/Block_state_provider#weighted
  *
- * @property entries The weighted providers to pick from, which cannot be empty.
+ * @property entries The weighted block states to pick from, which cannot be empty.
  */
 @Serializable
 data class WeightedBlockStateProvider(
@@ -18,18 +22,18 @@ data class WeightedBlockStateProvider(
 ) : BlockStateProvider()
 
 /**
- * A single entry of a [WeightedBlockStateProvider]: [data] is picked proportionally to [weight].
+ * A single entry of a [WeightedBlockStateProvider]: the block state [data] is picked proportionally to [weight].
  *
  * Minecraft Wiki: https://minecraft.wiki/w/Block_state_provider#weighted
  *
  * @property weight The relative chance of picking [data], which has to be at least `1`.
- * @property data The provider used when this entry is picked.
+ * @property data The block state placed when this entry is picked.
  */
 @Serializable
 data class WeightedBlockStateProviderEntry(
 	var weight: Int = 1,
-	var data: BlockStateProvider = SimpleBlockStateProvider(),
-) : BlockStateProviderScope
+	var data: BlockState = blockStateStone(),
+)
 
 /**
  * Builder scope for declaring the entries of a [WeightedBlockStateProvider] via [weightedStateProvider].
@@ -40,7 +44,7 @@ data class WeightedBlockStateProviderEntry(
  *
  * @property entries The entries appended so far.
  */
-class WeightedStateProviderScope : BlockStateProviderScope {
+class WeightedStateProviderScope {
 	val entries = mutableListOf<WeightedBlockStateProviderEntry>()
 }
 
@@ -52,9 +56,7 @@ class WeightedStateProviderScope : BlockStateProviderScope {
  *     toPlace = weightedStateProvider {
  *         entry(Blocks.DANDELION, weight = 3)
  *         entry(Blocks.POPPY)
- *         entry(weight = 2) {
- *             data = rotatedBlockProvider(Blocks.OAK_LOG)
- *         }
+ *         entry(blockState(Blocks.OAK_LOG, "axis" to "y"), weight = 2)
  *     }
  * }
  * ```
@@ -65,21 +67,12 @@ fun BlockStateProviderScope.weightedStateProvider(block: WeightedStateProviderSc
 	WeightedBlockStateProvider(WeightedStateProviderScope().apply(block).entries)
 
 /**
- * Appends an entry picking [data] proportionally to [weight].
- *
- * Minecraft Wiki: https://minecraft.wiki/w/Block_state_provider#weighted
- */
-fun WeightedStateProviderScope.entry(data: BlockStateProvider, weight: Int = 1) {
-	entries += WeightedBlockStateProviderEntry(weight, data)
-}
-
-/**
- * Appends an entry placing [state] proportionally to [weight], a shorthand for a [SimpleBlockStateProvider] entry.
+ * Appends an entry placing [state] proportionally to [weight].
  *
  * Minecraft Wiki: https://minecraft.wiki/w/Block_state_provider#weighted
  */
 fun WeightedStateProviderScope.entry(state: BlockState, weight: Int = 1) {
-	entries += WeightedBlockStateProviderEntry(weight, SimpleBlockStateProvider(state))
+	entries += WeightedBlockStateProviderEntry(weight, state)
 }
 
 /**
@@ -88,7 +81,7 @@ fun WeightedStateProviderScope.entry(state: BlockState, weight: Int = 1) {
  * Minecraft Wiki: https://minecraft.wiki/w/Block_state_provider#weighted
  */
 fun WeightedStateProviderScope.entry(block: BlockArgument, weight: Int = 1) {
-	entries += WeightedBlockStateProviderEntry(weight, SimpleBlockStateProvider(blockState(block)))
+	entries += WeightedBlockStateProviderEntry(weight, blockState(block))
 }
 
 /**
@@ -97,7 +90,7 @@ fun WeightedStateProviderScope.entry(block: BlockArgument, weight: Int = 1) {
  * ```kotlin
  * weightedStateProvider {
  *     entry(weight = 2) {
- *         data = rotatedBlockProvider(Blocks.OAK_LOG)
+ *         data = blockState(Blocks.OAK_LOG, "axis" to "y")
  *     }
  * }
  * ```

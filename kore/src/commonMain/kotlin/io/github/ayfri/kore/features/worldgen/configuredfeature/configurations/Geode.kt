@@ -12,6 +12,7 @@ import io.github.ayfri.kore.features.worldgen.intproviders.IntProvider
 import io.github.ayfri.kore.features.worldgen.intproviders.IntProviderScope
 import io.github.ayfri.kore.generated.Tags
 import io.github.ayfri.kore.serializers.InlinableList
+import io.github.ayfri.kore.serializers.JsonSerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -81,10 +82,15 @@ data class Geode(
  */
 @Serializable
 data class GeodeBlocks(
+	@JsonSerialName("filling_provider")
 	var filling: BlockStateProvider = SimpleBlockStateProvider(),
+	@JsonSerialName("inner_layer_provider")
 	var innerLayer: BlockStateProvider = SimpleBlockStateProvider(),
+	@JsonSerialName("alternate_inner_layer_provider")
 	var alternateInnerLayer: BlockStateProvider = SimpleBlockStateProvider(),
+	@JsonSerialName("middle_layer_provider")
 	var middleLayer: BlockStateProvider = SimpleBlockStateProvider(),
+	@JsonSerialName("outer_layer_provider")
 	var outerLayer: BlockStateProvider = SimpleBlockStateProvider(),
 	var innerPlacements: List<BlockState> = emptyList(),
 	var cannotReplace: InlinableList<BlockOrTagArgument> = listOf(Tags.Block.FEATURES_CANNOT_REPLACE),
