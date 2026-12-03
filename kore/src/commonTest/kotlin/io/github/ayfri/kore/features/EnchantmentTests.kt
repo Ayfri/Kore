@@ -610,7 +610,7 @@ fun DataPack.enchantmentTests() {
 					}
 				}
 
-				damageItem(1)
+				changeItemDamage(1)
 
 				explode(
 					smallParticle = simpleParticle(Particles.GUST_EMITTER_SMALL),
@@ -710,7 +710,7 @@ fun DataPack.enchantmentTests() {
 					},
 					{
 						"effect": {
-							"type": "minecraft:damage_item",
+							"type": "minecraft:change_item_damage",
 							"amount": 1
 						}
 					},

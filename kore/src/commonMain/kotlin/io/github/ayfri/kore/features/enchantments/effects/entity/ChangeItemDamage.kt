@@ -9,21 +9,21 @@ import kotlinx.serialization.Serializable
 /**
  * Damages the enchanted item by [amount] durability points, breaking it when it runs out.
  *
- * Minecraft Wiki: https://minecraft.wiki/w/Enchantment_definition#damage_item
+ * Minecraft Wiki: https://minecraft.wiki/w/Enchantment_definition#change_item_damage
  *
  * @property amount The durability removed from the item.
  */
 @Serializable
-data class DamageItem(
+data class ChangeItemDamage(
 	var amount: LevelBased = Constant(0f),
 ) : EntityEffect(), LevelBasedScope
 
-/** Sets [DamageItem.amount] to [value], the same damage whatever the enchantment level is. */
-fun DamageItem.amount(value: Float) {
+/** Sets [ChangeItemDamage.amount] to [value], the same damage whatever the enchantment level is. */
+fun ChangeItemDamage.amount(value: Float) {
 	amount = constantLevelBased(value)
 }
 
-/** Sets [DamageItem.amount] to [value], the same damage whatever the enchantment level is. */
-fun DamageItem.amount(value: Int) {
+/** Sets [ChangeItemDamage.amount] to [value], the same damage whatever the enchantment level is. */
+fun ChangeItemDamage.amount(value: Int) {
 	amount = constantLevelBased(value)
 }

@@ -136,15 +136,15 @@ fun EntityEffectScope.damageEntity(
 ) = addEffect(DamageEntity(damageType, Constant(minDamage.toFloat()), Constant(maxDamage.toFloat())).apply(block))
 
 /**
- * Appends a `damage_item` effect removing durability from the enchanted item.
+ * Appends a `change_item_damage` effect removing durability from the enchanted item.
  *
- * Minecraft Wiki: https://minecraft.wiki/w/Enchantment_definition#damage_item
+ * Minecraft Wiki: https://minecraft.wiki/w/Enchantment_definition#change_item_damage
  */
-fun EntityEffectScope.damageItem(block: DamageItem.() -> Unit = {}) = addEffect(DamageItem().apply(block))
+fun EntityEffectScope.changeItemDamage(block: ChangeItemDamage.() -> Unit = {}) = addEffect(ChangeItemDamage().apply(block))
 
-/** Appends a `damage_item` effect removing a constant [amount] of durability from the enchanted item. */
-fun EntityEffectScope.damageItem(amount: Int, block: DamageItem.() -> Unit = {}) =
-	addEffect(DamageItem(Constant(amount.toFloat())).apply(block))
+/** Appends a `change_item_damage` effect removing a constant [amount] of durability from the enchanted item. */
+fun EntityEffectScope.changeItemDamage(amount: Int, block: ChangeItemDamage.() -> Unit = {}) =
+	addEffect(ChangeItemDamage(Constant(amount.toFloat())).apply(block))
 
 /**
  * Appends an `explode` effect detonating an explosion at the position of the affected entity.

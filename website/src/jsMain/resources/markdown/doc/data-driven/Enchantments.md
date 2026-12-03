@@ -357,7 +357,7 @@ The builders below are available in every entity effect component, in `allOf` bl
 allOf {
 	requirements { weatherCheck(raining = true) }  // only on the outermost allOf
 	ignite(5)
-	damageItem(1)
+	changeItemDamage(1)
 }
 ```
 
@@ -397,7 +397,7 @@ damageEntity(DamageTypes.MAGIC, minDamage = 1, maxDamage = 5)
 ### Damage Item
 
 ```kotlin
-damageItem(1)  // durability removed from the enchanted item
+changeItemDamage(1)  // durability removed from the enchanted item
 ```
 
 ### Explode
