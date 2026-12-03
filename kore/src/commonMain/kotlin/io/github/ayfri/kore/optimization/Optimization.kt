@@ -61,9 +61,10 @@ private class DefaultPasses : AbstractMutableList<DataPackPass>() {
 	override fun removeAt(index: Int) = passes.removeAt(index)
 }
 
-/** Enables the optimization passes on this configuration and lets the block tune them. */
+/** Enables the optimization passes on this configuration and lets the block tune them, on top of what an earlier call set. */
 fun Configuration.optimization(block: Optimization.() -> Unit = {}) {
-	optimization = Optimization(enabled = true).apply(block)
+	optimization.enabled = true
+	optimization.block()
 }
 
 /** Runs every enabled pass over the pack, printing a summary line per pass that changed something. */

@@ -359,7 +359,7 @@ fun dataPack(name: String, block: DataPack.() -> Unit) = DataPack(name).apply(bl
 
 /** Edits the datapack configuration with the result of the given block. */
 fun DataPack.configuration(block: Configuration.() -> Unit) {
-	configuration = Configuration().apply(block)
+	configuration.block()
 }
 
 /** Sets the icon path of the pack displayed in-game. */
