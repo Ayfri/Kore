@@ -40,12 +40,12 @@ The same rules run on a pack that wasn't built with Kore, a folder or a `.zip`:
 val diagnostics = Validation.validatePack("my_pack.zip")
 ```
 
-It also takes a `Path`, or a `Map<String, String>` of file path to content for the browser, and a last lambda for the
-[settings](#settings).
+It also takes a `Path` or, for the browser, a `Map<String, String>` of path to content, and a [settings](#settings) lambda.
 
 ## The rules
 
-Seven run by default, `unknown-vanilla-id` is [opt-in](#opt-in-a-typo-in-a-game-id).
+Every rule has three modes, `ERROR`, `WARNING` or `OFF`, and starts in its Default one. A rule at `OFF` doesn't run, see the
+[opt-in rules](#opt-in-rules).
 
 | Id                    | Default | Catches                                                                                              |
 |-----------------------|---------|------------------------------------------------------------------------------------------------------|
@@ -56,6 +56,7 @@ Seven run by default, `unknown-vanilla-id` is [opt-in](#opt-in-a-typo-in-a-game-
 | `pack-mcmeta`         | error   | A `pack.mcmeta` the game can't read                                                                  |
 | `undeclared-symbol`   | warning | A scoreboard objective, team or bossbar that is used and never created                               |
 | `undefined-reference` | error   | A function, tag, advancement, predicate, loot table, item modifier or recipe the pack never defines  |
+| `unknown-command`     | off     | A command word the game doesn't have, at the start of a line or after `run`                          |
 | `unknown-vanilla-id`  | off     | A `minecraft:` block, item, entity type, mob effect or tag of them the game doesn't have             |
 
 `undefined-reference` only checks the namespaces the pack **owns** (it defines a function or a non-tag resource there), so
@@ -83,8 +84,8 @@ function("main") { addLine("scoreboard player add @s kills 1") }
 [command-syntax] function my_pack:main, line 1: column 12: expected `objectives` or `players`, found `player`, did you mean `players`?
 ```
 
-The command is read against the command tree of Minecraft {{mc.version}}. A mod command is an error too, see
-[silencing](#silencing-a-problem).
+The command is read against the command tree of Minecraft {{mc.version}}. An unknown command word is left to
+[`unknown-command`](#opt-in-rules), since mods add commands, but a leading `/` is always reported.
 
 ### Objective never created
 
@@ -112,19 +113,29 @@ It stays silent for a kind the pack never creates at all, and for macro names.
 
 Declare `"min_format": {{mc.packFormatMajor}}, "max_format": {{mc.packFormatMajor}}`. A Kore pack writes this file for you.
 
-### Opt-in: a typo in a game id
+### Opt-in rules
+
+An off rule runs once it has a mode:
 
 ```kotlin
-validation { this += UnknownVanillaIdCheck }
-function("main") { addLine("give @s minecraft:diamnd_sword") }
+validation {
+	this[UnknownCommandCheck] = Severity.ERROR
+	this[UnknownVanillaIdCheck] = Severity.WARNING
+}
+function("main") {
+	addLine("tellrw @a \"hi\"")
+	addLine("give @s minecraft:diamnd_sword")
+}
 ```
 
 ```
-[unknown-vanilla-id] function my_pack:main, line 1: uses the item `minecraft:diamnd_sword`, which doesn't exist in Minecraft {{mc.version}}, did you mean `minecraft:diamond_sword`?
+[unknown-command] function my_pack:main, line 1: column 1: unknown command `tellrw` in Minecraft {{mc.version}}, did you mean `tellraw`?
+[unknown-vanilla-id] function my_pack:main, line 2: uses the item `minecraft:diamnd_sword`, which doesn't exist in Minecraft {{mc.version}}, did you mean `minecraft:diamond_sword`?
 ```
 
-It is a warning, and reads a `minecraft:` id only where the registry is certain, such as `setblock`, `give`, `clear`,
-`summon`, `effect`, the `type=` of selectors, tags, loot tables and recipes. A pack imported with [bindings](/docs/advanced/bindings) is a `knownPacks` entry.
+Fix the word, or keep `unknown-command` off on a modded server (`# kore:ignore unknown-command` silences one line).
+`unknown-vanilla-id` reads an id only where the registry is certain: `setblock`, `give`, `summon`, selector types, tags,
+loot tables and recipes.
 
 ## Settings
 
@@ -132,8 +143,9 @@ It is a warning, and reads a `minecraft:` id only where the registry is certain,
 dataPack("my_pack") {
 	configuration {
 		validation {
-			this -= InvalidPathCheck                          // drop a rule
-			this[UndefinedReferenceCheck] = Severity.WARNING  // change its severity
+			this[UndefinedReferenceCheck] = Severity.ERROR    // fails the build
+			this[UndeclaredSymbolCheck] = Severity.WARNING    // logged
+			this[InvalidPathCheck] = Severity.OFF             // doesn't run, like `this -= InvalidPathCheck`
 			this += NoTodoLines                               // add your own
 			externalNamespaces += "bs"                        // never report a missing id of it
 			knownPacks += Path("libs/bookshelf.zip")          // its ids count as defined
@@ -144,11 +156,11 @@ dataPack("my_pack") {
 ```
 
 - Only an `ERROR` fails the build.
-- A severity replaces only the diagnostics at the default severity of their check: `this[CommandSyntaxCheck] = Severity.ERROR`
-  keeps its `INFO` about a pack of another version an `INFO`.
+- A mode replaces only the diagnostics at the default severity of their check: `this[CommandSyntaxCheck] = Severity.WARNING`
+  keeps its `INFO` about a pack of another version an `INFO`. For an off rule that is every diagnostic.
 - `externalNamespaces` is for a library you override, else its namespace looks owned.
-- `knownPacks` counts their ids as defined and their created objectives, teams and bossbars as declared, like the packs of
-  `mergeWithPacks`, whose own files aren't checked.
+- `knownPacks` also counts their objectives, teams and bossbars as declared, like the packs of `mergeWithPacks`, whose own files
+  aren't checked. A pack imported with [bindings](/docs/advanced/bindings) is one.
 - A check that throws becomes one warning (`check crashed: ...`) and the build goes on.
 
 ## Silencing a problem

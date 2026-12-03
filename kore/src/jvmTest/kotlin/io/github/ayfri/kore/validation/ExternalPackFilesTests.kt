@@ -75,10 +75,9 @@ class ExternalPackFilesTests : FunSpec({
 		File(library, "data/minecraft/tags/item/from_library.json").apply { parentFile.mkdirs() }.writeText("""{"values":["minecraft:stick"]}""")
 
 		fun messages(block: Validation.() -> Unit) = Validation.validatePack(main.absolutePath) {
-			checks.clear()
-			checks += UnknownVanillaIdCheck
+			this[UnknownVanillaIdCheck] = Severity.WARNING
 			block()
-		}.map { it.message }
+		}.filter { it.check == UnknownVanillaIdCheck }.map { it.message }
 
 		messages {} shouldBe listOf("uses the item tag `#minecraft:from_library`, which doesn't exist in Minecraft $MINECRAFT_VERSION")
 		messages { knownPacks += Path(library.absolutePath) } shouldBe emptyList()

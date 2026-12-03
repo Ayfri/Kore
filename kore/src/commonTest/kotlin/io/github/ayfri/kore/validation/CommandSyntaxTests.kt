@@ -206,15 +206,18 @@ class CommandSyntaxTests : FunSpec({
 			listOf("column 12: expected `objectives` or `players`, found `player`, did you mean `players`?")
 	}
 
-	test("a command the game doesn't have is reported, one of a mod included") {
-		errorOf("tellrw @a \"x\"") shouldBe listOf("column 1: expected a command, found `tellrw`, did you mean `tellraw`?")
-		errorOf("execute run tellrw") shouldBe listOf("column 13: expected a command, found `tellrw`, did you mean `tellraw`?")
-		errorOf("tpa Steve") shouldBe listOf("column 1: expected a command, found `tpa`, did you mean `tp`?")
-		errorOf("mymod_cmd foo") shouldBe listOf("column 1: expected a command, found `mymod_cmd`")
-		errorOf("execute run mymod:reload all") shouldBe listOf("column 13: expected a command, found `mymod:reload`")
+	test("a command the game doesn't have is left to unknown-command, the rest of a line is still read") {
+		listOf("tellrw @a \"x\"", "execute run tellrw", "tpa Steve", "mymod_cmd foo", "execute run mymod:reload all", "execute as @a run mymod:x y")
+			.forEach { errorOf(it).shouldBeEmpty() }
+		errorOf("execute foo @s run mymod:x") shouldBe listOf("column 9: expected `align`, `anchored`, `as` or `at`, found `foo`")
+		errorOf("execute run kill @s extra") shouldBe listOf("column 21: expected the end of the line, found `extra`")
+	}
+
+	test("a leading slash, a missing command and a space where a command goes are reported") {
 		errorOf("/say hi") shouldBe listOf("column 1: expected a command, found `/say`, a command in a function doesn't start with `/`")
 		errorOf("// note") shouldBe listOf("column 1: expected a command, found `//`, a comment starts with `#`")
 		errorOf("execute run  say hi") shouldBe listOf("column 13: expected a command, found a space")
+		errorOf("execute run") shouldBe listOf("column 12: expected a command, found the end of the line")
 	}
 
 	test("a pack only declaring formats of other versions gets a single remark instead") {

@@ -13,8 +13,8 @@ import io.github.ayfri.kore.validation.utils.didYouMean
 /**
  * A `minecraft:` id, or one without a namespace, that the game doesn't have, where only a block, an item, an entity type or a mob
  * effect can be: a `#tag` of these registries that neither the game, the pack nor a known pack defines. Ids of other namespaces
- * are never reported, and neither is a pack whose `pack.mcmeta` declares data formats without the targeted one. Opt-in, add it with
- * `this += UnknownVanillaIdCheck`.
+ * are never reported, and neither is a pack whose `pack.mcmeta` declares data formats without the targeted one. Off by default, turn it on with
+ * `this[UnknownVanillaIdCheck] = Severity.WARNING`.
  *
  * The ids are read from the `block_state`, `block_predicate`, `item_stack` and `item_predicate` arguments of commands (not from
  * the components or NBT after them), from the `type` of selectors, from the entity types and mob effects of `summon` and `effect`,
@@ -29,7 +29,7 @@ import io.github.ayfri.kore.validation.utils.didYouMean
  * Docs: https://kore.ayfri.com/docs/guides/validation
  */
 data object UnknownVanillaIdCheck : PackCheck {
-	override val defaultSeverity = Severity.WARNING
+	override val defaultSeverity = Severity.OFF
 	override val id = "unknown-vanilla-id"
 
 	override fun check(index: PackIndex): List<Diagnostic> {

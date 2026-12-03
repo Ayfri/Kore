@@ -56,9 +56,10 @@ private fun CommandSyntaxCheck.otherVersionDiagnostic(packMcMeta: String): Diagn
  * function whose last line is continued with `\`. The column counts in the line with its continuations joined and its indent
  * removed.
  *
- * Macro lines are never reported: a `$(variable)` stands for anything. Every command the game doesn't have is reported, one added by a mod included: silence it with a
- * `# kore:ignore command-syntax` line, or remove the check. A pack whose `pack.mcmeta` declares data formats without the
- * targeted one gets a single [Severity.INFO] diagnostic instead.
+ * Macro lines are never reported: a `$(variable)` stands for anything. A command word the game doesn't have, at the root or after
+ * `run`, is left to [UnknownCommandCheck] since a mod adds commands, but the rest of that line is still read when the command is known,
+ * and a leading `/` or `//` is reported. A pack whose `pack.mcmeta` declares data formats without the targeted one gets a single
+ * [Severity.INFO] diagnostic instead.
  *
  * ```
  * addLine("scoreboard player add @s o 1")
@@ -76,7 +77,7 @@ data object CommandSyntaxCheck : PackCheck {
 
 		return index.functionLines.mapNotNull { (function, line, parsed) ->
 			val isContinuedAtEnd = line === function.logicalLines.last() && function.isContinuedAtEnd()
-			val message = if (isContinuedAtEnd) CONTINUED_AT_END else parsed.failure?.message()
+			val message = if (isContinuedAtEnd) CONTINUED_AT_END else parsed.failure?.takeUnless { it.isUnknownCommand }?.message()
 			message?.let { Diagnostic(this, DiagnosticLocation(function.id, ResourceKinds.FUNCTION, line.number), it) }
 		}
 	}

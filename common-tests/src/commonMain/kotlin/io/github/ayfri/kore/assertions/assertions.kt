@@ -5,8 +5,10 @@ import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.arguments.Argument
 import io.github.ayfri.kore.arguments.chatcomponents.ChatComponents
 import io.github.ayfri.kore.commands.Command
+import io.github.ayfri.kore.validation.Severity
 import io.github.ayfri.kore.validation.Validation
 import io.github.ayfri.kore.validation.checks.CommandSyntaxCheck
+import io.github.ayfri.kore.validation.checks.UnknownCommandCheck
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldMatch
 import kotlinx.io.files.Path
@@ -71,6 +73,8 @@ infix fun Command.assertsIs(string: String) = also {
 	val problems = Validation.validatePack(mapOf("data/t/function/c.mcfunction" to command)) {
 		checks.clear()
 		checks += CommandSyntaxCheck
+		checks += UnknownCommandCheck
+		this[UnknownCommandCheck] = Severity.ERROR
 	}
 	check(problems.isEmpty()) { "The game can't read `$command`: ${problems.joinToString { it.message }}. Use assertsIsInvalid if that is on purpose." }
 	recordCommand(command)

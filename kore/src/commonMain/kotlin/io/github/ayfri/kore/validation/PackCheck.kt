@@ -3,8 +3,11 @@ package io.github.ayfri.kore.validation
 /**
  * A rule run over a finished pack, right after the optimization passes and before anything is written.
  *
- * Built-in checks are `data object`s, so they are removed with `this -= UndefinedReferenceCheck` and their severity is
- * changed with `this[UndefinedReferenceCheck] = Severity.WARNING` inside `configuration { validation { } }`.
+ * Built-in checks are `data object`s, all registered in [Validation.defaultChecks], and every one has the same three modes, set
+ * inside `configuration { validation { } }` with `this[UndefinedReferenceCheck] = Severity.WARNING`, `Severity.ERROR` or
+ * `Severity.OFF`. A check at [Severity.OFF] doesn't run, `this -= UndefinedReferenceCheck` is the same. An opt-in check is one
+ * whose [defaultSeverity] is [Severity.OFF], it runs once the setting gives it another severity. A custom check is added with
+ * `this += NoTodoLines`.
  *
  * ```
  * object NoTodoLines : PackCheck {
@@ -22,7 +25,10 @@ package io.github.ayfri.kore.validation
  * Docs: https://kore.ayfri.com/docs/guides/validation
  */
 interface PackCheck {
-	/** The severity of the diagnostics of this check that don't carry another one, which [Validation.severities] can override. */
+	/**
+	 * The mode of this check when [Validation.severities] doesn't set one, and the severity of the diagnostics that don't carry
+	 * another one, which that setting overrides. [Severity.OFF] makes the check opt-in: it doesn't run until a setting gives it a severity.
+	 */
 	val defaultSeverity: Severity
 
 	/** Kebab-case name used by `# kore:ignore <id>` and in messages, e.g. `undefined-reference`. */

@@ -10,10 +10,9 @@ private const val MAIN = "data/v/function/main.mcfunction"
 
 /** The messages of `unknown-vanilla-id` for a pack made of [files], a `v:main` function holding [main] included when given. */
 private fun unknown(main: String? = null, files: Map<String, String> = emptyMap()) =
-	Validation.validatePack(files + listOfNotNull(main?.let { MAIN to it })) {
-		checks.clear()
-		checks += UnknownVanillaIdCheck
-	}.map { "${it.location.line ?: it.location} ${it.message}" }
+	Validation.validatePack(files + listOfNotNull(main?.let { MAIN to it })) { this[UnknownVanillaIdCheck] = Severity.WARNING }
+		.filter { it.check == UnknownVanillaIdCheck }
+		.map { "${it.location.line ?: it.location} ${it.message}" }
 
 private fun missing(label: String, id: String, hint: String = "") = "uses the $label `$id`, which doesn't exist in Minecraft $MINECRAFT_VERSION$hint"
 
@@ -111,7 +110,13 @@ class UnknownVanillaIdTests : FunSpec({
 		unknown("give @s minecraft:nothing", mapOf("pack.mcmeta" to """{"pack":{"pack_format":4,"description":""}}""")).shouldBeEmpty()
 	}
 
-	test("the check is opt-in") {
-		Validation.validatePack(mapOf(MAIN to "give @s minecraft:nothing")).shouldBeEmpty()
+	test("the check is off by default, and the mode set for it is the severity of every diagnostic") {
+		fun severities(mode: Severity?) = Validation.validatePack(mapOf(MAIN to "give @s minecraft:nothing")) { mode?.let { this[UnknownVanillaIdCheck] = it } }
+			.map { it.severity }
+
+		severities(null).shouldBeEmpty()
+		severities(Severity.OFF).shouldBeEmpty()
+		severities(Severity.WARNING) shouldBe listOf(Severity.WARNING)
+		severities(Severity.ERROR) shouldBe listOf(Severity.ERROR)
 	}
 })

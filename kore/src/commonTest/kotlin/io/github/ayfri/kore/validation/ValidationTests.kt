@@ -166,6 +166,42 @@ class ValidationTests : FunSpec({
 		logged { pack.runValidation() } shouldBe listOf(KoreLogger.Level.WARN to "[custom] function v:Bad Name: is not allowed")
 	}
 
+	test("a check at OFF doesn't run, and the mode of an opt-in check is the severity of the diagnostics it gives no severity") {
+		val optIn = object : PackCheck {
+			var runs = 0
+			override val defaultSeverity = Severity.OFF
+			override val id = "opt-in"
+			override fun check(index: PackIndex): List<Diagnostic> {
+				runs++
+				val location = DiagnosticLocation("v:main", ResourceKinds.FUNCTION)
+				return listOf(Diagnostic(this, location, "default"), Diagnostic(this, location, "remark", Severity.INFO))
+			}
+		}
+		val files = mapOf("data/v/function/main.mcfunction" to "say hi")
+		fun run(block: Validation.() -> Unit) = Validation.validatePack(files) {
+			this += optIn
+			block()
+		}.filter { it.check == optIn }.map { it.severity }
+
+		run {} shouldBe emptyList()
+		optIn.runs shouldBe 0
+		run { this[optIn] = Severity.ERROR } shouldBe listOf(Severity.ERROR, Severity.INFO)
+		run { this[optIn] = Severity.WARNING } shouldBe listOf(Severity.WARNING, Severity.INFO)
+		run { this[optIn] = Severity.OFF } shouldBe emptyList()
+		optIn.runs shouldBe 2
+
+		Validation.validatePack(mapOf("data/v/function/main.mcfunction" to "\$say hi")) { this[MacroCheck] = Severity.OFF }.shouldBeEmpty()
+	}
+
+	test("a check is never registered twice") {
+		val validation = Validation()
+		val count = validation.checks.size
+		validation += MacroCheck
+		validation += RemarkCheck
+		validation += RemarkCheck
+		validation.checks.size shouldBe count + 1
+	}
+
 	test("only an error fails the build, the other severities are logged") {
 		val pack = dataPack("v") {
 			function("x") {}

@@ -14,6 +14,8 @@ import io.github.ayfri.kore.validation.checks.MacroCheck
 import io.github.ayfri.kore.validation.checks.PackMcMetaCheck
 import io.github.ayfri.kore.validation.checks.UndeclaredSymbolCheck
 import io.github.ayfri.kore.validation.checks.UndefinedReferenceCheck
+import io.github.ayfri.kore.validation.checks.UnknownCommandCheck
+import io.github.ayfri.kore.validation.checks.UnknownVanillaIdCheck
 import io.github.ayfri.kore.validation.utils.PACK_MCMETA
 import io.github.ayfri.kore.validation.utils.isValidatedFile
 import io.github.ayfri.kore.validation.utils.packIndexOfFiles
@@ -23,12 +25,16 @@ import kotlinx.io.files.Path
  * Pack validation settings, enabled by default: the checks run over the files about to be written and an error stops the build
  * with a [PackValidationException], instead of leaving a file the game silently drops at `/reload`. The other diagnostics are logged.
  *
+ * Every rule has the same three modes, [Severity.ERROR], [Severity.WARNING] or [Severity.OFF], set with `this[Check] = mode`. A rule
+ * that is opt-in is one whose [PackCheck.defaultSeverity] is [Severity.OFF]: a rule at OFF doesn't run at all.
+ *
  * ```
  * configuration {
  *     validation {
- *         this -= InvalidPathCheck                       // drop a check
  *         this[UndefinedReferenceCheck] = Severity.WARNING // change its severity
- *         this += MyCheck                                // add one
+ *         this[InvalidPathCheck] = Severity.OFF            // turn a rule off, like `this -= InvalidPathCheck`
+ *         this[UnknownVanillaIdCheck] = Severity.WARNING   // turn an opt-in rule on
+ *         this += MyCheck                                  // add your own
  *         externalNamespaces += "bs"
  *         knownPacks += Path("libs/bookshelf.zip")
  *     }
@@ -37,11 +43,12 @@ import kotlinx.io.files.Path
  *
  * Docs: https://kore.ayfri.com/docs/guides/validation
  *
- * @property checks the checks to run, in order, defaulting to every built-in one
+ * @property checks the checks, in order, defaulting to every built-in one, those whose default severity is [Severity.OFF] included
  * @property enabled whether the checks run when the pack is written
  * @property externalNamespaces namespaces of other packs this pack adds files to, never reported as missing
  * @property knownPacks folders or `.zip` files of other packs whose ids count as defined, e.g. a library installed next to the pack
- * @property severities the severity of a check by [PackCheck.id], replacing its [PackCheck.defaultSeverity] on the diagnostics that carry it
+ * @property severities the severity of a check by [PackCheck.id]: [Severity.OFF] skips the check, another one replaces the
+ * [PackCheck.defaultSeverity] on the diagnostics that carry it, which is all of them for a check whose default is [Severity.OFF]
  */
 data class Validation(
 	val checks: MutableList<PackCheck> = defaultChecks(),
@@ -50,19 +57,25 @@ data class Validation(
 	val knownPacks: MutableList<Path> = mutableListOf(),
 	val severities: MutableMap<String, Severity> = mutableMapOf(),
 ) {
-	/** Appends a custom check, running after the ones already registered. */
+	/** Appends a custom check, running after the ones already registered, unless it is one of them. */
 	operator fun plusAssign(check: PackCheck) {
-		checks += check
+		if (check !in checks) checks += check
 	}
 
-	/** Removes a check, by identity or by [PackCheck.id]. */
+	/** Removes a check, by identity or by [PackCheck.id], which is the same as `this[check] = Severity.OFF`. */
 	operator fun minusAssign(check: PackCheck) {
 		checks.removeAll { it == check || it.id == check.id }
 	}
 
 	/**
-	 * Reports the diagnostics of [check] that carry its [PackCheck.defaultSeverity] with [severity]. The ones a check gives
-	 * another severity on purpose keep it, so `this[CommandSyntaxCheck] = Severity.ERROR` leaves its `INFO` remarks alone.
+	 * Sets the mode of [check]: [Severity.OFF] skips it, another severity reports the diagnostics of [check] that carry its
+	 * [PackCheck.defaultSeverity] with it, which is all of them for an opt-in check whose default is [Severity.OFF]. The ones a check
+	 * gives another severity on purpose keep it, so `this[CommandSyntaxCheck] = Severity.ERROR` leaves its `INFO` remarks alone.
+	 *
+	 * ```
+	 * this[UnknownVanillaIdCheck] = Severity.WARNING // runs, its diagnostics are warnings
+	 * this[MacroCheck] = Severity.OFF                // doesn't run
+	 * ```
 	 */
 	operator fun set(check: PackCheck, severity: Severity) {
 		severities[check.id] = severity
@@ -77,6 +90,8 @@ data class Validation(
 			PackMcMetaCheck,
 			UndeclaredSymbolCheck,
 			UndefinedReferenceCheck,
+			UnknownCommandCheck,
+			UnknownVanillaIdCheck,
 		)
 
 		/**
@@ -151,6 +166,7 @@ private fun Validation.collect(packFiles: PackFiles, mergedPacks: List<Path> = e
 	val suppressed = packFiles.suppressed.mapNotNull { (path, ids) -> parsePackFilePath(path)?.let { DiagnosticLocation(it.id, it.folder) to ids } }.toMap()
 
 	return checks
+		.filter { (severities[it.id] ?: it.defaultSeverity) != Severity.OFF }
 		.flatMap { check ->
 			runCatching { check.check(index).map { it.withSeverityOf(severities) } }.getOrElse { listOf(it.asDiagnostic(check)) }
 		}

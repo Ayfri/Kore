@@ -15,6 +15,8 @@ private const val MAX_EXPECTATIONS = 4
  * @property found the word at [column], empty at the end of the command and on an extra space
  * @property hint the [didYouMean] of [found] among the commands and literals that could have been there, empty without any
  * @property isAtEnd whether [column] is right after the command
+ * @property isUnknownCommand whether [found] is a word where a command goes that the tree doesn't have: not the end of the line, a
+ * space, nor a leading `/` or `//` of the line, which `command-syntax` keeps reporting
  */
 internal class SyntaxFailure(
 	val column: Int,
@@ -22,6 +24,7 @@ internal class SyntaxFailure(
 	val found: String,
 	val hint: String,
 	val isAtEnd: Boolean,
+	val isUnknownCommand: Boolean,
 )
 
 /**
@@ -102,6 +105,7 @@ internal class CommandSyntax(private val tree: CommandTree) {
 				found = found,
 				hint = didYouMean(found, literals),
 				isAtEnd = furthest == line.length,
+				isUnknownCommand = expected.singleOrNull() == COMMAND && found.isNotEmpty() && !(furthest == 0 && found.startsWith('/')),
 			)
 		}
 
