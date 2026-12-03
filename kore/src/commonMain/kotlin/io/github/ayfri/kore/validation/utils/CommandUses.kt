@@ -30,8 +30,14 @@ internal data class Reference(val arguments: String?, val id: String, val kind: 
  * @property references the calls and uses of the line and of the commands of its click events, none when it can't be read
  * @property symbols the objectives, teams and bossbars of the line, and for one that can't be read the kinds whose declaration it
  * may hold, as a declaration without a name
+ * @property registryIds the ids of the game the line names where only a block, an item, an entity type or a mob effect can be
  */
-internal class ParsedLine(val failure: SyntaxFailure?, val references: List<Reference>, val symbols: List<Symbol>) {
+internal class ParsedLine(
+	val failure: SyntaxFailure?,
+	val references: List<Reference>,
+	val symbols: List<Symbol>,
+	val registryIds: List<RegistryId> = emptyList(),
+) {
 	companion object {
 		val EMPTY = ParsedLine(null, emptyList(), emptyList())
 	}
@@ -49,6 +55,17 @@ private fun isName(name: String) = name.isNotEmpty() && name.all { it in '0'..'9
 
 private val registryKinds = mapOf("minecraft:advancement" to ResourceKinds.ADVANCEMENT, "minecraft:recipe" to ResourceKinds.RECIPE)
 
+/** The registry of the id an argument starts with, which options (`[...]`) and NBT (`{...}`) may follow. */
+private val idParsers = mapOf(
+	"minecraft:block_predicate" to "block",
+	"minecraft:block_state" to "block",
+	"minecraft:item_predicate" to "item",
+	"minecraft:item_stack" to "item",
+)
+
+/** The registry of a `minecraft:resource` argument, by its `registry` property: only those with a list of the game ids. */
+private val resourceKinds = mapOf("minecraft:entity_type" to "entity_type", "minecraft:mob_effect" to "mob_effect")
+
 /** Removing isn't a use: a pack cleaning up the symbols of its older versions no longer creates them. */
 private val removals = setOf("bossbar remove", "objectives remove", "players reset", "team remove")
 
@@ -58,12 +75,15 @@ private val selectorParsers = setOf("minecraft:entity", "minecraft:game_profile"
 /** The arguments [readUses] looks into, the others being left as they are, without even cutting their text out. */
 private val readParsers = setOf(
 	"brigadier:string",
+	"minecraft:block_predicate",
 	"minecraft:function",
+	"minecraft:item_predicate",
 	"minecraft:loot_modifier",
 	"minecraft:loot_predicate",
 	"minecraft:loot_table",
 	"minecraft:nbt_path",
 	"minecraft:objective",
+	"minecraft:resource",
 	"minecraft:resource_key",
 	"minecraft:resource_location",
 	"minecraft:team",
@@ -96,6 +116,7 @@ private fun selectorBodies(text: String) = buildList {
  */
 internal fun readUses(parts: List<CommandPart>, isMacro: Boolean, parse: (String) -> ParsedLine): ParsedLine {
 	val references = mutableListOf<Reference>()
+	val registryIds = mutableListOf<RegistryId>()
 	val symbols = mutableListOf<Symbol>()
 
 	/** The words the command starts with, up to its first argument. */
@@ -108,6 +129,10 @@ internal fun readUses(parts: List<CommandPart>, isMacro: Boolean, parse: (String
 		if (idPattern.matches(id)) references += Reference(arguments, id, kind)
 	}
 
+	fun registry(kind: String, word: String) {
+		registryId(kind, word)?.let { registryIds += it }
+	}
+
 	fun symbol(kind: SymbolKind, name: String, isDeclaration: Boolean = false) {
 		if (isRemoval) return
 		when {
@@ -116,7 +141,7 @@ internal fun readUses(parts: List<CommandPart>, isMacro: Boolean, parse: (String
 		}
 	}
 
-	/** The `scores`, `team`, `predicate` and `advancements` options of the selectors in [text]. */
+	/** The `scores`, `team`, `predicate`, `advancements` and `type` options of the selectors in [text]. */
 	fun selectorOptions(text: String) = selectorBodies(text).forEach { body ->
 		Selectors.splitArguments(body).orEmpty().forEach { option ->
 			val value = option.substringAfter('=', "").trim()
@@ -127,6 +152,7 @@ internal fun readUses(parts: List<CommandPart>, isMacro: Boolean, parse: (String
 				"predicate" -> reference(ResourceKinds.PREDICATE, value.removePrefix("!").trim())
 				"scores" -> keys().forEach { symbol(SymbolKind.OBJECTIVE, it) }
 				"team" -> symbol(SymbolKind.TEAM, value.removePrefix("!").trim())
+				"type" -> registry("entity_type", value.removePrefix("!").trim())
 			}
 		}
 	}
@@ -171,6 +197,10 @@ internal fun readUses(parts: List<CommandPart>, isMacro: Boolean, parse: (String
 			"minecraft:loot_table" -> reference(ResourceKinds.LOOT_TABLE, text)
 			"minecraft:nbt_path" -> if (head.startsWith("data ") && (text == "data" || text.startsWith("data."))) isStored = true
 			"minecraft:objective" -> symbol(SymbolKind.OBJECTIVE, text)
+			"minecraft:block_predicate", "minecraft:block_state", "minecraft:item_predicate", "minecraft:item_stack" ->
+				registry(idParsers.getValue(parser), text.takeWhile { it != '[' && it != '{' })
+
+			"minecraft:resource" -> resourceKinds[part.props["registry"]]?.let { registry(it, text) }
 			"minecraft:resource_key" -> registryKinds[part.props["registry"]]?.let { reference(it, text) }
 			"minecraft:resource_location" ->
 				if (before == "bossbar" || isFirstArgument && head.startsWith("bossbar ")) symbol(SymbolKind.BOSSBAR, text, head == "bossbar add")
@@ -184,9 +214,10 @@ internal fun readUses(parts: List<CommandPart>, isMacro: Boolean, parse: (String
 		if (!isStored) clickCommands(parser, text).forEach { command ->
 			val nested = parse(if (isMacro) "\$$command" else command)
 			references += nested.references.map { it.copy(arguments = null) }
+			registryIds += nested.registryIds
 			symbols += nested.symbols
 		}
 	}
 
-	return ParsedLine(null, references.distinct(), symbols)
+	return ParsedLine(null, references.distinct(), symbols, registryIds.distinct())
 }

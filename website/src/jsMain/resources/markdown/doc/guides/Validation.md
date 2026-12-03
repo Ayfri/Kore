@@ -45,7 +45,9 @@ It also takes a `Path`, and a `Map<String, String>` of file path to content for 
 The optional last argument tunes the rules like the [settings](#settings). A pack nested in a folder (`repo-main/data/...`)
 is found.
 
-## The seven rules
+## The rules
+
+Seven run by default, `unknown-vanilla-id` is [opt-in](#opt-in-a-typo-in-a-game-id).
 
 | Id                    | Default | Catches                                                                                                   |
 |-----------------------|---------|-----------------------------------------------------------------------------------------------------------|
@@ -56,6 +58,7 @@ is found.
 | `pack-mcmeta`         | error   | A `pack.mcmeta` the game can't read                                                                       |
 | `undeclared-symbol`   | warning | A scoreboard objective, team or bossbar that is used and never created                                    |
 | `undefined-reference` | error   | A function, tag, advancement, predicate, loot table, item modifier or recipe the pack never defines       |
+| `unknown-vanilla-id`  | off     | A `minecraft:` block, item, entity type, mob effect or tag of them the game doesn't have                  |
 
 `undefined-reference` reads function calls, `run_command` click events and dialog actions, function tags, advancements,
 enchantments and the predicate and modifier fields of loot tables. Only the namespaces the pack **owns** are checked (it
@@ -113,6 +116,23 @@ It stays silent for a kind the pack never creates at all (it comes from another 
 
 Declare `"min_format": {{mc.packFormatMajor}}, "max_format": {{mc.packFormatMajor}}`. Packs made for 1.21.8 and older
 only declare `pack_format` and are valid for those versions. A Kore pack writes this file for you.
+
+### Opt-in: a typo in a game id
+
+```kotlin
+validation { this += UnknownVanillaIdCheck }
+function("main") { addLine("give @s minecraft:diamnd_sword") }
+```
+
+```
+[unknown-vanilla-id] function my_pack:main, line 1: uses the item `minecraft:diamnd_sword`, which doesn't exist in Minecraft {{mc.version}}, did you mean `minecraft:diamond_sword`?
+```
+
+It is a warning, off by default. It reads a `minecraft:` id (or one without namespace) only where the registry is certain:
+`setblock`, `give`, `clear`, `summon`, `effect`, the `type=` of selectors, block, item and entity type tags, the items of loot
+tables and recipes. Components and NBT after an id, other namespaces, `#tags` defined by the pack or a `knownPacks` entry and
+packs for other versions are never reported. A pack imported with [bindings](/docs/advanced/bindings) is a `knownPacks` entry
+too: give it the same folder or `.zip`.
 
 ## Settings
 
@@ -178,7 +198,7 @@ pack never defines. `# kore:ignore no-todo-lines` works on it too.
 
 ## Limits
 
-- **Registries aren't read.** `give @s minecraft:dimond` passes, and so do selector option names (`@e[typ=pig]`).
+- **Registries** are read only by `unknown-vanilla-id`. Selector option names (`@e[typ=pig]`) aren't.
 - **Permission levels aren't read.** `op Steve` passes, whatever the `function-permission-level` of the server.
 - **Text components** are read only for the `run_command` of click events and dialog actions.
 - **Merged packs** count as known packs, and their own files aren't checked.

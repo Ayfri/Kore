@@ -26,6 +26,12 @@ internal object ResourceScanner {
 	private val loaderConditionKeys = setOf("fabric:load_conditions", "neoforge:conditions")
 	private val predicateHolders = itemModifierHolders + ResourceKinds.PREDICATE
 
+	/** The fields of a recipe that hold an item or an item tag. */
+	private val recipeIngredients = listOf("addition", "base", "ingredient", "ingredients", "input", "material", "template")
+
+	/** The tags of a registry the game knows the ids of, by data folder. */
+	private val tagRegistries = mapOf("tags/block" to "block", "tags/entity_type" to "entity_type", "tags/item" to "item")
+
 	/** The references of [resource] and its symbols, the commands being read with [parse]. */
 	fun scan(resource: ValidatedResource, parse: (String) -> ParsedLine): ParsedLine {
 		val references = mutableListOf<Reference>()
@@ -39,8 +45,30 @@ internal object ResourceScanner {
 			}
 		}
 
+		val registryIds = mutableListOf<RegistryId>()
+
+		/** Reports [element], or each of its elements when it is a list, as an id of the registry [kind]. */
+		fun registry(kind: String, element: JsonElement?) {
+			(element as? JsonArray ?: listOfNotNull(element)).mapNotNull { it.string() }.forEach { word ->
+				registryId(kind, word)?.let { registryIds += it }
+			}
+		}
+
 		val root = resource.json as? JsonObject
 		val rewards = root?.get("rewards") as? JsonObject
+
+		tagRegistries[resource.kind]?.let { kind ->
+			(root?.get("values") as? JsonArray)?.forEach { value ->
+				val entry = value as? JsonObject
+				if ((entry?.get("required") as? JsonPrimitive)?.content != "false") registry(kind, entry?.get("id") ?: value)
+			}
+		}
+
+		if (resource.kind == ResourceKinds.RECIPE && root?.get("type").string()?.removePrefix("minecraft:")?.contains(':') == false) {
+			registry("item", (root?.get("result") as? JsonObject)?.get("id"))
+			recipeIngredients.forEach { registry("item", root?.get(it)) }
+			(root?.get("key") as? JsonObject)?.values?.forEach { registry("item", it) }
+		}
 
 		when (resource.kind) {
 			ResourceKinds.ADVANCEMENT -> {
@@ -64,9 +92,19 @@ internal object ResourceScanner {
 			}
 
 			read(resource.kind, json) { kind, element -> ids(kind, element) }
+
+			if (resource.kind == ResourceKinds.LOOT_TABLE) {
+				val type = json["type"].string()?.removePrefix("minecraft:")
+				if (type == "item") registry("item", json["name"])
+				if (type == "tag") json["name"].string()?.let { registry("item", JsonPrimitive("#$it")) }
+			}
+
+			if (resource.kind in predicateHolders && json["condition"].string()?.removePrefix("minecraft:") == "block_state_property") {
+				registry("block", json["block"])
+			}
 		}
 
-		return ParsedLine(null, references.distinct(), symbols)
+		return ParsedLine(null, references.distinct(), symbols, registryIds.distinct())
 	}
 
 	/** Visits every object of [element] outside user data. */

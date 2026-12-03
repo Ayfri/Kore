@@ -59,6 +59,7 @@ suspend fun main(args: Array<String>) {
 	downloadDefaultDatapackVersion()
 	downloadGamerules()
 	downloadItemComponentTypes()
+	downloadVanillaIds()
 	val allGenerators = launchAllSimpleGenerators()
 	generateDatapackFolderRegistry(allGenerators)
 	val tagArguments = launchArgumentTypeGenerators()

@@ -3,6 +3,7 @@ package io.github.ayfri.kore.validation
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.generated.DEFAULT_PACK_FORMAT
 import io.github.ayfri.kore.generated.MINECRAFT_VERSION
+import io.github.ayfri.kore.validation.checks.UnknownVanillaIdCheck
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -65,6 +66,21 @@ class ExternalPackFilesTests : FunSpec({
 		)
 		Validation.validatePack(main.absolutePath) { knownPacks += Path(library.absolutePath) }.map { it.message } shouldBe
 			listOf("calls `v:missing`, which the pack never defines")
+	}
+
+	test("a tag a known pack defines isn't reported by unknown-vanilla-id") {
+		val main = File(root, "tag_main_pack")
+		File(main, "data/v/function/main.mcfunction").apply { parentFile.mkdirs() }.writeText("clear @s #minecraft:from_library")
+		val library = File(root, "tag_library_pack")
+		File(library, "data/minecraft/tags/item/from_library.json").apply { parentFile.mkdirs() }.writeText("""{"values":["minecraft:stick"]}""")
+
+		fun messages(block: Validation.() -> Unit) = Validation.validatePack(main.absolutePath) {
+			checks = mutableListOf(UnknownVanillaIdCheck)
+			block()
+		}.map { it.message }
+
+		messages {} shouldBe listOf("uses the item tag `#minecraft:from_library`, which doesn't exist in Minecraft $MINECRAFT_VERSION")
+		messages { knownPacks += Path(library.absolutePath) } shouldBe emptyList()
 	}
 
 	test("a path that doesn't exist is an error") {
