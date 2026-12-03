@@ -6,7 +6,7 @@ import io.github.ayfri.kore.commands.Command
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.function
 import io.github.ayfri.kore.functions.generatedFunction
-import io.github.ayfri.kore.generated.arguments.LootTableOrTagArgument
+import io.github.ayfri.kore.generated.arguments.types.LootTableArgument
 import io.github.ayfri.kore.generated.arguments.types.RecipeArgument
 import io.github.ayfri.kore.serializers.InlinableList
 import kotlinx.serialization.Serializable
@@ -24,7 +24,7 @@ data class AdvancementReward(
 	/** The function to be called when the advancement is completed. */
 	var function: FunctionArgument? = null,
 	/** The loot tables, or `#tag`, rolled when the advancement is completed. */
-	var loot: InlinableList<LootTableOrTagArgument>? = null,
+	var loot: InlinableList<LootTableArgument>? = null,
 	/** The recipes to be unlocked when the advancement is completed. */
 	var recipes: List<RecipeArgument>? = null,
 )
@@ -47,13 +47,13 @@ fun AdvancementReward.function(name: String? = null, block: Function.() -> Comma
 }
 
 /**
- * Set the loot table rewards, loot table IDs or loot table tags.
+ * Set the loot table rewards, as loot table IDs: the game doesn't take loot table tags here.
  *
  * ```
  * loots(LootTables.Chests.IGLOO_CHEST)  // "loot": "minecraft:chests/igloo_chest"
  * ```
  */
-fun AdvancementReward.loots(vararg loot: LootTableOrTagArgument) {
+fun AdvancementReward.loots(vararg loot: LootTableArgument) {
 	this.loot = loot.toList()
 }
 

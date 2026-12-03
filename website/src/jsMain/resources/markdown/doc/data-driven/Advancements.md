@@ -444,7 +444,7 @@ advancement("rewarding_advancement") {
 | `loot`       | `InlinableList<LootTableOrTagArgument>?` | Loot tables or `#tag` to roll, one is written without a list |
 | `recipes`    | `List<RecipeArgument>?`                  | Recipes to unlock                                            |
 
-`loots(...)` takes loot table IDs and loot table tags. Recipe tags aren't possible because the game doesn't load tags for recipes.
+`loots(...)` takes loot table IDs. Tags aren't possible for loot tables here nor for recipes because the game reads plain IDs in `rewards`.
 
 ### Function Rewards
 

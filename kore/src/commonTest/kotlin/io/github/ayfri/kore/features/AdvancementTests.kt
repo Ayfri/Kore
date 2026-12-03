@@ -1307,7 +1307,9 @@ private fun DataPack.allTriggersTests() {
 		criteria {
 			playerShearedEquipment("player_sheared_equipment") {
 				entity {
-					entityType(EntityTypes.SHEEP)
+					conditionEntity {
+						entityType(EntityTypes.SHEEP)
+					}
 				}
 				item {
 					items = listOf(Items.WHITE_WOOL)
@@ -1322,7 +1324,11 @@ private fun DataPack.allTriggersTests() {
 					"trigger": "minecraft:player_sheared_equipment",
 					"conditions": {
 						"entity": {
-							"minecraft:entity_type": "minecraft:sheep"
+							"type": "minecraft:entity_properties",
+							"entity": "this",
+							"predicate": {
+								"minecraft:entity_type": "minecraft:sheep"
+							}
 						},
 						"item": {
 							"items": "minecraft:white_wool"
@@ -1429,7 +1435,7 @@ private fun DataPack.allTriggersTests() {
 			recipeUnlocked("has_the_recipe", Recipes.OAK_BOAT)
 		}
 		rewards {
-			loots(LootTables.Chests.IGLOO_CHEST, LootTableTagArgument("chests", "my_pack"))
+			loots(LootTables.Chests.IGLOO_CHEST, LootTables.Chests.SIMPLE_DUNGEON)
 		}
 	}
 	advancements.last() assertsIs """
@@ -1445,7 +1451,7 @@ private fun DataPack.allTriggersTests() {
 			"rewards": {
 				"loot": [
 					"minecraft:chests/igloo_chest",
-					"#my_pack:chests"
+					"minecraft:chests/simple_dungeon"
 				]
 			}
 		}
