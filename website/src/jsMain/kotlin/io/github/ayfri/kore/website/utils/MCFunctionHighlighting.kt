@@ -33,8 +33,12 @@ private fun quotedKey() = token(RegExp("(?:$QUOTED_STRING)(?=\\s*[:=])"), greedy
 
 private fun resourceName() = token(RegExp(RESOURCE_NAME), alias = "function")
 
+/** A macro argument, `$(name)`, anywhere on a macro line, strings and compounds included. */
+private fun placeholder() = token(RegExp("\\$\\(\\w*\\)"), greedy = true, alias = "class-name")
+
 /** SNBT and JSON compounds and lists, `{CustomNameVisible:1b,scale:[2.0f]}` or `{"text":"hi"}`: keys are properties, `1b` is one number. */
 private fun compoundBody() = grammar(
+	"placeholder" to placeholder(),
 	"quotedKey" to quotedKey(),
 	"string" to quotedString(),
 	"property" to RegExp("[\\w.+-]+(?=\\s*[:=])"),
@@ -47,6 +51,7 @@ private fun compoundBody() = grammar(
 
 /** Contents of `[...]` after an ID or in a JSON text list: block states, item components, NBT path filters. */
 private fun bracketBody() = grammar(
+	"placeholder" to placeholder(),
 	"string" to quotedString(),
 	"compound" to token(RegExp(COMPOUND), greedy = true, inside = compoundBody()),
 	"property" to RegExp("[\\w.:/+-]+(?=\\s*=)"),
@@ -59,6 +64,7 @@ private fun bracketBody() = grammar(
 
 /** Contents of an `@a[...]` target selector. */
 private fun selectorArguments() = grammar(
+	"placeholder" to placeholder(),
 	"string" to quotedString(),
 	"compound" to token(RegExp(COMPOUND), greedy = true, inside = compoundBody()),
 	"selector-tag" to token(RegExp("\\w+(?=\\s*=)"), alias = "keyword"),
@@ -70,19 +76,31 @@ private fun selectorArguments() = grammar(
 	"punctuation" to RegExp("[\\[\\]]"),
 )
 
+/** Where a command name starts: the line start, after the `$` of a macro line, or after `run`. */
+private const val COMMAND_START = "(^\\s*\\$?\\s?|\\brun\\s+)"
+
 /**
  * Registers the `mcfunction` grammar. Token order is matching order, so the most specific ones come first: strings, selectors,
- * compounds and brackets are greedy and run before the word-level tokens, which would otherwise match inside them.
+ * compounds and brackets are greedy and run before the word-level tokens, which would otherwise match inside them. Macro lines, the
+ * command after `run`, the free text of `say` and score holders follow the MinecraftCommands/syntax-mcfunction grammar.
  */
 fun initMCFunctionHighlighting() {
 	Prism.languages["mcfunction"] = grammar(
 		"comment" to token(RegExp("^\\s*#.*$", "m"), greedy = true),
-		"command" to token(RegExp("^\\s*([a-z_]+)(?=\\s|$)", "m"), alias = "keyword"),
-		"string" to token(RegExp(ESCAPED_STRING), greedy = true),
+		"placeholder" to placeholder(),
+		"say-text" to token(
+			RegExp("(${COMMAND_START}say\\s).+", "m"), lookbehind = true, greedy = true, alias = "string", inside = grammar("placeholder" to placeholder())
+		),
+		/** Greedy, else Prism retries `^` at the start of every text left between tokens and takes `at` or `run` for a command. */
+		"command" to token(RegExp("$COMMAND_START[a-z_]+(?=\\s|$)", "m"), lookbehind = true, greedy = true, alias = "keyword"),
+		"macro-prefix" to token(RegExp("^\\s*\\$", "m"), alias = "keyword"),
+		"string" to token(RegExp(ESCAPED_STRING), greedy = true, inside = grammar("placeholder" to placeholder())),
 		"selector" to token(RegExp("@[aenprs](?:$BRACKETS)?"), greedy = true, alias = "class-name", inside = selectorArguments()),
 		"compound" to token(RegExp(COMPOUND), greedy = true, inside = compoundBody()),
 		"brackets" to token(RegExp(BRACKETS), greedy = true, inside = bracketBody()),
 		"resourceName" to resourceName(),
+		/** Fake players such as `$timer` or `#max`, which hold scores without being an entity. */
+		"score-holder" to token(RegExp("(^|\\s)[#$%][\\w.#%$-]+"), lookbehind = true, alias = "constant"),
 		"range" to token(RegExp(ELLIPSIS_OR_RANGE), alias = "operator"),
 		"coordinate" to token(RegExp("[~^]|(?<!\\w)$NUMBER"), alias = "number"),
 		"operator" to token(RegExp("[\\-%?!+*<>\\/|&=.:,;]"), alias = "operator"),
