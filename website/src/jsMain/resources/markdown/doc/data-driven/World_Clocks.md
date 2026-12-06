@@ -123,6 +123,7 @@ function("my_func") {
 | `time.queryRepetitions(tl)`    | `time query <ns>:<tl> repetition`  | Output how many times the timeline has looped |
 | `time.queryTime()`             | `time query time`                  | Output the total ticks of the clock           |
 | `time.queryGameTime()`         | `time query gametime`              | Output the ticks the world has run for        |
+| `time.rate(2.0f)`              | `time rate 2`                      | Run the day-night cycle twice as fast         |
 
 ### Targeting a Specific Clock with `time.of(clock)`
 
@@ -148,7 +149,7 @@ function("advance_season") {
 ```
 
 `time.of(clock)` returns a `TimeWithClock` instance. It supports the same `add`, `pause`,
-`resume`, `set`, `query`, `queryRepetitions`, and `queryTime` methods as the default `Time` DSL. `queryGameTime` isn't
+`resume`, `set`, `query`, `queryRepetitions`, `queryTime` and `rate` methods as the default `Time` DSL. `queryGameTime` isn't
 possible on a clock because the game time belongs to the world, not to a clock.
 
 ---

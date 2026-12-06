@@ -176,9 +176,6 @@ gamemode survival @a[limit=1,name=Steve]
 The `time` command controls world clocks. Time is measured in [ticks](/docs/concepts/time) (20 ticks = 1 second,
 24 000 ticks = 1 Minecraft day). The `time` property on a `Function` returns a `Time` DSL scope.
 
-For a full reference covering world clocks, timelines, time markers, and the `timeCheck` predicate, see
-[World Clocks](/docs/data-driven/world-clocks).
-
 #### Basic Time Operations
 
 ```kotlin
@@ -192,6 +189,7 @@ function("time_control") {
 	time.queryRepetitions(Timelines.DAY) // days elapsed, the loops of the day timeline
 	time.queryTime()                     // total ticks of the clock
 	time.queryGameTime()                 // total ticks since the world was created
+	time.rate(2.0f)                      // days pass twice as fast, 0 freezes the sun and moon, 1000 at most
 }
 ```
 
@@ -207,101 +205,11 @@ time set 6000
 time query minecraft:day repetition
 time query time
 time query gametime
-```
-
-#### Querying Timelines
-
-Use `query(timeline)` to read a timeline's progress, and `queryRepetitions(timeline)` to read how many times
-it has looped:
-
-```kotlin
-function("time_query_timeline") {
-	time.query(Timelines.DAY)
-	time.queryRepetitions(Timelines.DAY)
-}
-```
-
-Generated output:
-
-```mcfunction
-time query minecraft:day
-time query minecraft:day repetition
-```
-
-#### Setting the Day-Night Cycle Rate
-
-Use `rate(rate)` to control how fast the day-night cycle progresses. `1` is the default speed, `0` freezes the cycle,
-and the maximum is `1000`. This is independent of the server tick rate:
-
-```kotlin
-function("time_rate") {
-	time.rate(1.0f) // default speed
-	time.rate(0.0f) // sun and moon stop moving, but the world still ticks
-	time.rate(2.0f) // days pass twice as fast
-	time.rate(0.5f) // days pass half as fast
-}
-```
-
-Generated output:
-
-```mcfunction
-time rate 1
-time rate 0
 time rate 2
-time rate 0.5
 ```
 
-#### Setting to a Time Marker
-
-`TimeMarkerArgument` (created with the `timeMarker()` factory) references a named tick position defined inside
-a timeline. Pass it to `time.set()` to jump the clock to that position:
-
-```kotlin
-function("skip_to_noon") {
-	time.set(timeMarker("noon", "mymod"))
-}
-```
-
-Generated output:
-
-```mcfunction
-time set mymod:noon
-```
-
-#### Targeting a Specific Clock with `time.of(clock)`
-
-When your datapack defines multiple [world clocks](/docs/data-driven/world-clocks), use `time.of(clock)` to
-scope every subcommand to that clock. It returns a `TimeWithClock` instance that mirrors the full `Time` API:
-
-```kotlin
-val seasonClock = worldClock("season")
-
-function("season_control") {
-	time.of(seasonClock).add(6000)
-	time.of(seasonClock).pause()
-	time.of(seasonClock).resume()
-	time.of(seasonClock).set(TimePeriod.DAY)
-	time.of(seasonClock).set(timeMarker("summer", "mymod"))
-	time.of(seasonClock).query(Timelines.DAY)
-	time.of(seasonClock).queryRepetitions(Timelines.DAY)
-	time.of(seasonClock).queryTime()
-	time.of(seasonClock).rate(2.0f)
-}
-```
-
-Generated output:
-
-```mcfunction
-time of my_datapack:season add 6000
-time of my_datapack:season pause
-time of my_datapack:season resume
-time of my_datapack:season set day
-time of my_datapack:season set mymod:summer
-time of my_datapack:season query minecraft:day
-time of my_datapack:season query minecraft:day repetition
-time of my_datapack:season query time
-time of my_datapack:season rate 2
-```
+Clocks other than the default one (`time.of(clock)`), timelines and time markers are covered on
+[World Clocks](/docs/data-driven/world-clocks#the--time-command).
 
 ### Weather Command
 
