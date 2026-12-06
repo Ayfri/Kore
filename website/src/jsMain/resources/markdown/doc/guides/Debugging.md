@@ -36,18 +36,8 @@ build constant.
 ## Reading generated function names
 
 The functions you name with `function("give_reward")` keep their name. The ones Kore creates for you land in
-`data/<namespace>/function/generated_scopes/`, named after a hash of their body:
-
-| Created by                                                       | File name                     |
-|------------------------------------------------------------------|-------------------------------|
-| `execute { run { ... } }` / `returnRun { }` with several lines   | `<calling function>_<hash>`   |
-| `load { }` / `tick { }` without a name                           | `load_<hash>` / `tick_<hash>` |
-| `schedule` with a block                                          | `schedule_<hash>`             |
-| `hashedGeneratedFunction("on_click") { }`                        | `on_click_<hash>`             |
-
-A `run { }` block of `my_ns:shop/buy` lands in `my_ns:generated_scopes/buy_<hash>`, in the namespace of the function
-calling it. The hash only depends on the commands inside, so the same body gets the same name on every build, and two
-places producing the same body share one file, named after the first caller. Changing one command changes the name.
+`generated_scopes/`, named after a hash of their body, see [Generated Functions](/docs/commands/functions#generated-functions)
+for each name. Changing one command changes the name.
 
 With `generateCommentOfGeneratedFunctionCall` on, each generated function starts with the functions calling it:
 

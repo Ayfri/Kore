@@ -248,13 +248,19 @@ execute {
 
 This will generate a function that will be called by the `execute` command.
 
-> Note: The generated functions will be generated inside a folder named `generated_scopes` in the `functions` folder.
-> You can change the folder to whatever you want in [Configuration](/docs/guides/configuration).
+Generated functions land in `data/<namespace>/function/generated_scopes/` (the folder is a
+[configuration](/docs/guides/configuration) setting), in the namespace of the function creating them, named after a hash
+of their body:
 
-> Note: The generated function lands in the namespace of the function holding the `execute`, named
-> `<calling function>_<hash>`, where `<hash>` is a hash of the function body (`load_<hash>`, `tick_<hash>` and
-> `schedule_<hash>` for the other builders). The same body always gets the same name, on every run and platform, and
-> two builders producing the same body reuse a single function, named after the first one.
+| Created by                                                     | File name                     |
+|----------------------------------------------------------------|-------------------------------|
+| `execute { run { ... } }` / `returnRun { }` with several lines | `<calling function>_<hash>`   |
+| `load { }` / `tick { }` without a name                         | `load_<hash>` / `tick_<hash>` |
+| `schedule` with a block                                        | `schedule_<hash>`             |
+| `hashedGeneratedFunction("on_click") { }`                      | `on_click_<hash>`             |
+
+A `run { }` block of `my_ns:shop/buy` lands in `my_ns:generated_scopes/buy_<hash>`. The same body gets the same name on
+every build and platform, and two places producing the same body share one file, named after the first one.
 
 Your own builders get the same naming with `hashedGeneratedFunction(prefix)`, which names the function
 `<prefix>_<hash of its body>`. `generatedFunctionName(prefix, lines)` returns that name alone, for a function you
