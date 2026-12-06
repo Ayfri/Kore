@@ -37,9 +37,7 @@ data class Tag<out T : TaggedResourceLocationArgument>(
 ) : Generator("tags") {
 	override fun generateJson(dataPack: DataPack) = dataPack.jsonEncoder.encodeToString(TagSerializer, this)
 
-	override fun getPathFromDataDir(dir: Path, namespace: String): Path {
-		return dir.resolve(namespace, resourceFolder, type, "$fileName.json")
-	}
+	override fun getPathFromDataDir(dir: Path, namespace: String) = dir.resolve(namespace, resourceFolder, type, "$fileName.json")
 
 	operator fun plusAssign(value: TagEntry) {
 		values += value
