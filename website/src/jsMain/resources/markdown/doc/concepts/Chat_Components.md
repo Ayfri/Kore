@@ -195,7 +195,8 @@ In-game output:<br>
 
 Hover events display extra information when the text is hovered over, it can be either text, an item, or an entity. Use
 `showText` to display text, `showItem` to display an item, and `showEntity` to display an entity.<br>
-Note that to show an entity, you have to have its UUID as a string.
+To show an entity, `showEntity(type, name, uuid)` needs its type and its UUID, as a `uuid(...)` or an int array: the game
+refuses a hover event missing either, so a selector can't be used.
 
 ### Hover Event Example
 

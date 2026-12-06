@@ -16,12 +16,12 @@ data class ContentsEntityUUID(
 	var id: String,
 	/** Optional display name shown above the entity type in the tooltip. */
 	var name: ChatComponent? = null,
-	/** UUID of the entity as a hyphenated string. */
-	var uuid: String? = null,
+	/** UUID of the entity as a hyphenated string, required by the game. */
+	var uuid: String,
 ) : Contents {
 	override fun toNbtTag() = nbt {
 		this["id"] = id
 		name?.let { this["name"] = it.toNbtTag() }
-		uuid?.let { this["uuid"] = it }
+		this["uuid"] = uuid
 	}
 }

@@ -2,6 +2,7 @@ package io.github.ayfri.kore.serialization
 
 import io.github.ayfri.kore.arguments.actions.*
 import io.github.ayfri.kore.arguments.chatcomponents.*
+import io.github.ayfri.kore.arguments.chatcomponents.hover.showEntity
 import io.github.ayfri.kore.arguments.chatcomponents.hover.showItem
 import io.github.ayfri.kore.arguments.chatcomponents.hover.showText
 import io.github.ayfri.kore.arguments.colors.Color
@@ -22,6 +23,7 @@ import io.github.ayfri.kore.features.predicates.predicate
 import io.github.ayfri.kore.features.predicates.sub.components
 import io.github.ayfri.kore.generated.Atlases
 import io.github.ayfri.kore.generated.Dialogs
+import io.github.ayfri.kore.generated.EntityTypes
 import io.github.ayfri.kore.generated.Items
 import io.github.ayfri.kore.generated.Textures
 import io.github.ayfri.kore.utils.jsonSerializer
@@ -314,6 +316,43 @@ fun chatComponentsTests() {
 			"hover_event": {
 				"action": "show_item",
 				"id": "minecraft:stick"
+			},
+			"text": "Hover me!"
+		}
+	""".trimIndent()
+
+	textComponent("Hover me!") {
+		hoverEvent { showEntity(EntityTypes.PIG, uuid = uuid("12345678-1234-1234-1234-123456789abc")) }
+	} assertsIsJson """
+		{
+			"type": "text",
+			"hover_event": {
+				"action": "show_entity",
+				"id": "minecraft:pig",
+				"uuid": "12345678-1234-1234-1234-123456789abc"
+			},
+			"text": "Hover me!"
+		}
+	""".trimIndent()
+
+	textComponent("Hover me!") {
+		hoverEvent { showEntity(EntityTypes.PIG, "Bob", intArrayOf(1, 2, 3, 4)) }
+	} assertsIsJson """
+		{
+			"type": "text",
+			"hover_event": {
+				"action": "show_entity",
+				"id": "minecraft:pig",
+				"name": {
+					"type": "text",
+					"text": "Bob"
+				},
+				"uuid": [
+					1,
+					2,
+					3,
+					4
+				]
 			},
 			"text": "Hover me!"
 		}

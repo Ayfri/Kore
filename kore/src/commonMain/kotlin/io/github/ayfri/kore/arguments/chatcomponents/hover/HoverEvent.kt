@@ -45,34 +45,40 @@ data class HoverEvent(
 	}
 }
 
-/** Sets action to [HoverAction.SHOW_ENTITY] using the selector string of [entity]. */
-fun HoverEvent.showEntity(entity: EntityArgument) = apply {
-	action = HoverAction.SHOW_ENTITY
-	value = NbtString(entity.asString())
-}
+/** The game needs the type and UUID of the entity, which a selector can't give when the pack is generated. */
+@Deprecated(
+	"The game needs the entity type and UUID, use showEntity(type, name, uuid).",
+	level = DeprecationLevel.ERROR,
+)
+fun HoverEvent.showEntity(entity: EntityArgument): HoverEvent = error("show_entity needs an entity type and a UUID, not ${entity.asString()}.")
 
-/** Sets action to [HoverAction.SHOW_ENTITY] with a structured [ContentsEntityUUID] payload. */
-fun HoverEvent.showEntity(id: EntityTypeArgument, name: ChatComponent? = null, uuid: UUIDArgument? = null) = apply {
+/**
+ * Sets action to [HoverAction.SHOW_ENTITY] with a structured [ContentsEntityUUID] payload.
+ * ```
+ * showEntity(EntityTypes.PIG, uuid = uuid(pigUuid)) // {action:"show_entity",id:"minecraft:pig",uuid:"<pigUuid>"}
+ * ```
+ */
+fun HoverEvent.showEntity(id: EntityTypeArgument, name: ChatComponent? = null, uuid: UUIDArgument) = apply {
 	action = HoverAction.SHOW_ENTITY
-	contents = ContentsEntityUUID(id.asString(), name, uuid?.asString())
+	contents = ContentsEntityUUID(id.asString(), name, uuid.asString())
 }
 
 /** Sets action to [HoverAction.SHOW_ENTITY] with a structured [ContentsEntityIntArray] payload. */
-fun HoverEvent.showEntity(id: EntityTypeArgument, name: ChatComponent? = null, uuid: IntArray? = null) = apply {
+fun HoverEvent.showEntity(id: EntityTypeArgument, name: ChatComponent? = null, uuid: IntArray) = apply {
 	action = HoverAction.SHOW_ENTITY
 	contents = ContentsEntityIntArray(id.asString(), name, uuid)
 }
 
 /** Sets action to [HoverAction.SHOW_ENTITY] with a [ContentsEntityUUID] payload using a plain [name] string. */
-fun HoverEvent.showEntity(type: EntityTypeArgument, name: String? = null, uuid: UUIDArgument) = apply {
+fun HoverEvent.showEntity(type: EntityTypeArgument, name: String, uuid: UUIDArgument) = apply {
 	action = HoverAction.SHOW_ENTITY
-	contents = ContentsEntityUUID(type.asString(), name?.let(::text), uuid.asString())
+	contents = ContentsEntityUUID(type.asString(), text(name), uuid.asString())
 }
 
 /** Sets action to [HoverAction.SHOW_ENTITY] with a [ContentsEntityIntArray] payload using a plain [name] string. */
-fun HoverEvent.showEntity(type: EntityTypeArgument, name: String? = null, uuid: IntArray) = apply {
+fun HoverEvent.showEntity(type: EntityTypeArgument, name: String, uuid: IntArray) = apply {
 	action = HoverAction.SHOW_ENTITY
-	contents = ContentsEntityIntArray(type.asString(), name?.let(::text), uuid)
+	contents = ContentsEntityIntArray(type.asString(), text(name), uuid)
 }
 
 /** Sets action to [HoverAction.SHOW_ITEM] displaying [item], with a stack [count] the game reads as 1 when omitted. */
