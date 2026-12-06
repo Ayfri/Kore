@@ -142,7 +142,7 @@ fun Jigsaw.maxDistanceFromCenter(distance: Int) {
  *
  * [horizontal] caps at `128`, or `116` when the structure beards or buries its terrain.
  */
-fun Jigsaw.maxDistanceFromCenter(horizontal: Int, vertical: Int? = null) {
+fun Jigsaw.maxDistanceFromCenter(horizontal: Int, vertical: Int) {
 	maxDistanceFromCenter = MaxDistanceFromCenter(horizontal, vertical)
 }
 

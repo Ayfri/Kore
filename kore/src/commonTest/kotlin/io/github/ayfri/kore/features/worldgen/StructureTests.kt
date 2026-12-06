@@ -437,6 +437,20 @@ fun DataPack.structureTests() {
 		}
 	""".trimIndent()
 
+	structuresBuilder.shipwreck("my_sunk_shipwreck") {
+		biomes(Tags.Worldgen.Biome.IS_OCEAN)
+	}
+
+	structures.last() assertsIs """
+		{
+			"type": "minecraft:shipwreck",
+			"biomes": "#minecraft:is_ocean",
+			"step": "surface_structures",
+			"spawn_overrides": {},
+			"is_beached": false
+		}
+	""".trimIndent()
+
 	structuresBuilder.stronghold("my_stronghold") {
 		biomes(Tags.Worldgen.Biome.IS_OVERWORLD)
 		terrainAdaptation = TerrainAdaptation.BURY

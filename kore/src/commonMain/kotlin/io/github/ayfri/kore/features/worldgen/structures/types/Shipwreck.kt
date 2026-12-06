@@ -11,7 +11,8 @@ import kotlinx.serialization.Serializable
  * Docs: https://kore.ayfri.com/docs/data-driven/worldgen/structures
  * Minecraft Wiki: https://minecraft.wiki/w/Structure_definition
  *
- * @property isBeached Whether the ship is placed upright on the surface instead of sunk and tilted underwater.
+ * @property isBeached Whether the ship is placed upright on the surface instead of sunk and tilted underwater, always
+ * written as the game requires it.
  */
 @Serializable
 data class Shipwreck(
@@ -19,7 +20,7 @@ data class Shipwreck(
 	override var step: GenerationStep = GenerationStep.SURFACE_STRUCTURES,
 	override var spawnOverrides: SpawnOverrides = SpawnOverrides(),
 	override var terrainAdaptation: TerrainAdaptation? = null,
-	var isBeached: Boolean? = null,
+	var isBeached: Boolean = false,
 ) : StructureType()
 
 /**
