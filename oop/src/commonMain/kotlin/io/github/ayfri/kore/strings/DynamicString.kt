@@ -3,10 +3,8 @@ package io.github.ayfri.kore.strings
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.arguments.chatcomponents.ChatComponents
 import io.github.ayfri.kore.arguments.chatcomponents.nbtComponent
-import io.github.ayfri.kore.arguments.types.literals.literal
 import io.github.ayfri.kore.arguments.types.resources.StorageArgument
 import io.github.ayfri.kore.commands.data
-import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.functions.Function
 
 /**
@@ -94,17 +92,8 @@ fun DynamicString.copyTo(target: DynamicString) = target.setFrom(this)
  * ```
  */
 context(fn: Function)
-fun DynamicString.length(holder: String = runtime.config.lengthHolder): DynamicStringResult {
-	fn.execute {
-		storeResult { score(literal(holder), runtime.config.lengthObjective) }
-		run {
-			data(storage) {
-				get(nbtPath)
-			}
-		}
-	}
-	return DynamicStringResult(holder, runtime.config.lengthObjective)
-}
+fun DynamicString.length(holder: String = runtime.config.lengthHolder) =
+	runtime.scratchScore(holder).also { it.copyLengthFrom(storage, nbtPath) }
 
 /**
  * Prepends [other] at the beginning of this string using vanilla `prepend string`.

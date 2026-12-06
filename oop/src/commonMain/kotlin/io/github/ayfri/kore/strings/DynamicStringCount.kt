@@ -4,10 +4,18 @@ import io.github.ayfri.kore.OopConstants
 import io.github.ayfri.kore.arguments.enums.Relation
 import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrIntStart
 import io.github.ayfri.kore.commands.data
-import io.github.ayfri.kore.commands.scoreboard.Operation
+import io.github.ayfri.kore.commands.execute.ExecuteCondition
+import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.FunctionWithMacros
 import io.github.ayfri.kore.functions.Macros
+import io.github.ayfri.kore.scoreboard.ScoreboardEntity
+import io.github.ayfri.kore.scoreboard.add
+import io.github.ayfri.kore.scoreboard.copyFrom
+import io.github.ayfri.kore.scoreboard.minusAssign
+import io.github.ayfri.kore.scoreboard.plusAssign
+import io.github.ayfri.kore.scoreboard.score
+import io.github.ayfri.kore.scoreboard.set
 
 /** Default score holder storing the result of a count operation. */
 const val COUNT_RESULT_HOLDER = "#${INTERNAL_NAME_PREFIX}count"
@@ -23,65 +31,58 @@ class CountMacros internal constructor() : Macros()
 internal fun DynamicStringRuntime.countControllerHelper(): FunctionWithMacros<CountMacros> =
 	ensure(OopConstants.stringCountMacroName, ::CountMacros) {
 		findControllerHelper()
-		val obj = config.lengthObjective
-		val findI = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_i", obj)
-		val findBound = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_bound", obj)
-		val findResult = ScoreCursor(FIND_RESULT_HOLDER, obj)
-		val findSubLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_sublen", obj)
-		val countStart = ScoreCursor("#${INTERNAL_NAME_PREFIX}count_start", obj)
-		val count = ScoreCursor(COUNT_RESULT_HOLDER, obj)
+		val findI = scratchScore("#${INTERNAL_NAME_PREFIX}find_i")
+		val findBound = scratchScore("#${INTERNAL_NAME_PREFIX}find_bound")
+		val findResult = scratchScore(FIND_RESULT_HOLDER)
+		val findSubLen = scratchScore("#${INTERNAL_NAME_PREFIX}find_sublen")
+		val countStart = scratchScore("#${INTERNAL_NAME_PREFIX}count_start")
+		val count = scratchScore(COUNT_RESULT_HOLDER)
+		val found: ExecuteCondition.() -> Unit = { score(findResult, rangeOrIntStart(0)) }
 
-		scoreOperation(findI, Operation.SET, countStart)
-		findResult.set(this, -1)
-		ifScoreCompareRunFunction(findI, Relation.LESS_THAN_OR_EQUAL_TO, findBound, OopConstants.stringFindMacroName)
-		addLine(
-			"execute if score ${findResult.holder} $obj matches 0.. run " +
-				"scoreboard players add ${count.holder} $obj 1"
-		)
-		addLine(
-			"execute if score ${findResult.holder} $obj matches 0.. run " +
-				"scoreboard players operation ${countStart.holder} $obj = ${findResult.holder} $obj"
-		)
-		addLine(
-			"execute if score ${findResult.holder} $obj matches 0.. run " +
-				"scoreboard players operation ${countStart.holder} $obj += ${findSubLen.holder} $obj"
-		)
-		addLine(
-			"execute if score ${findResult.holder} $obj matches 0.. " +
-				"if score ${countStart.holder} $obj <= ${findBound.holder} $obj run " +
-				"function ${datapack.name}:${OopConstants.stringCountMacroName}"
-		)
+		findI.copyFrom(countStart)
+		findResult.set(-1)
+		callIf(OopConstants.stringFindMacroName) { score(findI, Relation.LESS_THAN_OR_EQUAL_TO, findBound) }
+		execute {
+			ifCondition(found)
+			run { count.add(1) }
+		}
+		execute {
+			ifCondition(found)
+			run { countStart.copyFrom(findResult) }
+		}
+		execute {
+			ifCondition(found)
+			run { countStart += findSubLen }
+		}
+		callIf(OopConstants.stringCountMacroName) {
+			found()
+			score(countStart, Relation.LESS_THAN_OR_EQUAL_TO, findBound)
+		}
 	}
 
-private fun primeCountLoop(
-	fn: Function,
-	source: DynamicString,
-	needlePath: String,
-	needleLenSetup: (Function) -> Unit,
-): ScoreCursor {
-	val rt = fn.datapack.requireDynamicStringRuntime()
-	val obj = rt.config.lengthObjective
+context(fn: Function)
+private fun primeCountLoop(source: DynamicString, needlePath: String, needleLength: (ScoreboardEntity) -> Unit): DynamicStringResult {
+	val rt = source.runtime
 	val controller = rt.countControllerHelper()
 
-	val srcLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_srclen", obj)
-	val findSubLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_sublen", obj)
-	val findBound = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_bound", obj)
-	val countStart = ScoreCursor("#${INTERNAL_NAME_PREFIX}count_start", obj)
-	val count = ScoreCursor(COUNT_RESULT_HOLDER, obj)
+	val findSubLen = rt.scratchScore("#${INTERNAL_NAME_PREFIX}find_sublen")
+	val findBound = rt.scratchScore("#${INTERNAL_NAME_PREFIX}find_bound")
+	val countStart = rt.scratchScore("#${INTERNAL_NAME_PREFIX}count_start")
+	val count = rt.scratchScore(COUNT_RESULT_HOLDER)
 
-	context(fn) { source.length(srcLen.holder) }
-	needleLenSetup(fn)
+	val srcLen = source.length("#${INTERNAL_NAME_PREFIX}find_srclen")
+	needleLength(findSubLen)
 
 	val findArgs = rt.argsPath(OopConstants.stringFindStepMacroName)
 	fn.data(rt.libStorageArg) {
 		modify("$findArgs.src", source.name)
 		modify("$findArgs.needlePath", needlePath)
 	}
-	findBound.assignFrom(fn, srcLen)
-	findBound.subFrom(fn, findSubLen)
-	count.set(fn, 0)
-	countStart.set(fn, 0)
-	fn.ifScoreMatchesRunFunction(findBound, rangeOrIntStart(0), controller.name)
+	findBound.copyFrom(srcLen)
+	findBound -= findSubLen
+	count.set(0)
+	countStart.set(0)
+	fn.callIf(controller.name) { score(findBound, rangeOrIntStart(0)) }
 	return count
 }
 
@@ -99,11 +100,7 @@ fun DynamicString.count(needle: String, resultHolder: String = COUNT_RESULT_HOLD
 	val rt = fn.datapack.requireDynamicStringRuntime()
 	val needleScratch = rt.tmpPath("${INTERNAL_NAME_PREFIX}count_needle")
 	fn.data(rt.libStorageArg) { modify(needleScratch, needle) }
-	val result = primeCountLoop(fn, this, needleScratch) { f ->
-		ScoreCursor("#${INTERNAL_NAME_PREFIX}find_sublen", rt.config.lengthObjective).set(f, needle.length)
-	}
-	if (resultHolder != result.holder) ScoreCursor(resultHolder, result.objective).assignFrom(fn, result)
-	return DynamicStringResult(resultHolder, result.objective)
+	return primeCountLoop(this, needleScratch) { it.set(needle.length) }.movedTo(resultHolder)
 }
 
 /**
@@ -115,12 +112,5 @@ fun DynamicString.count(needle: String, resultHolder: String = COUNT_RESULT_HOLD
  * ```
  */
 context(fn: Function)
-fun DynamicString.count(needle: DynamicString, resultHolder: String = COUNT_RESULT_HOLDER): DynamicStringResult {
-	val rt = fn.datapack.requireDynamicStringRuntime()
-	val result = primeCountLoop(fn, this, needle.nbtPath) { f ->
-		ScoreCursor("#${INTERNAL_NAME_PREFIX}find_sublen", rt.config.lengthObjective)
-			.storeValueOfNbt(f, rt.libStorageArg, needle.nbtPath)
-	}
-	if (resultHolder != result.holder) ScoreCursor(resultHolder, result.objective).assignFrom(fn, result)
-	return DynamicStringResult(resultHolder, result.objective)
-}
+fun DynamicString.count(needle: DynamicString, resultHolder: String = COUNT_RESULT_HOLDER): DynamicStringResult =
+	primeCountLoop(this, needle.nbtPath) { it.copyLengthFrom(needle.storage, needle.nbtPath) }.movedTo(resultHolder)

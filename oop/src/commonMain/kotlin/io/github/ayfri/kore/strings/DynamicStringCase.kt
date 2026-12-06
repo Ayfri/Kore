@@ -3,12 +3,15 @@ package io.github.ayfri.kore.strings
 import io.github.ayfri.kore.OopConstants
 import io.github.ayfri.kore.arguments.enums.Relation
 import io.github.ayfri.kore.commands.data
-import io.github.ayfri.kore.commands.function
-import io.github.ayfri.kore.commands.scoreboard.Operation
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.FunctionWithMacros
 import io.github.ayfri.kore.functions.Macros
 import io.github.ayfri.kore.functions.getValue
+import io.github.ayfri.kore.scoreboard.add
+import io.github.ayfri.kore.scoreboard.copyFrom
+import io.github.ayfri.kore.scoreboard.copyTo
+import io.github.ayfri.kore.scoreboard.score
+import io.github.ayfri.kore.scoreboard.set
 import io.github.ayfri.kore.utils.nbt
 import net.benwoodworth.knbt.NbtString
 import net.benwoodworth.knbt.NbtTag
@@ -114,17 +117,17 @@ private fun DynamicStringRuntime.registerCaseController(
 	stepName: String,
 ): FunctionWithMacros<CaseControllerMacros> = ensure(name, ::CaseControllerMacros) {
 	val stepArgs = argsPath(stepName)
-	val iCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}case_i", config.lengthObjective)
-	val ip1 = ScoreCursor("#${INTERNAL_NAME_PREFIX}case_ip1", config.lengthObjective)
-	val len = ScoreCursor("#${INTERNAL_NAME_PREFIX}case_len", config.lengthObjective)
+	val iCursor = scratchScore("#${INTERNAL_NAME_PREFIX}case_i")
+	val ip1 = scratchScore("#${INTERNAL_NAME_PREFIX}case_ip1")
+	val len = scratchScore("#${INTERNAL_NAME_PREFIX}case_len")
 
-	storeScoreToNbt(iCursor, libStorageArg, "$stepArgs.i")
-	scoreOperation(ip1, Operation.SET, iCursor)
-	ip1.add(this, 1)
-	storeScoreToNbt(ip1, libStorageArg, "$stepArgs.iPlusOne")
+	iCursor.copyTo(libStorageArg, "$stepArgs.i")
+	ip1.copyFrom(iCursor)
+	ip1.add(1)
+	ip1.copyTo(libStorageArg, "$stepArgs.iPlusOne")
 	callMacro(stepName, libStorageArg, stepArgs)
-	iCursor.add(this, 1)
-	ifScoreCompareRunFunction(iCursor, Relation.LESS_THAN, len, name)
+	iCursor.add(1)
+	callIf(name) { score(iCursor, Relation.LESS_THAN, len) }
 }
 
 internal fun DynamicStringRuntime.lowerControllerHelper(): FunctionWithMacros<CaseControllerMacros> {
@@ -146,11 +149,10 @@ private fun DynamicString.runCase(controllerName: String, stepName: String, targ
 		modify("$stepArgs.src", name)
 		modify("$stepArgs.dst", scratch.name)
 	}
-	val lenCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}case_len", runtime.config.lengthObjective)
-	val iCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}case_i", runtime.config.lengthObjective)
-	length(lenCursor.holder)
-	iCursor.set(fn, 0)
-	fn.ifScoreCompareRunFunction(iCursor, Relation.LESS_THAN, lenCursor, controllerName)
+	val lenCursor = length("#${INTERNAL_NAME_PREFIX}case_len")
+	val iCursor = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}case_i")
+	iCursor.set(0)
+	fn.callIf(controllerName) { score(iCursor, Relation.LESS_THAN, lenCursor) }
 	if (target != scratch) target.setFrom(scratch)
 	return target
 }

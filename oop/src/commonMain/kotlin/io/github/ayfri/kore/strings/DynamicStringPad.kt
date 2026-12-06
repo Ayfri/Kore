@@ -1,13 +1,15 @@
 package io.github.ayfri.kore.strings
 
 import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrIntStart
-import io.github.ayfri.kore.arguments.Argument
-import io.github.ayfri.kore.commands.DataModifyOperation
 import io.github.ayfri.kore.commands.data
-import io.github.ayfri.kore.arguments.types.resources.StorageArgument
 import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.scoreboard.ScoreboardEntity
+import io.github.ayfri.kore.scoreboard.copyFrom
+import io.github.ayfri.kore.scoreboard.minusAssign
+import io.github.ayfri.kore.scoreboard.remove
+import io.github.ayfri.kore.scoreboard.score
+import io.github.ayfri.kore.scoreboard.set
 
 private const val PAD_CAP_SCORE = "#${INTERNAL_NAME_PREFIX}pad_cap"
 private const val PAD_CHAR_SCRATCH = "${INTERNAL_NAME_PREFIX}pad_char"
@@ -22,8 +24,8 @@ private sealed interface PadLength {
 	data class Static(val value: Int) : PadLength
 }
 
+context(fn: Function)
 private fun applyPad(
-	fn: Function,
 	source: DynamicString,
 	length: PadLength,
 	padChar: Char,
@@ -31,22 +33,20 @@ private fun applyPad(
 	prepend: Boolean,
 ): DynamicString {
 	if (length is PadLength.Static) require(length.value >= 0) { "target length must be non negative, got ${length.value}" }
-	val rt = fn.datapack.requireDynamicStringRuntime()
-	val obj = rt.config.lengthObjective
+	val rt = source.runtime
 
 	val srcCopy = rt.scratchString(PAD_SRC_COPY)
-	context(fn) { srcCopy.setFrom(source) }
+	srcCopy.setFrom(source)
 
-	val curLen = ScoreCursor(PAD_LEN_SCORE, obj)
-	context(fn) { srcCopy.length(curLen.holder) }
-	val diff = ScoreCursor(PAD_DIFF_SCORE, obj)
+	val curLen = srcCopy.length(PAD_LEN_SCORE)
+	val diff = rt.scratchScore(PAD_DIFF_SCORE)
 	when (length) {
-		is PadLength.Dynamic -> diff.assignFrom(fn, length.score)
-		is PadLength.Static -> diff.set(fn, length.value)
+		is PadLength.Dynamic -> diff.copyFrom(length.score)
+		is PadLength.Static -> diff.set(length.value)
 	}
-	diff.subFrom(fn, curLen)
+	diff -= curLen
 
-	context(fn) { target.setFrom(srcCopy) }
+	target.setFrom(srcCopy)
 	if (length is PadLength.Static && length.value == 0) return target
 
 	val padUnit = rt.scratchString(PAD_CHAR_SCRATCH)
@@ -56,32 +56,23 @@ private fun applyPad(
 		modify(scratch.nbtPath, padChar.toString())
 	}
 
-	val capCursor = ScoreCursor(PAD_CAP_SCORE, obj)
-	capCursor.assignFrom(fn, diff)
-	capCursor.sub(fn, 1)
-	repeatInto(fn, scratch, padUnit, capCursor)
+	val capCursor = rt.scratchScore(PAD_CAP_SCORE)
+	capCursor.copyFrom(diff)
+	capCursor.remove(1)
+	repeatInto(scratch, padUnit, capCursor)
 
-	val glue: DataModifyOperation.() -> List<Argument> =
-		if (prepend) {
-			{ prepend(rt.libStorageArg, scratch.nbtPath, null, null) }
-		} else {
-			{ append(rt.libStorageArg, scratch.nbtPath, null, null) }
+	fn.execute {
+		ifCondition { score(diff, rangeOrIntStart(1)) }
+		run {
+			data(rt.libStorageArg) {
+				modify(target.nbtPath) {
+					if (prepend) prepend(rt.libStorageArg, scratch.nbtPath, null, null)
+					else append(rt.libStorageArg, scratch.nbtPath, null, null)
+				}
+			}
 		}
-
-	fn.padGlue(diff, obj, rt.libStorageArg, target.nbtPath, glue)
+	}
 	return target
-}
-
-/** Appends or prepends the built padding only when the string was actually shorter than requested. */
-private fun Function.padGlue(
-	diff: ScoreCursor,
-	obj: String,
-	storage: StorageArgument,
-	path: String,
-	glue: DataModifyOperation.() -> List<Argument>,
-) = execute {
-	ifCondition { score(diff.asScoreHolder(), obj, rangeOrIntStart(1)) }
-	run { data(storage) { modify(path, glue) } }
 }
 
 /**
@@ -96,7 +87,7 @@ private fun Function.padGlue(
  */
 context(fn: Function)
 fun DynamicString.padStart(targetLength: Int, padChar: Char = ' ', target: DynamicString = this) =
-	applyPad(fn, this, PadLength.Static(targetLength), padChar, target, prepend = true)
+	applyPad(this, PadLength.Static(targetLength), padChar, target, prepend = true)
 
 /**
  * Pads to a width only known at runtime, so a column can be aligned on the longest entry of a
@@ -109,7 +100,7 @@ fun DynamicString.padStart(targetLength: Int, padChar: Char = ' ', target: Dynam
  */
 context(fn: Function)
 fun DynamicString.padStart(targetLength: ScoreboardEntity, padChar: Char = ' ', target: DynamicString = this) =
-	applyPad(fn, this, PadLength.Dynamic(targetLength), padChar, target, prepend = true)
+	applyPad(this, PadLength.Dynamic(targetLength), padChar, target, prepend = true)
 
 /**
  * Kotlin-style `padEnd`: if the current length is strictly smaller than [targetLength], appends
@@ -121,7 +112,7 @@ fun DynamicString.padStart(targetLength: ScoreboardEntity, padChar: Char = ' ', 
  */
 context(fn: Function)
 fun DynamicString.padEnd(targetLength: Int, padChar: Char = ' ', target: DynamicString = this) =
-	applyPad(fn, this, PadLength.Static(targetLength), padChar, target, prepend = false)
+	applyPad(this, PadLength.Static(targetLength), padChar, target, prepend = false)
 
 /**
  * Runtime-width variant of [padEnd].
@@ -133,7 +124,7 @@ fun DynamicString.padEnd(targetLength: Int, padChar: Char = ' ', target: Dynamic
  */
 context(fn: Function)
 fun DynamicString.padEnd(targetLength: ScoreboardEntity, padChar: Char = ' ', target: DynamicString = this) =
-	applyPad(fn, this, PadLength.Dynamic(targetLength), padChar, target, prepend = false)
+	applyPad(this, PadLength.Dynamic(targetLength), padChar, target, prepend = false)
 
 /** Expression form of [padStart]: writes the padded value into a fresh anonymous slot. */
 context(fn: Function)

@@ -2,12 +2,14 @@ package io.github.ayfri.kore.strings
 
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.arguments.enums.Relation
-import io.github.ayfri.kore.arguments.types.literals.literal
 import io.github.ayfri.kore.arguments.types.resources.StorageArgument
 import io.github.ayfri.kore.commands.data
-import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.functions.*
 import io.github.ayfri.kore.functions.Function
+import io.github.ayfri.kore.scoreboard.add
+import io.github.ayfri.kore.scoreboard.copyTo
+import io.github.ayfri.kore.scoreboard.score
+import io.github.ayfri.kore.scoreboard.set
 import io.github.ayfri.kore.commands.function as callFunction
 
 /**
@@ -69,15 +71,14 @@ fun KoreStringList.forEach(element: DynamicString, body: Function.() -> Unit) {
 	val id = runtime.nextAnonymousId()
 	val bodyName = "${INTERNAL_NAME_PREFIX}foreach_body_$id"
 	val loopName = "${INTERNAL_NAME_PREFIX}foreach_loop_$id"
-	val obj = runtime.config.lengthObjective
 
 	val bodyFn = fn.datapack.function(
 		name = bodyName,
 		namespace = fn.datapack.name,
 	) { body() }
 
-	val iCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}foreach_i", obj)
-	val sizeCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}foreach_size", obj)
+	val iCursor = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}foreach_i")
+	val sizeCursor = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}foreach_size")
 	val loopArgs = runtime.argsPath(loopName)
 
 	val loopFn: FunctionWithMacros<ForEachMacros> = fn.datapack.function(
@@ -90,29 +91,15 @@ fun KoreStringList.forEach(element: DynamicString, body: Function.() -> Unit) {
 				"storage ${runtime.libStorage} $nbtPath[${macros.index}]"
 		)
 		callFunction(namespace = datapack.name, name = bodyFn.name)
-		iCursor.add(this, 1)
-		storeScoreToNbt(iCursor, runtime.libStorageArg, "$loopArgs.index")
-		ifScoreCompareRunMacro(
-			left = iCursor,
-			relation = Relation.LESS_THAN,
-			right = sizeCursor,
-			name = loopName,
-			storage = runtime.libStorageArg,
-			path = loopArgs,
-		)
+		iCursor.add(1)
+		iCursor.copyTo(runtime.libStorageArg, "$loopArgs.index")
+		callIf(loopName, loopArgs) { score(iCursor, Relation.LESS_THAN, sizeCursor) }
 	}
 
 	size(sizeCursor.holder)
-	iCursor.set(fn, 0)
-	iCursor.writeToStorage(fn, runtime.libStorageArg, "$loopArgs.index")
-	fn.ifScoreCompareRunMacro(
-		left = iCursor,
-		relation = Relation.LESS_THAN,
-		right = sizeCursor,
-		name = loopFn.name,
-		storage = runtime.libStorageArg,
-		path = loopArgs,
-	)
+	iCursor.set(0)
+	iCursor.copyTo(runtime.libStorageArg, "$loopArgs.index")
+	fn.callIf(loopFn.name, loopArgs) { score(iCursor, Relation.LESS_THAN, sizeCursor) }
 }
 
 /**
@@ -187,13 +174,8 @@ fun KoreStringList.setAt(index: Int, source: DynamicString) = fn.data(storage) {
  * ```
  */
 context(fn: Function)
-fun KoreStringList.size(holder: String = runtime.config.lengthHolder): DynamicStringResult {
-	fn.execute {
-		storeResult { score(literal(holder), runtime.config.lengthObjective) }
-		run { data(storage) { get(nbtPath) } }
-	}
-	return DynamicStringResult(holder, runtime.config.lengthObjective)
-}
+fun KoreStringList.size(holder: String = runtime.config.lengthHolder) =
+	runtime.scratchScore(holder).also { it.copyLengthFrom(storage, nbtPath) }
 
 /** Macros holder for the generated per-call `forEach` loop. */
 class ForEachMacros internal constructor() : Macros() {

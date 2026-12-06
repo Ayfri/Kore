@@ -2,12 +2,19 @@ package io.github.ayfri.kore.strings
 
 import io.github.ayfri.kore.OopConstants
 import io.github.ayfri.kore.arguments.enums.Relation
+import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrInt
 import io.github.ayfri.kore.commands.data
-import io.github.ayfri.kore.commands.scoreboard.Operation
+import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.FunctionWithMacros
 import io.github.ayfri.kore.functions.Macros
 import io.github.ayfri.kore.functions.getValue
+import io.github.ayfri.kore.scoreboard.add
+import io.github.ayfri.kore.scoreboard.copyFrom
+import io.github.ayfri.kore.scoreboard.copyTo
+import io.github.ayfri.kore.scoreboard.remove
+import io.github.ayfri.kore.scoreboard.score
+import io.github.ayfri.kore.scoreboard.set
 
 private const val TRIM_CHAR_KEY = "${INTERNAL_NAME_PREFIX}trim_c"
 private const val TRIM_END_SCORE = "#${INTERNAL_NAME_PREFIX}trim_end"
@@ -32,8 +39,7 @@ class TrimControllerMacros internal constructor() : Macros()
 private fun DynamicStringRuntime.registerTrimStep(name: String): FunctionWithMacros<TrimStepMacros> =
 	ensure(name, ::TrimStepMacros) {
 		val charPath = tmpPath(TRIM_CHAR_KEY)
-		val obj = config.lengthObjective
-		val wsScore = ScoreCursor(TRIM_WS_SCORE, obj)
+		val wsScore = scratchScore(TRIM_WS_SCORE)
 
 		setSubstringMacro(
 			storage = libStorageArg,
@@ -43,12 +49,12 @@ private fun DynamicStringRuntime.registerTrimStep(name: String): FunctionWithMac
 			startExpr = macros.i,
 			endExpr = macros.iPlusOne,
 		)
-		wsScore.set(this, 0)
+		wsScore.set(0)
 		for (ws in config.trimWhitespace) {
-			addLine(
-				"execute if data storage $libStorage ${config.tmpRoot}{$TRIM_CHAR_KEY:\"$ws\"} run " +
-					"scoreboard players set ${wsScore.holder} $obj 1"
-			)
+			execute {
+				ifCondition { data(libStorageArg, "${config.tmpRoot}{$TRIM_CHAR_KEY:\"$ws\"}") }
+				run { wsScore.set(1) }
+			}
 		}
 	}
 
@@ -62,73 +68,67 @@ internal fun DynamicStringRuntime.trimStartStepHelper(): FunctionWithMacros<Trim
 internal fun DynamicStringRuntime.trimStartControllerHelper(): FunctionWithMacros<TrimControllerMacros> =
 	ensure(OopConstants.stringTrimStartMacroName, ::TrimControllerMacros) {
 		val step = trimStartStepHelper()
-		val obj = config.lengthObjective
 		val stepArgs = argsPath(step.name)
-		val iCursor = ScoreCursor(TRIM_I_SCORE, obj)
-		val ip1 = ScoreCursor("#${INTERNAL_NAME_PREFIX}trim_ip1", obj)
-		val endCursor = ScoreCursor(TRIM_END_SCORE, obj)
-		val wsScore = ScoreCursor(TRIM_WS_SCORE, obj)
+		val iCursor = scratchScore(TRIM_I_SCORE)
+		val ip1 = scratchScore("#${INTERNAL_NAME_PREFIX}trim_ip1")
+		val endCursor = scratchScore(TRIM_END_SCORE)
+		val wsScore = scratchScore(TRIM_WS_SCORE)
 
-		storeScoreToNbt(iCursor, libStorageArg, "$stepArgs.i")
-		scoreOperation(ip1, Operation.SET, iCursor)
-		ip1.add(this, 1)
-		storeScoreToNbt(ip1, libStorageArg, "$stepArgs.iPlusOne")
+		iCursor.copyTo(libStorageArg, "$stepArgs.i")
+		ip1.copyFrom(iCursor)
+		ip1.add(1)
+		ip1.copyTo(libStorageArg, "$stepArgs.iPlusOne")
 		callMacro(step.name, libStorageArg, stepArgs)
-		addLine(
-			"execute if score ${wsScore.holder} $obj matches 1 run " +
-				"scoreboard players add ${iCursor.holder} $obj 1"
-		)
-		addLine(
-			"execute if score ${wsScore.holder} $obj matches 1 " +
-				"if score ${iCursor.holder} $obj < ${endCursor.holder} $obj run " +
-				"function ${datapack.name}:${OopConstants.stringTrimStartMacroName}"
-		)
+		execute {
+			ifCondition { score(wsScore, rangeOrInt(1)) }
+			run { iCursor.add(1) }
+		}
+		callIf(OopConstants.stringTrimStartMacroName) {
+			score(wsScore, rangeOrInt(1))
+			score(iCursor, Relation.LESS_THAN, endCursor)
+		}
 	}
 
 /** Recursive controller decrementing `#trim_end` while trailing characters are whitespace. */
 internal fun DynamicStringRuntime.trimEndControllerHelper(): FunctionWithMacros<TrimControllerMacros> =
 	ensure(OopConstants.stringTrimEndMacroName, ::TrimControllerMacros) {
 		val step = trimEndStepHelper()
-		val obj = config.lengthObjective
 		val stepArgs = argsPath(step.name)
-		val iCursor = ScoreCursor(TRIM_I_SCORE, obj)
-		val last = ScoreCursor("#${INTERNAL_NAME_PREFIX}trim_last", obj)
-		val endCursor = ScoreCursor(TRIM_END_SCORE, obj)
-		val wsScore = ScoreCursor(TRIM_WS_SCORE, obj)
+		val iCursor = scratchScore(TRIM_I_SCORE)
+		val last = scratchScore("#${INTERNAL_NAME_PREFIX}trim_last")
+		val endCursor = scratchScore(TRIM_END_SCORE)
+		val wsScore = scratchScore(TRIM_WS_SCORE)
 
-		scoreOperation(last, Operation.SET, endCursor)
-		last.sub(this, 1)
-		storeScoreToNbt(last, libStorageArg, "$stepArgs.i")
-		storeScoreToNbt(endCursor, libStorageArg, "$stepArgs.iPlusOne")
+		last.copyFrom(endCursor)
+		last.remove(1)
+		last.copyTo(libStorageArg, "$stepArgs.i")
+		endCursor.copyTo(libStorageArg, "$stepArgs.iPlusOne")
 		callMacro(step.name, libStorageArg, stepArgs)
-		addLine(
-			"execute if score ${wsScore.holder} $obj matches 1 run " +
-				"scoreboard players remove ${endCursor.holder} $obj 1"
-		)
-		addLine(
-			"execute if score ${wsScore.holder} $obj matches 1 " +
-				"if score ${endCursor.holder} $obj > ${iCursor.holder} $obj run " +
-				"function ${datapack.name}:${OopConstants.stringTrimEndMacroName}"
-		)
+		execute {
+			ifCondition { score(wsScore, rangeOrInt(1)) }
+			run { endCursor.remove(1) }
+		}
+		callIf(OopConstants.stringTrimEndMacroName) {
+			score(wsScore, rangeOrInt(1))
+			score(endCursor, Relation.GREATER_THAN, iCursor)
+		}
 	}
 
-private fun prepareTrim(fn: Function, source: DynamicString, stepName: String) {
-	val rt = fn.datapack.requireDynamicStringRuntime()
-	val stepArgs = rt.argsPath(stepName)
-	fn.data(rt.libStorageArg) { modify("$stepArgs.src", source.name) }
+context(fn: Function)
+private fun DynamicString.prepareTrim(stepName: String) = fn.data(runtime.libStorageArg) {
+	modify("${runtime.argsPath(stepName)}.src", name)
 }
 
-private data class TrimCursors(val end: ScoreCursor, val i: ScoreCursor, val len: ScoreCursor)
+private data class TrimCursors(val end: DynamicStringResult, val i: DynamicStringResult)
 
-private fun DynamicString.primeTrim(fn: Function): TrimCursors {
-	val obj = fn.datapack.requireDynamicStringRuntime().config.lengthObjective
-	val len = ScoreCursor(TRIM_LEN_SCORE, obj)
-	val iCursor = ScoreCursor(TRIM_I_SCORE, obj)
-	val endCursor = ScoreCursor(TRIM_END_SCORE, obj)
-	context(fn) { length(len.holder) }
-	iCursor.set(fn, 0)
-	endCursor.assignFrom(fn, len)
-	return TrimCursors(end = endCursor, i = iCursor, len = len)
+context(fn: Function)
+private fun DynamicString.primeTrim(): TrimCursors {
+	val len = length(TRIM_LEN_SCORE)
+	val iCursor = runtime.scratchScore(TRIM_I_SCORE)
+	val endCursor = runtime.scratchScore(TRIM_END_SCORE)
+	iCursor.set(0)
+	endCursor.copyFrom(len)
+	return TrimCursors(end = endCursor, i = iCursor)
 }
 
 /**
@@ -142,10 +142,10 @@ context(fn: Function)
 fun DynamicString.trimStart(target: DynamicString = this): DynamicString {
 	val rt = fn.datapack.requireDynamicStringRuntime()
 	val controller = rt.trimStartControllerHelper()
-	val c = primeTrim(fn)
-	prepareTrim(fn, this, OopConstants.stringTrimStartStepMacroName)
-	fn.ifScoreCompareRunFunction(c.i, Relation.LESS_THAN, c.end, controller.name)
-	substringDynamicCursors(fn, c.i, c.end, target)
+	val c = primeTrim()
+	prepareTrim(OopConstants.stringTrimStartStepMacroName)
+	fn.callIf(controller.name) { score(c.i, Relation.LESS_THAN, c.end) }
+	substringDynamic(c.i, c.end, target)
 	return target
 }
 
@@ -160,10 +160,10 @@ context(fn: Function)
 fun DynamicString.trimEnd(target: DynamicString = this): DynamicString {
 	val rt = fn.datapack.requireDynamicStringRuntime()
 	val controller = rt.trimEndControllerHelper()
-	val c = primeTrim(fn)
-	prepareTrim(fn, this, OopConstants.stringTrimEndStepMacroName)
-	fn.ifScoreCompareRunFunction(c.end, Relation.GREATER_THAN, c.i, controller.name)
-	substringDynamicCursors(fn, c.i, c.end, target)
+	val c = primeTrim()
+	prepareTrim(OopConstants.stringTrimEndStepMacroName)
+	fn.callIf(controller.name) { score(c.end, Relation.GREATER_THAN, c.i) }
+	substringDynamic(c.i, c.end, target)
 	return target
 }
 
@@ -179,12 +179,12 @@ fun DynamicString.trim(target: DynamicString = this): DynamicString {
 	val rt = fn.datapack.requireDynamicStringRuntime()
 	val startController = rt.trimStartControllerHelper()
 	val endController = rt.trimEndControllerHelper()
-	val c = primeTrim(fn)
-	prepareTrim(fn, this, OopConstants.stringTrimStartStepMacroName)
-	prepareTrim(fn, this, OopConstants.stringTrimEndStepMacroName)
-	fn.ifScoreCompareRunFunction(c.i, Relation.LESS_THAN, c.end, startController.name)
-	fn.ifScoreCompareRunFunction(c.end, Relation.GREATER_THAN, c.i, endController.name)
-	substringDynamicCursors(fn, c.i, c.end, target)
+	val c = primeTrim()
+	prepareTrim(OopConstants.stringTrimStartStepMacroName)
+	prepareTrim(OopConstants.stringTrimEndStepMacroName)
+	fn.callIf(startController.name) { score(c.i, Relation.LESS_THAN, c.end) }
+	fn.callIf(endController.name) { score(c.end, Relation.GREATER_THAN, c.i) }
+	substringDynamic(c.i, c.end, target)
 	return target
 }
 

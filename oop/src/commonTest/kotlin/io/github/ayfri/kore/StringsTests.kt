@@ -3,6 +3,7 @@ package io.github.ayfri.kore
 import io.github.ayfri.kore.arguments.types.literals.allPlayers
 import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.assertions.assertsIsJson
+import io.github.ayfri.kore.commands.say
 import io.github.ayfri.kore.commands.tellraw
 import io.github.ayfri.kore.entities.fakePlayer
 import io.github.ayfri.kore.functions.function
@@ -10,6 +11,8 @@ import io.github.ayfri.kore.scoreboard.ScoreboardEntity
 import io.github.ayfri.kore.strings.*
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
 
 private const val LIB = "kore_string_lib:memory"
 
@@ -116,8 +119,8 @@ fun substringTests() = dataPack("unit_tests") {
 			"scoreboard players remove #kore_string_takelast_start kore_string_len 3",
 			"""data modify storage $LIB args.kore_string_substring.src set value greeting""",
 			"""data modify storage $LIB args.kore_string_substring.dst set value other""",
-			"execute store result storage $LIB args.kore_string_substring.start int 1.0 run scoreboard players get #kore_string_takelast_start kore_string_len",
-			"execute store result storage $LIB args.kore_string_substring.end int 1.0 run scoreboard players get #kore_string_takelast_len kore_string_len",
+			"execute store result storage $LIB args.kore_string_substring.start int 1 run scoreboard players get #kore_string_takelast_start kore_string_len",
+			"execute store result storage $LIB args.kore_string_substring.end int 1 run scoreboard players get #kore_string_takelast_len kore_string_len",
 			"function unit_tests:kore_string_substring with storage $LIB args.kore_string_substring",
 		)
 	}
@@ -365,7 +368,7 @@ fun findTests() = dataPack("unit_tests") {
 	function("index_of_dynamic") {
 		greeting.indexOf(other, "#my_find").holder assertsIs "#my_find"
 		lines[1] assertsIs
-			"execute store result score #kore_string_find_sublen kore_string_len run data get storage $LIB heap.other 1.0"
+			"execute store result score #kore_string_find_sublen kore_string_len run data get storage $LIB heap.other"
 		lines.last() assertsIs
 			"scoreboard players operation #my_find kore_string_len = #kore_string_find kore_string_len"
 	}
@@ -681,7 +684,7 @@ fun stringListTests() = dataPack("unit_tests") {
 		lines assertsIs listOf(
 			"execute store result score #kore_string_foreach_size kore_string_len run data get storage $LIB lists.tokens",
 			"scoreboard players set #kore_string_foreach_i kore_string_len 0",
-			"execute store result storage $LIB args.kore_string_foreach_loop_0.index int 1.0 run scoreboard players get #kore_string_foreach_i kore_string_len",
+			"execute store result storage $LIB args.kore_string_foreach_loop_0.index int 1 run scoreboard players get #kore_string_foreach_i kore_string_len",
 			"execute if score #kore_string_foreach_i kore_string_len < #kore_string_foreach_size kore_string_len " +
 				"run function unit_tests:kore_string_foreach_loop_0 with storage $LIB args.kore_string_foreach_loop_0",
 		)
@@ -715,7 +718,7 @@ fun joinTests() = dataPack("unit_tests") {
 			"""data modify storage $LIB args.kore_string_join_step.listPath set value "lists.tokens"""",
 			"execute store result score #kore_string_join_size kore_string_len run data get storage $LIB lists.tokens",
 			"scoreboard players set #kore_string_join_i kore_string_len 0",
-			"execute store result storage $LIB args.kore_string_join_step.index int 1.0 run scoreboard players get #kore_string_join_i kore_string_len",
+			"execute store result storage $LIB args.kore_string_join_step.index int 1 run scoreboard players get #kore_string_join_i kore_string_len",
 			"execute if score #kore_string_join_i kore_string_len < #kore_string_join_size kore_string_len " +
 				"run function unit_tests:kore_string_join_step with storage $LIB args.kore_string_join_step",
 			"""data modify storage $LIB tmp.kore_string_concat_tmp set value "]"""",
@@ -734,7 +737,7 @@ fun joinTests() = dataPack("unit_tests") {
 			"append string storage $LIB tmp.kore_string_join_sep",
 		"\$data modify storage $LIB heap.\$(dst) append string storage $LIB \$(listPath)[\$(index)]",
 		"scoreboard players add #kore_string_join_i kore_string_len 1",
-		"execute store result storage $LIB args.kore_string_join_step.index int 1.0 run scoreboard players get #kore_string_join_i kore_string_len",
+		"execute store result storage $LIB args.kore_string_join_step.index int 1 run scoreboard players get #kore_string_join_i kore_string_len",
 		"execute if score #kore_string_join_i kore_string_len < #kore_string_join_size kore_string_len " +
 			"run function unit_tests:kore_string_join_step with storage $LIB args.kore_string_join_step",
 	)
@@ -901,10 +904,10 @@ fun dynamicOperandTests() = dataPack("unit_tests") {
 			"""data modify storage $LIB args.kore_string_replace.srcName set value greeting""",
 			"""data modify storage $LIB args.kore_string_replace_step.srcName set value greeting""",
 			"execute store result score #kore_string_find_sublen kore_string_len run " +
-				"data get storage $LIB tmp.kore_string_replace_needle 1.0",
+				"data get storage $LIB tmp.kore_string_replace_needle",
 			"scoreboard players set #kore_string_replace_cap kore_string_len 2147483647",
 			"execute store result score #kore_string_replace_newlen kore_string_len run " +
-				"data get storage $LIB tmp.kore_string_replace_new 1.0",
+				"data get storage $LIB tmp.kore_string_replace_new",
 			"scoreboard players set #kore_string_replace_start kore_string_len 0",
 			"execute if score #kore_string_find_sublen kore_string_len matches 1.. " +
 				"run function unit_tests:kore_string_replace with storage $LIB args.kore_string_replace",
@@ -914,7 +917,7 @@ fun dynamicOperandTests() = dataPack("unit_tests") {
 	function("replace_first_dynamic") {
 		greeting.replaceFirst("a", replacement)
 		lines[8] assertsIs "execute store result score #kore_string_replace_newlen kore_string_len run " +
-			"data get storage $LIB tmp.kore_string_replace_new 1.0"
+			"data get storage $LIB tmp.kore_string_replace_new"
 		lines.last() assertsIs "function unit_tests:kore_string_replace with storage $LIB args.kore_string_replace"
 	}
 
@@ -922,7 +925,7 @@ fun dynamicOperandTests() = dataPack("unit_tests") {
 		greeting.split(needle, tokens)
 		lines[1] assertsIs "data modify storage $LIB tmp.kore_string_split_delim set from storage $LIB heap.needle"
 		lines[8] assertsIs "execute store result score #kore_string_find_sublen kore_string_len run " +
-			"data get storage $LIB tmp.kore_string_split_delim 1.0"
+			"data get storage $LIB tmp.kore_string_split_delim"
 		lines[10] assertsIs "scoreboard players operation #kore_string_find_bound kore_string_len -= " +
 			"#kore_string_find_sublen kore_string_len"
 		lines.last() assertsIs
@@ -969,7 +972,7 @@ fun scoreBridgeTests() = dataPack("unit_tests") {
 	function("score_to_string") {
 		label.setFrom(kills)
 		lines assertsIs listOf(
-			"execute store result storage $LIB tmp.kore_string_score int 1.0 run scoreboard players get #kills stats",
+			"execute store result storage $LIB tmp.kore_string_score int 1 run scoreboard players get #kills stats",
 			"data modify storage $LIB args.kore_string_to_string.value set from storage $LIB tmp.kore_string_score",
 			"""data modify storage $LIB args.kore_string_to_string.dstName set value label""",
 			"function unit_tests:kore_string_to_string with storage $LIB args.kore_string_to_string",
@@ -989,7 +992,7 @@ fun scoreBridgeTests() = dataPack("unit_tests") {
 			"""data modify storage $LIB args.kore_string_parse.dstStorage set value "kore_string_lib:memory"""",
 			"""data modify storage $LIB args.kore_string_parse.dstPath set value "tmp.kore_string_score"""",
 			"function unit_tests:kore_string_parse with storage $LIB args.kore_string_parse",
-			"execute store result score #kills stats run data get storage $LIB tmp.kore_string_score 1.0",
+			"execute store result score #kills stats run data get storage $LIB tmp.kore_string_score 1",
 		)
 	}
 }
@@ -1091,4 +1094,33 @@ class StringsTests : FunSpec({
 	test("strings") { stringsTests() }
 	test("substring") { substringTests() }
 	test("trim pad repeat") { trimPadRepeatTests() }
+
+	test("scales print the same on every platform and string lengths are read without one") {
+		dataPack("unit_tests") {
+			registerDynamicStrings()
+			val text = dynamicString("text")
+			val needle = dynamicString("needle")
+			function("pinned") {
+				text.takeLast(2)
+				text.count(needle)
+				lines shouldContain "execute store result storage $LIB args.kore_string_substring.start int 1 run " +
+					"scoreboard players get #kore_string_takelast_start kore_string_len"
+				lines shouldContain "execute store result score #kore_string_find_sublen kore_string_len run data get storage $LIB heap.needle"
+			}
+		}
+	}
+
+	test("a result read back uses the holder it was written to") {
+		dataPack("unit_tests") {
+			registerDynamicStrings()
+			val text = dynamicString("text")
+			function("custom_holder") {
+				text.length("custom").then { say("long") }
+				lines shouldBe listOf(
+					"execute store result score custom kore_string_len run data get storage $LIB heap.text",
+					"execute if score custom kore_string_len matches 1 run say long",
+				)
+			}
+		}
+	}
 })

@@ -78,7 +78,7 @@ internal fun Entity.requireSingle(command: String) =
  * are tested through their selector, which holds when one of them matches.
  */
 internal fun ExecuteCondition.hasScore(target: Entity, objective: String, range: IntRangeOrInt) =
-	if (target.limitToOne) score(target.asSelector(), objective, range)
+	if (target.limitToOne) score(target.asScoreHolder(), objective, range)
 	else entity(target.asSelector { scores { score(objective, range) } })
 
 /** Executes a block as this entity. */

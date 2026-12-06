@@ -4,9 +4,10 @@ import io.github.ayfri.kore.arguments.numbers.ranges.IntRangeOrInt
 import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrInt
 import io.github.ayfri.kore.commands.execute.ExecuteCondition
 import io.github.ayfri.kore.commands.execute.execute
-import io.github.ayfri.kore.entities.fakePlayer
+import io.github.ayfri.kore.entities.FakePlayer
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.scoreboard.ScoreboardEntity
+import io.github.ayfri.kore.scoreboard.score
 
 /**
  * Score-backed result of a string operation: an index for [DynamicString.indexOf], a count for
@@ -22,15 +23,14 @@ import io.github.ayfri.kore.scoreboard.ScoreboardEntity
  * (name eq "kore").then { say("hi") }
  * ```
  */
-class DynamicStringResult(val holder: String, val objective: String) : ScoreboardEntity(objective, fakePlayer(holder)) {
+class DynamicStringResult(val holder: String, val objective: String) : ScoreboardEntity(objective, FakePlayer(holder)) {
 	override fun equals(other: Any?) = other is DynamicStringResult && other.holder == holder && other.objective == objective
 	override fun hashCode() = 31 * holder.hashCode() + objective.hashCode()
 	override fun toString() = "$holder $objective"
 }
 
 /** Matches this result inside an `execute if`/`unless` block, defaulting to the `1 == true` convention. */
-fun ExecuteCondition.result(result: DynamicStringResult, range: IntRangeOrInt = rangeOrInt(1)) =
-	score(result.entity.asScoreHolder(), result.objective, range)
+fun ExecuteCondition.result(result: DynamicStringResult, range: IntRangeOrInt = rangeOrInt(1)) = score(result, range)
 
 /**
  * Runs [block] when the result falls inside [range].

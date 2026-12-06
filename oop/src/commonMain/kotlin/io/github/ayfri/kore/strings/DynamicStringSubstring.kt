@@ -1,8 +1,6 @@
 package io.github.ayfri.kore.strings
 
 import io.github.ayfri.kore.OopConstants
-import io.github.ayfri.kore.arguments.enums.DataType
-import io.github.ayfri.kore.arguments.types.resources.StorageArgument
 import io.github.ayfri.kore.commands.data
 import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.scoreboard.scoreboard
@@ -11,7 +9,11 @@ import io.github.ayfri.kore.functions.FunctionWithMacros
 import io.github.ayfri.kore.functions.Macros
 import io.github.ayfri.kore.functions.getValue
 import io.github.ayfri.kore.scoreboard.ScoreboardEntity
+import io.github.ayfri.kore.scoreboard.add
+import io.github.ayfri.kore.scoreboard.copyFrom
 import io.github.ayfri.kore.scoreboard.copyTo
+import io.github.ayfri.kore.scoreboard.remove
+import io.github.ayfri.kore.scoreboard.set
 
 /** Macro identifiers for the shared `kore_string_substring` helper. */
 class SubstringMacros internal constructor() : Macros() {
@@ -36,23 +38,6 @@ internal fun DynamicStringRuntime.substringHelper(): FunctionWithMacros<Substrin
 /** Handle to the substring helper function, materialising its generation the first time it is read. */
 val DynamicStringRuntime.substring: FunctionWithMacros<SubstringMacros> get() = substringHelper()
 
-private fun DynamicString.invokeSubstringMacro(
-	fn: Function,
-	target: DynamicString,
-	writeStart: (StorageArgument, String) -> Unit,
-	writeEnd: (StorageArgument, String) -> Unit,
-) {
-	runtime.substringHelper()
-	val args = runtime.argsPath(OopConstants.stringSubstringMacroName)
-	fn.data(runtime.libStorageArg) {
-		modify("$args.src", name)
-		modify("$args.dst", target.name)
-	}
-	writeStart(runtime.libStorageArg, "$args.start")
-	writeEnd(runtime.libStorageArg, "$args.end")
-	fn.callMacro(OopConstants.stringSubstringMacroName, runtime.libStorageArg, args)
-}
-
 /**
  * Returns the character located at [index] into [target] using a static index.
  *
@@ -73,11 +58,10 @@ fun DynamicString.charAt(index: Int, target: DynamicString = this) = substringTo
  */
 context(fn: Function)
 fun DynamicString.charAt(index: ScoreboardEntity, target: DynamicString = this) {
-	val obj = runtime.config.lengthObjective
-	val endCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}char_end", obj)
-	val indexCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}char_start", obj)
+	val endCursor = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}char_end")
+	val indexCursor = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}char_start")
 	fn.execute {
-		storeResult { score(indexCursor.asScoreHolder(), indexCursor.objective) }
+		storeResult { score(indexCursor.entity.asScoreHolder(), indexCursor.name) }
 		run {
 			scoreboard {
 				players {
@@ -86,9 +70,9 @@ fun DynamicString.charAt(index: ScoreboardEntity, target: DynamicString = this) 
 			}
 		}
 	}
-	endCursor.assignFrom(fn, indexCursor)
-	endCursor.add(fn, 1)
-	substringDynamicCursors(fn, indexCursor, endCursor, target)
+	endCursor.copyFrom(indexCursor)
+	endCursor.add(1)
+	substringDynamic(indexCursor, endCursor, target)
 }
 
 /**
@@ -111,15 +95,13 @@ fun DynamicString.drop(n: Int, target: DynamicString = this) = substringTo(targe
 context(fn: Function)
 fun DynamicString.dropLast(n: Int, target: DynamicString = this) {
 	require(n >= 0) { "dropLast n must be non negative, got $n" }
-	val obj = runtime.config.lengthObjective
-	val endCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}droplast_end", obj)
-	val lenCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}droplast_len", obj)
-	val zeroCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}zero", obj)
-	length(lenCursor.holder)
-	endCursor.assignFrom(fn, lenCursor)
-	endCursor.sub(fn, n)
-	zeroCursor.set(fn, 0)
-	substringDynamicCursors(fn, zeroCursor, endCursor, target)
+	val endCursor = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}droplast_end")
+	val lenCursor = length("#${INTERNAL_NAME_PREFIX}droplast_len")
+	val zeroCursor = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}zero")
+	endCursor.copyFrom(lenCursor)
+	endCursor.remove(n)
+	zeroCursor.set(0)
+	substringDynamic(zeroCursor, endCursor, target)
 }
 
 /**
@@ -157,25 +139,17 @@ fun DynamicString.substringDynamic(
 	start: ScoreboardEntity,
 	end: ScoreboardEntity,
 	target: DynamicString = this,
-) = invokeSubstringMacro(
-	fn = fn,
-	target = target,
-	writeStart = { store, path -> start.copyTo(store, path, DataType.INT) },
-	writeEnd = { store, path -> end.copyTo(store, path, DataType.INT) },
-)
-
-/** Internal dynamic substring variant using raw [ScoreCursor]s for the bounds. */
-internal fun DynamicString.substringDynamicCursors(
-	fn: Function,
-	start: ScoreCursor,
-	end: ScoreCursor,
-	target: DynamicString = this,
-) = invokeSubstringMacro(
-	fn = fn,
-	target = target,
-	writeStart = { store, path -> start.writeToStorage(fn, store, path, DataType.INT) },
-	writeEnd = { store, path -> end.writeToStorage(fn, store, path, DataType.INT) },
-)
+) {
+	runtime.substringHelper()
+	val args = runtime.argsPath(OopConstants.stringSubstringMacroName)
+	fn.data(runtime.libStorageArg) {
+		modify("$args.src", name)
+		modify("$args.dst", target.name)
+	}
+	start.copyTo(runtime.libStorageArg, "$args.start")
+	end.copyTo(runtime.libStorageArg, "$args.end")
+	fn.callMacro(OopConstants.stringSubstringMacroName, runtime.libStorageArg, args)
+}
 
 /**
  * Writes a static substring of this string into [target].
@@ -215,13 +189,11 @@ fun DynamicString.take(n: Int, target: DynamicString = this) = substringTo(targe
 context(fn: Function)
 fun DynamicString.takeLast(n: Int, target: DynamicString = this) {
 	require(n >= 0) { "takeLast n must be non negative, got $n" }
-	val obj = runtime.config.lengthObjective
-	val lenCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}takelast_len", obj)
-	val startCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}takelast_start", obj)
-	length(lenCursor.holder)
-	startCursor.assignFrom(fn, lenCursor)
-	startCursor.sub(fn, n)
-	substringDynamicCursors(fn, startCursor, lenCursor, target)
+	val lenCursor = length("#${INTERNAL_NAME_PREFIX}takelast_len")
+	val startCursor = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}takelast_start")
+	startCursor.copyFrom(lenCursor)
+	startCursor.remove(n)
+	substringDynamic(startCursor, lenCursor, target)
 }
 
 /**

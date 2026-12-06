@@ -3,8 +3,12 @@ package io.github.ayfri.kore.strings
 import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrInt
 import io.github.ayfri.kore.commands.data
 import io.github.ayfri.kore.commands.execute.execute
-import io.github.ayfri.kore.commands.scoreboard.scoreboard
 import io.github.ayfri.kore.functions.Function
+import io.github.ayfri.kore.scoreboard.copyFrom
+import io.github.ayfri.kore.scoreboard.minusAssign
+import io.github.ayfri.kore.scoreboard.remove
+import io.github.ayfri.kore.scoreboard.score
+import io.github.ayfri.kore.scoreboard.set
 
 private const val COMPARE_TMP_KEY = "${INTERNAL_NAME_PREFIX}equality_check"
 private const val ENDS_SCRATCH = "${INTERNAL_NAME_PREFIX}ends_scratch"
@@ -78,14 +82,12 @@ context(fn: Function)
 infix fun DynamicString.endsWith(suffix: String): DynamicStringResult {
 	val resultHolder = ENDS_WITH_RESULT_HOLDER
 	require(suffix.isNotEmpty()) { "endsWith suffix must be non empty (an empty suffix always matches)." }
-	val obj = runtime.config.lengthObjective
 	val scratch = runtime.scratchString(ENDS_SCRATCH)
-	val lenCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}ends_srclen", obj)
-	val startCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}ends_start", obj)
-	length(lenCursor.holder)
-	startCursor.assignFrom(fn, lenCursor)
-	startCursor.sub(fn, suffix.length)
-	substringDynamicCursors(fn, startCursor, lenCursor, scratch)
+	val lenCursor = length("#${INTERNAL_NAME_PREFIX}ends_srclen")
+	val startCursor = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}ends_start")
+	startCursor.copyFrom(lenCursor)
+	startCursor.remove(suffix.length)
+	substringDynamic(startCursor, lenCursor, scratch)
 	return scratch.equalsTo(suffix, resultHolder)
 }
 
@@ -93,16 +95,13 @@ infix fun DynamicString.endsWith(suffix: String): DynamicStringResult {
 context(fn: Function)
 infix fun DynamicString.endsWith(suffix: DynamicString): DynamicStringResult {
 	val resultHolder = ENDS_WITH_RESULT_HOLDER
-	val obj = runtime.config.lengthObjective
 	val scratch = runtime.scratchString(ENDS_SCRATCH)
-	val lenCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}ends_srclen", obj)
-	val startCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}ends_start", obj)
-	val suffixLenCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}ends_suflen", obj)
-	length(lenCursor.holder)
-	suffix.length(suffixLenCursor.holder)
-	startCursor.assignFrom(fn, lenCursor)
-	startCursor.subFrom(fn, suffixLenCursor)
-	substringDynamicCursors(fn, startCursor, lenCursor, scratch)
+	val lenCursor = length("#${INTERNAL_NAME_PREFIX}ends_srclen")
+	val startCursor = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}ends_start")
+	val suffixLenCursor = suffix.length("#${INTERNAL_NAME_PREFIX}ends_suflen")
+	startCursor.copyFrom(lenCursor)
+	startCursor -= suffixLenCursor
+	substringDynamic(startCursor, lenCursor, scratch)
 	return scratch.equalsTo(suffix, resultHolder)
 }
 
@@ -138,13 +137,11 @@ infix fun DynamicString.startsWith(prefix: String): DynamicStringResult {
 context(fn: Function)
 infix fun DynamicString.startsWith(prefix: DynamicString): DynamicStringResult {
 	val resultHolder = STARTS_WITH_RESULT_HOLDER
-	val obj = runtime.config.lengthObjective
-	val prefixLenCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}starts_len", obj)
 	val scratch = runtime.scratchString(STARTS_SCRATCH)
-	val zeroCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}zero", obj)
-	zeroCursor.set(fn, 0)
-	prefix.length(prefixLenCursor.holder)
-	substringDynamicCursors(fn, zeroCursor, prefixLenCursor, scratch)
+	val zeroCursor = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}zero")
+	zeroCursor.set(0)
+	val prefixLenCursor = prefix.length("#${INTERNAL_NAME_PREFIX}starts_len")
+	substringDynamic(zeroCursor, prefixLenCursor, scratch)
 	return scratch.equalsTo(prefix, resultHolder)
 }
 
@@ -157,19 +154,18 @@ private fun Function.storeInvertedDiff(
 	resultHolder: String,
 	diffCommand: Function.() -> Unit,
 ): DynamicStringResult {
-	val obj = runtime.config.lengthObjective
-	val diff = ScoreCursor("#${INTERNAL_NAME_PREFIX}diff", obj)
-	val result = ScoreCursor(resultHolder, obj)
+	val diff = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}diff")
+	val result = runtime.scratchScore(resultHolder)
 	execute {
-		storeSuccess { score(diff.asScoreHolder(), obj) }
+		storeSuccess { score(diff.entity.asScoreHolder(), diff.name) }
 		run { diffCommand() }
 	}
-	result.set(this, 0)
+	result.set(0)
 	execute {
-		ifCondition { score(diff.asScoreHolder(), obj, rangeOrInt(0)) }
-		run { scoreboard { players { set(result.asScoreHolder(), obj, 1) } } }
+		ifCondition { score(diff, rangeOrInt(0)) }
+		run { result.set(1) }
 	}
-	return DynamicStringResult(resultHolder, obj)
+	return result
 }
 
 /**

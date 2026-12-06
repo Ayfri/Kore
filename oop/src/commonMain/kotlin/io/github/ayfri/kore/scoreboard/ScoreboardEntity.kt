@@ -1,14 +1,18 @@
 package io.github.ayfri.kore.scoreboard
 
 import io.github.ayfri.kore.arguments.enums.DataType
+import io.github.ayfri.kore.arguments.enums.Relation
+import io.github.ayfri.kore.arguments.numbers.ranges.IntRangeOrInt
 import io.github.ayfri.kore.arguments.types.ScoreHolderArgument
 import io.github.ayfri.kore.arguments.types.resources.StorageArgument
 import io.github.ayfri.kore.commands.Command
 import io.github.ayfri.kore.commands.data
+import io.github.ayfri.kore.commands.execute.ExecuteCondition
 import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.scoreboard.Operation
 import io.github.ayfri.kore.commands.scoreboard.scoreboard
 import io.github.ayfri.kore.entities.Entity
+import io.github.ayfri.kore.entities.hasScore
 import io.github.ayfri.kore.entities.requireSingle
 import io.github.ayfri.kore.entities.storeCountIn
 import io.github.ayfri.kore.functions.Function
@@ -19,6 +23,22 @@ open class ScoreboardEntity(name: String, val entity: Entity) : Scoreboard(name)
 
 fun scoreboard(name: String, entity: Entity, init: ScoreboardEntity.() -> Unit = {}) =
 	ScoreboardEntity(name, entity).apply(init)
+
+/**
+ * Tests [score] against [range]. A score of several entities holds when one of them matches.
+ *
+ * ```kotlin
+ * execute {
+ * 	ifCondition { score(kills, rangeOrIntStart(10)) }
+ * 	run { say("10 kills!") }
+ * }
+ * ```
+ */
+fun ExecuteCondition.score(score: ScoreboardEntity, range: IntRangeOrInt) = hasScore(score.entity, score.name, range)
+
+/** Compares [left] with [right] through [relation], `if score <left> <relation> <right>`. */
+fun ExecuteCondition.score(left: ScoreboardEntity, relation: Relation, right: ScoreboardEntity) =
+	score(left.entity.asScoreHolder(), left.name, right.entity.asScoreHolder(), right.name, relation)
 
 context(fn: Function)
 fun ScoreboardEntity.add(value: Int) = fn.scoreboard {

@@ -1,15 +1,22 @@
 package io.github.ayfri.kore.strings
 
 import io.github.ayfri.kore.OopConstants
+import io.github.ayfri.kore.arguments.enums.Relation
+import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrInt
 import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrIntStart
 import io.github.ayfri.kore.commands.data
 import io.github.ayfri.kore.commands.execute.execute
-import io.github.ayfri.kore.commands.scoreboard.Operation
-import io.github.ayfri.kore.commands.scoreboard.scoreboard
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.FunctionWithMacros
 import io.github.ayfri.kore.functions.Macros
 import io.github.ayfri.kore.functions.getValue
+import io.github.ayfri.kore.scoreboard.add
+import io.github.ayfri.kore.scoreboard.copyFrom
+import io.github.ayfri.kore.scoreboard.copyTo
+import io.github.ayfri.kore.scoreboard.minusAssign
+import io.github.ayfri.kore.scoreboard.plusAssign
+import io.github.ayfri.kore.scoreboard.score
+import io.github.ayfri.kore.scoreboard.set
 
 /** Macro identifiers for the `kore_string_find_step` helper. */
 class FindStepMacros internal constructor() : Macros() {
@@ -48,11 +55,11 @@ internal fun DynamicStringRuntime.findStepHelper(): FunctionWithMacros<FindStepM
 		)
 		val eqPath = tmpPath(FIND_EQ_KEY)
 		copyNbt(libStorageArg, eqPath, libStorageArg, macros.needlePath)
-		addLine(
-			"execute store success score #${INTERNAL_NAME_PREFIX}diff ${config.lengthObjective} run " +
-				"data modify storage $libStorage $eqPath set from " +
-				"storage $libStorage ${heapPath(FIND_CANDIDATE_SLOT)}"
-		)
+		val diff = scratchScore("#${INTERNAL_NAME_PREFIX}diff")
+		execute {
+			storeSuccess { score(diff.entity.asScoreHolder(), diff.name) }
+			run { copyNbt(libStorageArg, eqPath, libStorageArg, heapPath(FIND_CANDIDATE_SLOT)) }
+		}
 	}
 
 /** Registers the recursive find controller that loops from `#i = 0` up to `#bound` inclusive. */
@@ -60,69 +67,52 @@ internal fun DynamicStringRuntime.findControllerHelper(): FunctionWithMacros<Fin
 	ensure(OopConstants.stringFindMacroName, ::FindMacros) {
 		findStepHelper()
 		val findArgs = argsPath(OopConstants.stringFindStepMacroName)
-		val iCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_i", config.lengthObjective)
-		val ipSub = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_ipsub", config.lengthObjective)
-		val subLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_sublen", config.lengthObjective)
-		val diff = ScoreCursor("#${INTERNAL_NAME_PREFIX}diff", config.lengthObjective)
-		val result = ScoreCursor(FIND_RESULT_HOLDER, config.lengthObjective)
-		val bound = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_bound", config.lengthObjective)
+		val iCursor = scratchScore("#${INTERNAL_NAME_PREFIX}find_i")
+		val ipSub = scratchScore("#${INTERNAL_NAME_PREFIX}find_ipsub")
+		val subLen = scratchScore("#${INTERNAL_NAME_PREFIX}find_sublen")
+		val diff = scratchScore("#${INTERNAL_NAME_PREFIX}diff")
+		val result = scratchScore(FIND_RESULT_HOLDER)
+		val bound = scratchScore("#${INTERNAL_NAME_PREFIX}find_bound")
 
-		storeScoreToNbt(iCursor, libStorageArg, "$findArgs.start")
-		scoreOperation(ipSub, Operation.SET, iCursor)
-		scoreOperation(ipSub, Operation.ADD, subLen)
-		storeScoreToNbt(ipSub, libStorageArg, "$findArgs.end")
+		iCursor.copyTo(libStorageArg, "$findArgs.start")
+		ipSub.copyFrom(iCursor)
+		ipSub += subLen
+		ipSub.copyTo(libStorageArg, "$findArgs.end")
 		callMacro(OopConstants.stringFindStepMacroName, libStorageArg, findArgs)
-		addLine(
-			"execute if score ${diff.holder} ${diff.objective} matches 0 " +
-				"run scoreboard players operation ${result.holder} ${result.objective} = " +
-				"${iCursor.holder} ${iCursor.objective}"
-		)
-		iCursor.add(this, 1)
-		addLine(
-			"execute if score ${result.holder} ${result.objective} matches -1 " +
-				"if score ${iCursor.holder} ${iCursor.objective} <= ${bound.holder} ${bound.objective} " +
-				"run function ${datapack.name}:${OopConstants.stringFindMacroName}"
-		)
+		execute {
+			ifCondition { score(diff, rangeOrInt(0)) }
+			run { result.copyFrom(iCursor) }
+		}
+		iCursor.add(1)
+		callIf(OopConstants.stringFindMacroName) {
+			score(result, rangeOrInt(-1))
+			score(iCursor, Relation.LESS_THAN_OR_EQUAL_TO, bound)
+		}
 	}
 
-private data class FindPrelude(
-	val bound: ScoreCursor,
-	val i: ScoreCursor,
-	val result: ScoreCursor,
-	val srcLen: ScoreCursor,
-	val subLen: ScoreCursor,
-)
+/** Measures the source and needle lengths and resets the loop scores, returning the last index a match can start at. */
+context(fn: Function)
+private fun DynamicString.preparePrelude(needlePath: String, needleLength: Int?): DynamicStringResult {
+	val subLen = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}find_sublen")
+	val bound = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}find_bound")
 
-private fun DynamicString.preparePrelude(
-	fn: Function,
-	needlePath: String,
-	needleLen: Int?,
-): FindPrelude {
-	val rt = fn.datapack.requireDynamicStringRuntime()
-	val obj = rt.config.lengthObjective
-	val srcLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_srclen", obj)
-	val subLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_sublen", obj)
-	val bound = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_bound", obj)
-	val i = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_i", obj)
-	val result = ScoreCursor(FIND_RESULT_HOLDER, obj)
+	val srcLen = length("#${INTERNAL_NAME_PREFIX}find_srclen")
 
-	context(fn) { length(srcLen.holder) }
+	if (needleLength != null) subLen.set(needleLength)
+	else subLen.copyLengthFrom(runtime.libStorageArg, needlePath)
 
-	if (needleLen != null) subLen.set(fn, needleLen)
-	else subLen.storeValueOfNbt(fn, rt.libStorageArg, needlePath)
+	bound.copyFrom(srcLen)
+	bound -= subLen
+	runtime.scratchScore("#${INTERNAL_NAME_PREFIX}find_i").set(0)
+	runtime.scratchScore(FIND_RESULT_HOLDER).set(-1)
 
-	bound.assignFrom(fn, srcLen)
-	bound.subFrom(fn, subLen)
-	i.set(fn, 0)
-	result.set(fn, -1)
-
-	val findArgs = rt.argsPath(OopConstants.stringFindStepMacroName)
-	fn.data(rt.libStorageArg) {
+	val findArgs = runtime.argsPath(OopConstants.stringFindStepMacroName)
+	fn.data(runtime.libStorageArg) {
 		modify("$findArgs.src", name)
 		modify("$findArgs.needlePath", needlePath)
 	}
 
-	return FindPrelude(bound = bound, i = i, result = result, srcLen = srcLen, subLen = subLen)
+	return bound
 }
 
 /**
@@ -141,12 +131,9 @@ fun DynamicString.indexOf(needle: String, resultHolder: String = FIND_RESULT_HOL
 	val controller = rt.findControllerHelper()
 	val needleScratch = rt.tmpPath("${INTERNAL_NAME_PREFIX}find_needle")
 	fn.data(rt.libStorageArg) { modify(needleScratch, needle) }
-	val prelude = preparePrelude(fn, needleScratch, needle.length)
-	fn.ifScoreMatchesRunFunction(prelude.bound, rangeOrIntStart(0), controller.name)
-	if (resultHolder != prelude.result.holder) {
-		ScoreCursor(resultHolder, prelude.result.objective).assignFrom(fn, prelude.result)
-	}
-	return DynamicStringResult(resultHolder, prelude.result.objective)
+	val bound = preparePrelude(needleScratch, needle.length)
+	fn.callIf(controller.name) { score(bound, rangeOrIntStart(0)) }
+	return rt.scratchScore(FIND_RESULT_HOLDER).movedTo(resultHolder)
 }
 
 /**
@@ -161,24 +148,21 @@ context(fn: Function)
 fun DynamicString.indexOf(needle: DynamicString, resultHolder: String = FIND_RESULT_HOLDER): DynamicStringResult {
 	val rt = fn.datapack.requireDynamicStringRuntime()
 	val controller = rt.findControllerHelper()
-	val prelude = preparePrelude(fn, needle.nbtPath, null)
-	fn.ifScoreMatchesRunFunction(prelude.bound, rangeOrIntStart(0), controller.name)
-	if (resultHolder != prelude.result.holder) {
-		ScoreCursor(resultHolder, prelude.result.objective).assignFrom(fn, prelude.result)
-	}
-	return DynamicStringResult(resultHolder, prelude.result.objective)
+	val bound = preparePrelude(needle.nbtPath, null)
+	fn.callIf(controller.name) { score(bound, rangeOrIntStart(0)) }
+	return rt.scratchScore(FIND_RESULT_HOLDER).movedTo(resultHolder)
 }
 
-/** Internal helper turning the find result into a 0 / 1 flag. */
-private fun Function.materialiseContainsFlag(resultHolder: String) {
-	val obj = datapack.requireDynamicStringRuntime().config.lengthObjective
-	val flag = ScoreCursor(resultHolder, obj)
-	val result = ScoreCursor(FIND_RESULT_HOLDER, obj)
-	flag.set(this, 0)
-	execute {
-		ifCondition { score(result.asScoreHolder(), obj, rangeOrIntStart(0)) }
-		run { scoreboard { players { set(flag.asScoreHolder(), obj, 1) } } }
+/** Turns the find result into a 0 / 1 flag. */
+context(fn: Function)
+private fun DynamicString.containsFlag(): DynamicStringResult {
+	val flag = runtime.scratchScore(CONTAINS_RESULT_HOLDER)
+	flag.set(0)
+	fn.execute {
+		ifCondition { score(runtime.scratchScore(FIND_RESULT_HOLDER), rangeOrIntStart(0)) }
+		run { flag.set(1) }
 	}
+	return flag
 }
 
 /**
@@ -191,10 +175,8 @@ private fun Function.materialiseContainsFlag(resultHolder: String) {
  */
 context(fn: Function)
 infix fun DynamicString.contains(needle: String): DynamicStringResult {
-	val resultHolder = CONTAINS_RESULT_HOLDER
 	indexOf(needle)
-	fn.materialiseContainsFlag(resultHolder)
-	return DynamicStringResult(resultHolder, runtime.config.lengthObjective)
+	return containsFlag()
 }
 
 /**
@@ -207,8 +189,6 @@ infix fun DynamicString.contains(needle: String): DynamicStringResult {
  */
 context(fn: Function)
 infix fun DynamicString.contains(needle: DynamicString): DynamicStringResult {
-	val resultHolder = CONTAINS_RESULT_HOLDER
 	indexOf(needle)
-	fn.materialiseContainsFlag(resultHolder)
-	return DynamicStringResult(resultHolder, runtime.config.lengthObjective)
+	return containsFlag()
 }

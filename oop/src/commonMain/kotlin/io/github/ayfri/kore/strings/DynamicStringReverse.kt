@@ -3,10 +3,14 @@ package io.github.ayfri.kore.strings
 import io.github.ayfri.kore.OopConstants
 import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrIntStart
 import io.github.ayfri.kore.commands.data
-import io.github.ayfri.kore.commands.scoreboard.Operation
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.FunctionWithMacros
 import io.github.ayfri.kore.functions.Macros
+import io.github.ayfri.kore.scoreboard.add
+import io.github.ayfri.kore.scoreboard.copyFrom
+import io.github.ayfri.kore.scoreboard.copyTo
+import io.github.ayfri.kore.scoreboard.remove
+import io.github.ayfri.kore.scoreboard.score
 
 /** Empty macros holder used by the reverse tail function (the loop uses score-based state). */
 class ReverseMacros internal constructor() : Macros()
@@ -24,13 +28,13 @@ internal fun DynamicStringRuntime.reverseTailHelper(): FunctionWithMacros<Revers
 		substringHelper()
 
 		val subArgs = argsPath(OopConstants.stringSubstringMacroName)
-		val iCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}rev_i", config.lengthObjective)
-		val ip1 = ScoreCursor("#${INTERNAL_NAME_PREFIX}rev_ip1", config.lengthObjective)
+		val iCursor = scratchScore("#${INTERNAL_NAME_PREFIX}rev_i")
+		val ip1 = scratchScore("#${INTERNAL_NAME_PREFIX}rev_ip1")
 
-		storeScoreToNbt(iCursor, libStorageArg, "$subArgs.start")
-		scoreOperation(ip1, Operation.SET, iCursor)
-		ip1.add(this, 1)
-		storeScoreToNbt(ip1, libStorageArg, "$subArgs.end")
+		iCursor.copyTo(libStorageArg, "$subArgs.start")
+		ip1.copyFrom(iCursor)
+		ip1.add(1)
+		ip1.copyTo(libStorageArg, "$subArgs.end")
 
 		callMacro(OopConstants.stringSubstringMacroName, libStorageArg, subArgs)
 
@@ -38,8 +42,8 @@ internal fun DynamicStringRuntime.reverseTailHelper(): FunctionWithMacros<Revers
 			modify(heapPath(REVERSE_ACCUMULATOR)) { append(libStorageArg, heapPath(REVERSE_SCRATCH), null, null) }
 		}
 
-		iCursor.sub(this, 1)
-		ifScoreMatchesRunFunction(iCursor, rangeOrIntStart(0), OopConstants.stringReverseMacroName)
+		iCursor.remove(1)
+		callIf(OopConstants.stringReverseMacroName) { score(iCursor, rangeOrIntStart(0)) }
 	}
 
 /**
@@ -68,13 +72,11 @@ fun DynamicString.reverse(target: DynamicString = this): DynamicString {
 		modify("$subArgs.dst", REVERSE_SCRATCH)
 	}
 
-	val iCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}rev_i", rt.config.lengthObjective)
-	val lenCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}rev_len", rt.config.lengthObjective)
-	length(lenCursor.holder)
-	iCursor.assignFrom(fn, lenCursor)
-	iCursor.sub(fn, 1)
+	val iCursor = rt.scratchScore("#${INTERNAL_NAME_PREFIX}rev_i")
+	iCursor.copyFrom(length("#${INTERNAL_NAME_PREFIX}rev_len"))
+	iCursor.remove(1)
 
-	fn.ifScoreMatchesRunFunction(iCursor, rangeOrIntStart(0), tail.name)
+	fn.callIf(tail.name) { score(iCursor, rangeOrIntStart(0)) }
 
 	if (target != accumulator) target.setFrom(accumulator)
 	return target

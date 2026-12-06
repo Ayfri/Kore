@@ -2,13 +2,22 @@ package io.github.ayfri.kore.strings
 
 import io.github.ayfri.kore.OopConstants
 import io.github.ayfri.kore.arguments.enums.Relation
+import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrInt
 import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrIntStart
 import io.github.ayfri.kore.commands.data
-import io.github.ayfri.kore.commands.scoreboard.Operation
+import io.github.ayfri.kore.commands.execute.ExecuteCondition
+import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.FunctionWithMacros
 import io.github.ayfri.kore.functions.Macros
 import io.github.ayfri.kore.functions.getValue
+import io.github.ayfri.kore.scoreboard.copyFrom
+import io.github.ayfri.kore.scoreboard.copyTo
+import io.github.ayfri.kore.scoreboard.minusAssign
+import io.github.ayfri.kore.scoreboard.plusAssign
+import io.github.ayfri.kore.scoreboard.remove
+import io.github.ayfri.kore.scoreboard.score
+import io.github.ayfri.kore.scoreboard.set
 
 /** Macros for the replace step: takes the source name so sub-macros can build proper paths. */
 class ReplaceStepMacros internal constructor() : Macros() {
@@ -35,26 +44,25 @@ private const val REPLACE_NEW_KEY = "${INTERNAL_NAME_PREFIX}replace_new"
 internal fun DynamicStringRuntime.replaceStepHelper(): FunctionWithMacros<ReplaceStepMacros> =
 	ensure(OopConstants.stringReplaceStepMacroName, ::ReplaceStepMacros) {
 		substringHelper()
-		val obj = config.lengthObjective
 		val subArgs = argsPath(OopConstants.stringSubstringMacroName)
 		val newPath = tmpPath(REPLACE_NEW_KEY)
-		val zero = ScoreCursor("#${INTERNAL_NAME_PREFIX}zero", obj)
-		val findResult = ScoreCursor(FIND_RESULT_HOLDER, obj)
-		val findSubLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_sublen", obj)
-		val srcLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}replace_srclen", obj)
-		val afterStart = ScoreCursor("#${INTERNAL_NAME_PREFIX}replace_after_start", obj)
+		val zero = scratchScore("#${INTERNAL_NAME_PREFIX}zero")
+		val findResult = scratchScore(FIND_RESULT_HOLDER)
+		val findSubLen = scratchScore("#${INTERNAL_NAME_PREFIX}find_sublen")
+		val srcLen = scratchScore("#${INTERNAL_NAME_PREFIX}replace_srclen")
+		val afterStart = scratchScore("#${INTERNAL_NAME_PREFIX}replace_after_start")
 
-		zero.set(this, 0)
-		storeScoreToNbt(zero, libStorageArg, "$subArgs.start")
-		storeScoreToNbt(findResult, libStorageArg, "$subArgs.end")
+		zero.set(0)
+		zero.copyTo(libStorageArg, "$subArgs.start")
+		findResult.copyTo(libStorageArg, "$subArgs.end")
 		setNbtString(libStorageArg, "$subArgs.src", macros.srcName)
 		setNbtString(libStorageArg, "$subArgs.dst", REPLACE_BEFORE)
 		callMacro(OopConstants.stringSubstringMacroName, libStorageArg, subArgs)
 
-		scoreOperation(afterStart, Operation.SET, findResult)
-		scoreOperation(afterStart, Operation.ADD, findSubLen)
-		storeScoreToNbt(afterStart, libStorageArg, "$subArgs.start")
-		storeScoreToNbt(srcLen, libStorageArg, "$subArgs.end")
+		afterStart.copyFrom(findResult)
+		afterStart += findSubLen
+		afterStart.copyTo(libStorageArg, "$subArgs.start")
+		srcLen.copyTo(libStorageArg, "$subArgs.end")
 		setNbtString(libStorageArg, "$subArgs.src", macros.srcName)
 		setNbtString(libStorageArg, "$subArgs.dst", REPLACE_AFTER)
 		callMacro(OopConstants.stringSubstringMacroName, libStorageArg, subArgs)
@@ -82,64 +90,58 @@ internal fun DynamicStringRuntime.replaceControllerHelper(): FunctionWithMacros<
 	ensure(OopConstants.stringReplaceMacroName, ::ReplaceMacros) {
 		findControllerHelper()
 		replaceStepHelper()
-		val obj = config.lengthObjective
 		val stepArgs = argsPath(OopConstants.stringReplaceStepMacroName)
 		val controllerArgs = argsPath(OopConstants.stringReplaceMacroName)
-		val cap = ScoreCursor("#${INTERNAL_NAME_PREFIX}replace_cap", obj)
-		val findBound = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_bound", obj)
-		val findI = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_i", obj)
-		val findResult = ScoreCursor(FIND_RESULT_HOLDER, obj)
-		val findSubLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_sublen", obj)
-		val newLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}replace_newlen", obj)
-		val srcLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}replace_srclen", obj)
-		val start = ScoreCursor("#${INTERNAL_NAME_PREFIX}replace_start", obj)
+		val cap = scratchScore("#${INTERNAL_NAME_PREFIX}replace_cap")
+		val findBound = scratchScore("#${INTERNAL_NAME_PREFIX}find_bound")
+		val findI = scratchScore("#${INTERNAL_NAME_PREFIX}find_i")
+		val findResult = scratchScore(FIND_RESULT_HOLDER)
+		val findSubLen = scratchScore("#${INTERNAL_NAME_PREFIX}find_sublen")
+		val newLen = scratchScore("#${INTERNAL_NAME_PREFIX}replace_newlen")
+		val srcLen = scratchScore("#${INTERNAL_NAME_PREFIX}replace_srclen")
+		val start = scratchScore("#${INTERNAL_NAME_PREFIX}replace_start")
+		val found: ExecuteCondition.() -> Unit = { inverted { score(findResult, rangeOrInt(-1)) } }
+		val withinCap: ExecuteCondition.() -> Unit = {
+			found()
+			score(cap, rangeOrIntStart(0))
+		}
 
-		storeNbtToScore(srcLen, libStorageArg, heapPath(macros.srcName))
-		scoreOperation(findBound, Operation.SET, srcLen)
-		scoreOperation(findBound, Operation.REMOVE, findSubLen)
-		scoreOperation(findI, Operation.SET, start)
-		findResult.set(this, -1)
-		ifScoreCompareRunFunction(findI, Relation.LESS_THAN_OR_EQUAL_TO, findBound, OopConstants.stringFindMacroName)
+		srcLen.copyLengthFrom(libStorageArg, heapPath(macros.srcName))
+		findBound.copyFrom(srcLen)
+		findBound -= findSubLen
+		findI.copyFrom(start)
+		findResult.set(-1)
+		callIf(OopConstants.stringFindMacroName) { score(findI, Relation.LESS_THAN_OR_EQUAL_TO, findBound) }
 
-		addLine(
-			"execute unless score ${findResult.holder} $obj matches -1 " +
-				"run scoreboard players remove ${cap.holder} $obj 1"
-		)
-		addLine(
-			"execute unless score ${findResult.holder} $obj matches -1 " +
-				"if score ${cap.holder} $obj matches 0.. " +
-				"run function ${datapack.name}:${OopConstants.stringReplaceStepMacroName} " +
-				"with storage $libStorage $stepArgs"
-		)
-		addLine(
-			"execute unless score ${findResult.holder} $obj matches -1 " +
-				"if score ${cap.holder} $obj matches 0.. " +
-				"run scoreboard players operation ${start.holder} $obj = ${findResult.holder} $obj"
-		)
-		addLine(
-			"execute unless score ${findResult.holder} $obj matches -1 " +
-				"if score ${cap.holder} $obj matches 0.. " +
-				"run scoreboard players operation ${start.holder} $obj += ${newLen.holder} $obj"
-		)
-		addLine(
-			"execute unless score ${findResult.holder} $obj matches -1 " +
-				"if score ${cap.holder} $obj matches 1.. " +
-				"run function ${datapack.name}:${OopConstants.stringReplaceMacroName} " +
-				"with storage $libStorage $controllerArgs"
-		)
+		execute {
+			ifCondition(found)
+			run { cap.remove(1) }
+		}
+		callIf(OopConstants.stringReplaceStepMacroName, stepArgs, withinCap)
+		execute {
+			ifCondition(withinCap)
+			run { start.copyFrom(findResult) }
+		}
+		execute {
+			ifCondition(withinCap)
+			run { start += newLen }
+		}
+		callIf(OopConstants.stringReplaceMacroName, controllerArgs) {
+			found()
+			score(cap, rangeOrIntStart(1))
+		}
 	}
 
-private fun DynamicString.beginReplace(fn: Function, oldValue: StringPart, newValue: StringPart, cap: Int) {
+context(fn: Function)
+private fun DynamicString.beginReplace(oldValue: StringPart, newValue: StringPart, cap: Int) {
 	if (oldValue is StringPart.Literal) require(oldValue.value.isNotEmpty()) { "replace oldValue must not be empty." }
-	val obj = runtime.config.lengthObjective
 	val controller = runtime.replaceControllerHelper()
 	val controllerArgs = runtime.argsPath(OopConstants.stringReplaceMacroName)
 	val findArgs = runtime.argsPath(OopConstants.stringFindStepMacroName)
 	val needlePath = runtime.tmpPath(REPLACE_NEEDLE_KEY)
 	val newPath = runtime.tmpPath(REPLACE_NEW_KEY)
 	val stepArgs = runtime.argsPath(OopConstants.stringReplaceStepMacroName)
-	val needleLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_sublen", obj)
-	val newLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}replace_newlen", obj)
+	val needleLen = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}find_sublen")
 
 	runtime.writePart(fn, newValue, newPath)
 	runtime.writePart(fn, oldValue, needlePath)
@@ -149,14 +151,14 @@ private fun DynamicString.beginReplace(fn: Function, oldValue: StringPart, newVa
 		modify("$controllerArgs.srcName", name)
 		modify("$stepArgs.srcName", name)
 	}
-	runtime.writePartLength(fn, oldValue, needlePath, needleLen)
-	ScoreCursor("#${INTERNAL_NAME_PREFIX}replace_cap", obj).set(fn, cap)
-	runtime.writePartLength(fn, newValue, newPath, newLen)
-	ScoreCursor("#${INTERNAL_NAME_PREFIX}replace_start", obj).set(fn, 0)
+	runtime.writePartLength(oldValue, needlePath, needleLen)
+	runtime.scratchScore("#${INTERNAL_NAME_PREFIX}replace_cap").set(cap)
+	runtime.writePartLength(newValue, newPath, runtime.scratchScore("#${INTERNAL_NAME_PREFIX}replace_newlen"))
+	runtime.scratchScore("#${INTERNAL_NAME_PREFIX}replace_start").set(0)
 
 	// A runtime needle can be empty, and an empty needle matches at the cursor forever, so the loop is guarded.
 	if (oldValue is StringPart.Literal) fn.callMacro(controller.name, runtime.libStorageArg, controllerArgs)
-	else fn.ifScoreMatchesRunMacro(needleLen, rangeOrIntStart(1), controller.name, runtime.libStorageArg, controllerArgs)
+	else fn.callIf(controller.name, controllerArgs) { score(needleLen, rangeOrIntStart(1)) }
 }
 
 /**
@@ -169,7 +171,7 @@ private fun DynamicString.beginReplace(fn: Function, oldValue: StringPart, newVa
  */
 context(fn: Function)
 fun DynamicString.replace(oldValue: String, newValue: String) =
-	beginReplace(fn, oldValue.asStringPart, newValue.asStringPart, Int.MAX_VALUE)
+	beginReplace(oldValue.asStringPart, newValue.asStringPart, Int.MAX_VALUE)
 
 /**
  * Replaces every occurrence of the runtime content of [oldValue]. An empty needle replaces nothing.
@@ -181,7 +183,7 @@ fun DynamicString.replace(oldValue: String, newValue: String) =
  */
 context(fn: Function)
 fun DynamicString.replace(oldValue: DynamicString, newValue: String) =
-	beginReplace(fn, oldValue.asStringPart, newValue.asStringPart, Int.MAX_VALUE)
+	beginReplace(oldValue.asStringPart, newValue.asStringPart, Int.MAX_VALUE)
 
 /**
  * Replaces every occurrence of [oldValue] with the runtime content of [newValue].
@@ -193,7 +195,7 @@ fun DynamicString.replace(oldValue: DynamicString, newValue: String) =
  */
 context(fn: Function)
 fun DynamicString.replace(oldValue: String, newValue: DynamicString) =
-	beginReplace(fn, oldValue.asStringPart, newValue.asStringPart, Int.MAX_VALUE)
+	beginReplace(oldValue.asStringPart, newValue.asStringPart, Int.MAX_VALUE)
 
 /**
  * Fully dynamic replace: both the needle and the replacement are read at runtime.
@@ -205,7 +207,7 @@ fun DynamicString.replace(oldValue: String, newValue: DynamicString) =
  */
 context(fn: Function)
 fun DynamicString.replace(oldValue: DynamicString, newValue: DynamicString) =
-	beginReplace(fn, oldValue.asStringPart, newValue.asStringPart, Int.MAX_VALUE)
+	beginReplace(oldValue.asStringPart, newValue.asStringPart, Int.MAX_VALUE)
 
 /**
  * Replaces only the first occurrence of [oldValue] with [newValue] inside this string.
@@ -216,7 +218,7 @@ fun DynamicString.replace(oldValue: DynamicString, newValue: DynamicString) =
  */
 context(fn: Function)
 fun DynamicString.replaceFirst(oldValue: String, newValue: String) =
-	beginReplace(fn, oldValue.asStringPart, newValue.asStringPart, 1)
+	beginReplace(oldValue.asStringPart, newValue.asStringPart, 1)
 
 /**
  * Replaces only the first occurrence of the runtime content of [oldValue].
@@ -228,7 +230,7 @@ fun DynamicString.replaceFirst(oldValue: String, newValue: String) =
  */
 context(fn: Function)
 fun DynamicString.replaceFirst(oldValue: DynamicString, newValue: String) =
-	beginReplace(fn, oldValue.asStringPart, newValue.asStringPart, 1)
+	beginReplace(oldValue.asStringPart, newValue.asStringPart, 1)
 
 /**
  * Replaces only the first occurrence of [oldValue] with the runtime content of [newValue].
@@ -240,7 +242,7 @@ fun DynamicString.replaceFirst(oldValue: DynamicString, newValue: String) =
  */
 context(fn: Function)
 fun DynamicString.replaceFirst(oldValue: String, newValue: DynamicString) =
-	beginReplace(fn, oldValue.asStringPart, newValue.asStringPart, 1)
+	beginReplace(oldValue.asStringPart, newValue.asStringPart, 1)
 
 /**
  * Fully dynamic [replaceFirst]: both the needle and the replacement are read at runtime.
@@ -252,7 +254,7 @@ fun DynamicString.replaceFirst(oldValue: String, newValue: DynamicString) =
  */
 context(fn: Function)
 fun DynamicString.replaceFirst(oldValue: DynamicString, newValue: DynamicString) =
-	beginReplace(fn, oldValue.asStringPart, newValue.asStringPart, 1)
+	beginReplace(oldValue.asStringPart, newValue.asStringPart, 1)
 
 /**
  * Replaces the content of `this[start, end)` with [replacement] in place.

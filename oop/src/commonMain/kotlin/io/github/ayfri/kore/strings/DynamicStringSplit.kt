@@ -4,12 +4,17 @@ import io.github.ayfri.kore.OopConstants
 import io.github.ayfri.kore.arguments.enums.Relation
 import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrIntStart
 import io.github.ayfri.kore.commands.data
+import io.github.ayfri.kore.commands.execute.ExecuteCondition
 import io.github.ayfri.kore.commands.execute.execute
-import io.github.ayfri.kore.commands.scoreboard.Operation
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.FunctionWithMacros
 import io.github.ayfri.kore.functions.Macros
 import io.github.ayfri.kore.functions.getValue
+import io.github.ayfri.kore.scoreboard.copyFrom
+import io.github.ayfri.kore.scoreboard.copyTo
+import io.github.ayfri.kore.scoreboard.plusAssign
+import io.github.ayfri.kore.scoreboard.score
+import io.github.ayfri.kore.scoreboard.set
 
 /** Macros for the `kore_string_split_step` helper. */
 class SplitStepMacros internal constructor() : Macros() {
@@ -32,29 +37,29 @@ internal fun DynamicStringRuntime.splitStepHelper(): FunctionWithMacros<SplitSte
 	ensure(OopConstants.stringSplitStepMacroName, ::SplitStepMacros) {
 		findControllerHelper()
 		substringHelper()
-		val obj = config.lengthObjective
 		val subArgs = argsPath(OopConstants.stringSubstringMacroName)
 
-		val splitStart = ScoreCursor("#${INTERNAL_NAME_PREFIX}split_start", obj)
-		val splitEnd = ScoreCursor("#${INTERNAL_NAME_PREFIX}split_end", obj)
-		val splitSrcLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}split_srclen", obj)
-		val findI = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_i", obj)
-		val findBound = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_bound", obj)
-		val findResult = ScoreCursor(FIND_RESULT_HOLDER, obj)
-		val findSubLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_sublen", obj)
+		val splitStart = scratchScore("#${INTERNAL_NAME_PREFIX}split_start")
+		val splitEnd = scratchScore("#${INTERNAL_NAME_PREFIX}split_end")
+		val splitSrcLen = scratchScore("#${INTERNAL_NAME_PREFIX}split_srclen")
+		val findI = scratchScore("#${INTERNAL_NAME_PREFIX}find_i")
+		val findBound = scratchScore("#${INTERNAL_NAME_PREFIX}find_bound")
+		val findResult = scratchScore(FIND_RESULT_HOLDER)
+		val findSubLen = scratchScore("#${INTERNAL_NAME_PREFIX}find_sublen")
+		val found: ExecuteCondition.() -> Unit = { score(findResult, rangeOrIntStart(0)) }
 
-		scoreOperation(findI, Operation.SET, splitStart)
-		findResult.set(this, -1)
-		ifScoreCompareRunFunction(findI, Relation.LESS_THAN_OR_EQUAL_TO, findBound, OopConstants.stringFindMacroName)
+		findI.copyFrom(splitStart)
+		findResult.set(-1)
+		callIf(OopConstants.stringFindMacroName) { score(findI, Relation.LESS_THAN_OR_EQUAL_TO, findBound) }
 
-		scoreOperation(splitEnd, Operation.SET, splitSrcLen)
-		addLine(
-			"execute if score ${findResult.holder} $obj matches 0.. run " +
-				"scoreboard players operation ${splitEnd.holder} $obj = ${findResult.holder} $obj"
-		)
+		splitEnd.copyFrom(splitSrcLen)
+		execute {
+			ifCondition(found)
+			run { splitEnd.copyFrom(findResult) }
+		}
 
-		storeScoreToNbt(splitStart, libStorageArg, "$subArgs.start")
-		storeScoreToNbt(splitEnd, libStorageArg, "$subArgs.end")
+		splitStart.copyTo(libStorageArg, "$subArgs.start")
+		splitEnd.copyTo(libStorageArg, "$subArgs.end")
 		callMacro(OopConstants.stringSubstringMacroName, libStorageArg, subArgs)
 
 		addLine(
@@ -62,36 +67,33 @@ internal fun DynamicStringRuntime.splitStepHelper(): FunctionWithMacros<SplitSte
 				"storage $libStorage ${heapPath(SPLIT_SCRATCH)}"
 		)
 
-		addLine(
-			"execute if score ${findResult.holder} $obj matches 0.. run " +
-				"scoreboard players operation ${splitStart.holder} $obj = ${findResult.holder} $obj"
-		)
-		addLine(
-			"execute if score ${findResult.holder} $obj matches 0.. run " +
-				"scoreboard players operation ${splitStart.holder} $obj += ${findSubLen.holder} $obj"
-		)
-		addLine(
-			"execute if score ${findResult.holder} $obj matches 0.. " +
-				"if score ${splitStart.holder} $obj <= ${splitSrcLen.holder} $obj run " +
-				"function ${datapack.name}:${OopConstants.stringSplitStepMacroName} " +
-				"with storage $libStorage ${argsPath(OopConstants.stringSplitStepMacroName)}"
-		)
+		execute {
+			ifCondition(found)
+			run { splitStart.copyFrom(findResult) }
+		}
+		execute {
+			ifCondition(found)
+			run { splitStart += findSubLen }
+		}
+		callIf(OopConstants.stringSplitStepMacroName, argsPath(OopConstants.stringSplitStepMacroName)) {
+			found()
+			score(splitStart, Relation.LESS_THAN_OR_EQUAL_TO, splitSrcLen)
+		}
 	}
 
-private fun DynamicString.beginSplit(fn: Function, delimiter: StringPart, target: KoreStringList) {
+context(fn: Function)
+private fun DynamicString.beginSplit(delimiter: StringPart, target: KoreStringList) {
 	if (delimiter is StringPart.Literal) require(delimiter.value.isNotEmpty()) { "split delimiter must not be empty." }
-	val rt = fn.datapack.requireDynamicStringRuntime()
-	val step = rt.splitStepHelper()
-	context(fn) { target.clear() }
+	val step = runtime.splitStepHelper()
+	target.clear()
 
-	val obj = rt.config.lengthObjective
-	val delimPath = rt.tmpPath("${INTERNAL_NAME_PREFIX}split_delim")
-	val findArgs = rt.argsPath(OopConstants.stringFindStepMacroName)
-	val stepArgs = rt.argsPath(OopConstants.stringSplitStepMacroName)
-	val subArgs = rt.argsPath(OopConstants.stringSubstringMacroName)
+	val delimPath = runtime.tmpPath("${INTERNAL_NAME_PREFIX}split_delim")
+	val findArgs = runtime.argsPath(OopConstants.stringFindStepMacroName)
+	val stepArgs = runtime.argsPath(OopConstants.stringSplitStepMacroName)
+	val subArgs = runtime.argsPath(OopConstants.stringSubstringMacroName)
 
-	rt.writePart(fn, delimiter, delimPath)
-	fn.data(rt.libStorageArg) {
+	runtime.writePart(fn, delimiter, delimPath)
+	fn.data(runtime.libStorageArg) {
 		modify("$findArgs.src", name)
 		modify("$findArgs.needlePath", delimPath)
 		modify("$stepArgs.listPath", target.nbtPath)
@@ -99,38 +101,20 @@ private fun DynamicString.beginSplit(fn: Function, delimiter: StringPart, target
 		modify("$subArgs.dst", SPLIT_SCRATCH)
 	}
 
-	val srcLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}split_srclen", obj)
-	val findSubLen = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_sublen", obj)
-	val findBound = ScoreCursor("#${INTERNAL_NAME_PREFIX}find_bound", obj)
-	val splitStart = ScoreCursor("#${INTERNAL_NAME_PREFIX}split_start", obj)
+	val findSubLen = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}find_sublen")
+	val findBound = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}find_bound")
+	val splitStart = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}split_start")
 
-	context(fn) { length(srcLen.holder) }
-	rt.writePartLength(fn, delimiter, delimPath, findSubLen)
-	findBound.assignFrom(fn, srcLen)
-	subtractPartLength(fn, delimiter, findBound, findSubLen)
-	splitStart.set(fn, 0)
+	val srcLen = length("#${INTERNAL_NAME_PREFIX}split_srclen")
+	runtime.writePartLength(delimiter, delimPath, findSubLen)
+	findBound.copyFrom(srcLen)
+	subtractPartLength(delimiter, findBound, findSubLen)
+	splitStart.set(0)
 
-	if (delimiter is StringPart.Literal) {
-		fn.ifScoreCompareRunMacro(
-			left = splitStart,
-			relation = Relation.LESS_THAN_OR_EQUAL_TO,
-			right = srcLen,
-			name = step.name,
-			storage = rt.libStorageArg,
-			path = stepArgs,
-		)
-		return
-	}
-
-	// An empty runtime delimiter matches at the cursor without ever advancing it, so the loop is guarded.
-	context(fn) {
-		fn.execute {
-			ifCondition { score(findSubLen.asScoreHolder(), obj, rangeOrIntStart(1)) }
-			ifCondition {
-				score(splitStart.asScoreHolder(), obj, srcLen.asScoreHolder(), obj, Relation.LESS_THAN_OR_EQUAL_TO)
-			}
-			run { callMacro(step.name, rt.libStorageArg, stepArgs) }
-		}
+	fn.callIf(step.name, stepArgs) {
+		// An empty runtime delimiter matches at the cursor without ever advancing it, so the loop is guarded.
+		if (delimiter is StringPart.Ref) score(findSubLen, rangeOrIntStart(1))
+		score(splitStart, Relation.LESS_THAN_OR_EQUAL_TO, srcLen)
 	}
 }
 
@@ -145,8 +129,7 @@ private fun DynamicString.beginSplit(fn: Function, delimiter: StringPart, target
  * ```
  */
 context(fn: Function)
-fun DynamicString.split(delimiter: String, target: KoreStringList) =
-	beginSplit(fn, delimiter.asStringPart, target)
+fun DynamicString.split(delimiter: String, target: KoreStringList) = beginSplit(delimiter.asStringPart, target)
 
 /**
  * Splits this string on a delimiter only known at runtime, so the separator can itself come from a
@@ -158,5 +141,4 @@ fun DynamicString.split(delimiter: String, target: KoreStringList) =
  * ```
  */
 context(fn: Function)
-fun DynamicString.split(delimiter: DynamicString, target: KoreStringList) =
-	beginSplit(fn, delimiter.asStringPart, target)
+fun DynamicString.split(delimiter: DynamicString, target: KoreStringList) = beginSplit(delimiter.asStringPart, target)

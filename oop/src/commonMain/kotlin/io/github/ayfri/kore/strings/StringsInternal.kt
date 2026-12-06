@@ -1,13 +1,16 @@
 package io.github.ayfri.kore.strings
 
-import io.github.ayfri.kore.arguments.enums.DataType
-import io.github.ayfri.kore.arguments.enums.Relation
-import io.github.ayfri.kore.arguments.numbers.ranges.IntRangeOrInt
 import io.github.ayfri.kore.arguments.types.resources.StorageArgument
 import io.github.ayfri.kore.commands.data
+import io.github.ayfri.kore.commands.execute.ExecuteCondition
+import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.function
-import io.github.ayfri.kore.commands.scoreboard.Operation
 import io.github.ayfri.kore.functions.Function
+import io.github.ayfri.kore.scoreboard.ScoreboardEntity
+import io.github.ayfri.kore.scoreboard.copyFrom
+import io.github.ayfri.kore.scoreboard.minusAssign
+import io.github.ayfri.kore.scoreboard.remove
+import io.github.ayfri.kore.scoreboard.set
 
 /**
  * Internal convenience layer on top of the Kore DSL.
@@ -30,6 +33,15 @@ internal fun Function.callMacro(
 	path = argsPath,
 )
 
+/** Calls the module function [name] when [condition] holds, with the macro arguments at [argsPath] of the module storage when given. */
+internal fun Function.callIf(name: String, argsPath: String? = null, condition: ExecuteCondition.() -> Unit) = execute {
+	ifCondition(condition)
+	run {
+		if (argsPath == null) function(datapack.name, name)
+		else callMacro(name, datapack.requireDynamicStringRuntime().libStorageArg, argsPath)
+	}
+}
+
 /** Copies an NBT value from one path to another (set-from). */
 internal fun Function.copyNbt(
 	storage: StorageArgument,
@@ -38,59 +50,20 @@ internal fun Function.copyNbt(
 	fromPath: String,
 ) = data(storage) { modify(path) { set(from, fromPath) } }
 
-/** `execute if score <a> <relation> <b> run function <ns>:<name>`. */
-internal fun Function.ifScoreCompareRunFunction(
-	left: ScoreCursor,
-	relation: Relation,
-	right: ScoreCursor,
-	name: String,
-	namespace: String = datapack.name,
-) = addLine(
-	"execute if score ${left.holder} ${left.objective} ${relation.symbol} " +
-		"${right.holder} ${right.objective} run function $namespace:$name"
-)
+/** Stores the length of the string at [path] into this score. `data get` takes no scale here, a scale only reads numbers. */
+context(fn: Function)
+internal fun ScoreboardEntity.copyLengthFrom(storage: StorageArgument, path: String) = fn.execute {
+	storeResult { score(entity.asScoreHolder(), name) }
+	run { data(storage) { get(path) } }
+}
 
-/** `execute if score <a> <relation> <b> run function <ns>:<name> with storage <storage> <path>`. */
-internal fun Function.ifScoreCompareRunMacro(
-	left: ScoreCursor,
-	relation: Relation,
-	right: ScoreCursor,
-	name: String,
-	storage: StorageArgument,
-	path: String,
-	namespace: String = datapack.name,
-) = addLine(
-	"execute if score ${left.holder} ${left.objective} ${relation.symbol} " +
-		"${right.holder} ${right.objective} run function $namespace:$name " +
-		"with storage ${storage.asString()} $path"
-)
+/** Copies this result into [resultHolder] when the caller asked for another holder than the one the helper writes. */
+context(fn: Function)
+internal fun DynamicStringResult.movedTo(resultHolder: String) =
+	if (resultHolder == holder) this else DynamicStringResult(resultHolder, objective).also { it.copyFrom(this) }
 
-/** `execute if score <a> matches <range> run function <ns>:<name>`. */
-internal fun Function.ifScoreMatchesRunFunction(
-	cursor: ScoreCursor,
-	range: IntRangeOrInt,
-	name: String,
-	namespace: String = datapack.name,
-) = addLine(
-	"execute if score ${cursor.holder} ${cursor.objective} matches ${range.asString()} " +
-		"run function $namespace:$name"
-)
-
-/** `execute if score <a> matches <range> run function <ns>:<name> with storage <storage> <path>`. */
-internal fun Function.ifScoreMatchesRunMacro(
-	cursor: ScoreCursor,
-	range: IntRangeOrInt,
-	name: String,
-	storage: StorageArgument,
-	path: String,
-	namespace: String = datapack.name,
-) = addLine(
-	"execute if score ${cursor.holder} ${cursor.objective} matches ${range.asString()} " +
-		"run function $namespace:$name with storage ${storage.asString()} $path"
-)
-
-/** Scoreboard operation `<a> <op> <b>` through the Kore DSL. */
-internal fun Function.scoreOperation(a: ScoreCursor, op: Operation, b: ScoreCursor) = a.operation(this, op, b)
+/** A score of the module on its length objective, [holder] written as is. */
+internal fun DynamicStringRuntime.scratchScore(holder: String) = DynamicStringResult(holder, config.lengthObjective)
 
 /** Copies a literal into an NBT path. */
 internal fun Function.setNbtString(storage: StorageArgument, path: String, value: String) =
@@ -123,23 +96,6 @@ internal fun Function.setSubstringMacro(
 	endExpr?.let { append(' ').append(it) }
 })
 
-/** Stores the numeric value of an NBT path into a score using `execute store result`. */
-internal fun Function.storeNbtToScore(
-	score: ScoreCursor,
-	storage: StorageArgument,
-	path: String,
-	scale: Double = 1.0,
-) = score.storeValueOfNbt(this, storage, path, scale)
-
-/** Stores a score value into an NBT path using `execute store result`. */
-internal fun Function.storeScoreToNbt(
-	score: ScoreCursor,
-	storage: StorageArgument,
-	path: String,
-	type: DataType = DataType.INT,
-	scale: Double = 1.0,
-) = score.writeToStorage(this, storage, path, type, scale)
-
 /**
  * Stages [part] into [path] so a helper can read it as an NBT source. A [StringPart.Ref] is copied
  * rather than referenced, which is what makes `replace(needle, replacement)` safe when one of the
@@ -152,23 +108,20 @@ internal fun DynamicStringRuntime.writePart(fn: Function, part: StringPart, path
 	}
 }
 
-/** Writes the length of [part] into [cursor], as a constant when it is known at generation time. */
-internal fun DynamicStringRuntime.writePartLength(
-	fn: Function,
-	part: StringPart,
-	path: String,
-	cursor: ScoreCursor,
-) {
+/** Writes the length of [part] into [score], as a constant when it is known at generation time. */
+context(fn: Function)
+internal fun DynamicStringRuntime.writePartLength(part: StringPart, path: String, score: ScoreboardEntity) {
 	when (part) {
-		is StringPart.Literal -> cursor.set(fn, part.value.length)
-		is StringPart.Ref -> cursor.storeValueOfNbt(fn, libStorageArg, path)
+		is StringPart.Literal -> score.set(part.value.length)
+		is StringPart.Ref -> score.copyLengthFrom(libStorageArg, path)
 	}
 }
 
-/** Subtracts the length of [part] from [cursor], reading [lengthCursor] only when the length is dynamic. */
-internal fun subtractPartLength(fn: Function, part: StringPart, cursor: ScoreCursor, lengthCursor: ScoreCursor) {
+/** Subtracts the length of [part] from [score], reading [lengthScore] only when the length is dynamic. */
+context(fn: Function)
+internal fun subtractPartLength(part: StringPart, score: ScoreboardEntity, lengthScore: ScoreboardEntity) {
 	when (part) {
-		is StringPart.Literal -> cursor.sub(fn, part.value.length)
-		is StringPart.Ref -> cursor.subFrom(fn, lengthCursor)
+		is StringPart.Literal -> score.remove(part.value.length)
+		is StringPart.Ref -> score -= lengthScore
 	}
 }

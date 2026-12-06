@@ -9,6 +9,10 @@ import io.github.ayfri.kore.functions.FunctionWithMacros
 import io.github.ayfri.kore.functions.Macros
 import io.github.ayfri.kore.functions.getValue
 import io.github.ayfri.kore.scoreboard.ScoreboardEntity
+import io.github.ayfri.kore.scoreboard.copyFrom
+import io.github.ayfri.kore.scoreboard.remove
+import io.github.ayfri.kore.scoreboard.score
+import io.github.ayfri.kore.scoreboard.set
 
 private const val REPEAT_BUFFER_KEY = "${INTERNAL_NAME_PREFIX}repeat_buf"
 private const val REPEAT_SRC_SCRATCH = "${INTERNAL_NAME_PREFIX}repeat_src"
@@ -39,25 +43,13 @@ internal fun DynamicStringRuntime.repeatStepHelper(): FunctionWithMacros<RepeatS
 internal fun DynamicStringRuntime.repeatControllerHelper(): FunctionWithMacros<RepeatMacros> =
 	ensure(OopConstants.stringRepeatMacroName, ::RepeatMacros) {
 		repeatStepHelper()
-		val cap = ScoreCursor("#${INTERNAL_NAME_PREFIX}repeat_cap", config.lengthObjective)
+		val cap = scratchScore("#${INTERNAL_NAME_PREFIX}repeat_cap")
 		val stepArgs = argsPath(OopConstants.stringRepeatStepMacroName)
 		val controllerArgs = argsPath(OopConstants.stringRepeatMacroName)
 
-		ifScoreMatchesRunMacro(
-			cursor = cap,
-			range = rangeOrIntStart(1),
-			name = OopConstants.stringRepeatStepMacroName,
-			storage = libStorageArg,
-			path = stepArgs,
-		)
-		cap.sub(this, 1)
-		ifScoreMatchesRunMacro(
-			cursor = cap,
-			range = rangeOrIntStart(1),
-			name = OopConstants.stringRepeatMacroName,
-			storage = libStorageArg,
-			path = controllerArgs,
-		)
+		callIf(OopConstants.stringRepeatStepMacroName, stepArgs) { score(cap, rangeOrIntStart(1)) }
+		cap.remove(1)
+		callIf(OopConstants.stringRepeatMacroName, controllerArgs) { score(cap, rangeOrIntStart(1)) }
 	}
 
 /**
@@ -65,16 +57,11 @@ internal fun DynamicStringRuntime.repeatControllerHelper(): FunctionWithMacros<R
  * iteration. [unit] has to be a slot of its own: reusing [target] as the source would double the
  * content on every step instead of adding a single copy.
  */
-internal fun repeatInto(
-	fn: Function,
-	target: DynamicString,
-	unit: DynamicString,
-	cap: ScoreCursor,
-	guarded: Boolean = true,
-) {
-	val rt = fn.datapack.requireDynamicStringRuntime()
+context(fn: Function)
+internal fun repeatInto(target: DynamicString, unit: DynamicString, cap: DynamicStringResult, guarded: Boolean = true) {
+	val rt = target.runtime
 	rt.repeatControllerHelper()
-	val capCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}repeat_cap", cap.objective)
+	val capCursor = rt.scratchScore("#${INTERNAL_NAME_PREFIX}repeat_cap")
 	val controllerArgs = rt.argsPath(OopConstants.stringRepeatMacroName)
 	val stepArgs = rt.argsPath(OopConstants.stringRepeatStepMacroName)
 
@@ -84,18 +71,12 @@ internal fun repeatInto(
 		modify("$controllerArgs.src", unit.name)
 		modify("$controllerArgs.dst", target.name)
 	}
-	if (capCursor != cap) capCursor.assignFrom(fn, cap)
+	if (capCursor != cap) capCursor.copyFrom(cap)
 	if (!guarded) {
 		fn.callMacro(OopConstants.stringRepeatMacroName, rt.libStorageArg, controllerArgs)
 		return
 	}
-	fn.ifScoreMatchesRunMacro(
-		cursor = capCursor,
-		range = rangeOrIntStart(1),
-		name = OopConstants.stringRepeatMacroName,
-		storage = rt.libStorageArg,
-		path = controllerArgs,
-	)
+	fn.callIf(OopConstants.stringRepeatMacroName, controllerArgs) { score(capCursor, rangeOrIntStart(1)) }
 }
 
 /**
@@ -121,9 +102,9 @@ fun DynamicString.repeat(times: Int, target: DynamicString = this): DynamicStrin
 	target.setFrom(srcBuf)
 	if (times == 1) return target
 
-	val cap = ScoreCursor("#${INTERNAL_NAME_PREFIX}repeat_cap", rt.config.lengthObjective)
-	cap.set(fn, times - 1)
-	repeatInto(fn, target, srcBuf, cap, guarded = false)
+	val cap = rt.scratchScore("#${INTERNAL_NAME_PREFIX}repeat_cap")
+	cap.set(times - 1)
+	repeatInto(target, srcBuf, cap, guarded = false)
 	return target
 }
 
@@ -141,19 +122,18 @@ fun DynamicString.repeat(times: Int, target: DynamicString = this): DynamicStrin
 context(fn: Function)
 fun DynamicString.repeat(times: ScoreboardEntity, target: DynamicString = this): DynamicString {
 	val rt = fn.datapack.requireDynamicStringRuntime()
-	val obj = rt.config.lengthObjective
-	val cap = ScoreCursor("#${INTERNAL_NAME_PREFIX}repeat_cap", obj)
+	val cap = rt.scratchScore("#${INTERNAL_NAME_PREFIX}repeat_cap")
 	val srcBuf = rt.scratchString(REPEAT_SRC_SCRATCH)
 
 	srcBuf.setFrom(this)
 	target.set("")
-	cap.assignFrom(fn, times)
+	cap.copyFrom(times)
 	fn.execute {
-		ifCondition { score(cap.asScoreHolder(), obj, rangeOrIntStart(1)) }
+		ifCondition { score(cap, rangeOrIntStart(1)) }
 		run { data(rt.libStorageArg) { modify(target.nbtPath) { set(rt.libStorageArg, srcBuf.nbtPath) } } }
 	}
-	cap.sub(fn, 1)
-	repeatInto(fn, target, srcBuf, cap)
+	cap.remove(1)
+	repeatInto(target, srcBuf, cap)
 	return target
 }
 

@@ -5,7 +5,7 @@ nav-title: OOP Scoreboards
 description: Object-oriented scoreboard management with the Kore OOP module - objectives, display slots, per-entity score operations, and score arithmetic operators.
 keywords: minecraft, datapack, kore, oop, scoreboard, objective, score, display slot, fake player, operators, constants, expressions, compute, random float
 date-created: 2026-03-03
-date-modified: 2026-11-11
+date-modified: 2026-12-06
 routeOverride: /docs/oop/scoreboards
 ---
 
@@ -134,6 +134,25 @@ scoreboard objectives add kore_constants dummy
 scoreboard players set #2 kore_constants 2
 scoreboard players operation @e[...] score /= #2 kore_constants
 ```
+
+### Conditions
+
+Inside an `execute` block, `score` tests a handle against a range or compares two handles:
+
+```kotlin
+function("reward") {
+	val kills = player.getScoreEntity("kills")
+	val record = fakePlayer("record").getScoreEntity("kills")
+
+	execute {
+		ifCondition { score(kills, rangeOrIntStart(10)) }       // if score @e[...] kills matches 10..
+		ifCondition { score(kills, Relation.GREATER_THAN, record) } // if score @e[...] kills > #record kills
+		run { say("New record!") }
+	}
+}
+```
+
+A handle on several entities holds when one of them matches.
 
 ### Fake players
 

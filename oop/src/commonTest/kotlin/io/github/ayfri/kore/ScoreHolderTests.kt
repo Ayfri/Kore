@@ -2,9 +2,15 @@ package io.github.ayfri.kore
 
 import io.github.ayfri.kore.arguments.components.item.enchantment
 import io.github.ayfri.kore.arguments.components.item.enchantments
+import io.github.ayfri.kore.arguments.enums.Relation
+import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrInt
+import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrIntStart
 import io.github.ayfri.kore.assertions.assertsIs
+import io.github.ayfri.kore.commands.execute.execute
+import io.github.ayfri.kore.commands.say
 import io.github.ayfri.kore.data.item.builders.itemStack
 import io.github.ayfri.kore.entities.FakePlayer
+import io.github.ayfri.kore.entities.entity
 import io.github.ayfri.kore.entities.fakePlayer
 import io.github.ayfri.kore.entities.player
 import io.github.ayfri.kore.entities.setScore
@@ -66,6 +72,29 @@ class ScoreHolderTests : FunSpec({
 			scoreboard players operation #wave game > @e[limit=1,name=Ayfri,type=minecraft:player] game
 			scoreboard players operation #wave game >< @e[limit=1,name=Ayfri,type=minecraft:player] game
 		""".trimIndent()
+	}
+
+	test("score conditions test a handle against a range or another handle") {
+		val datapack = dataPack("oop_tests") {}
+
+		val conditions = datapack.function("score_conditions") {
+			val wave = ScoreboardEntity("game", fakePlayer("wave"))
+			val kills = ScoreboardEntity("game", player("Ayfri"))
+			val team = ScoreboardEntity("game", entity(limitToOne = false) { team = "red" })
+
+			execute {
+				ifCondition {
+					score(wave, rangeOrIntStart(3))
+					score(kills, Relation.GREATER_THAN, wave)
+					score(team, rangeOrInt(1))
+				}
+				run { say("go") }
+			}
+		}
+
+		conditions.toString() assertsIs "execute if score #wave game matches 3.. " +
+			"if score @e[limit=1,name=Ayfri,type=minecraft:player] game > #wave game " +
+			"if entity @e[scores={game=1},team=red] run say go"
 	}
 
 	test("item stacks expose the item nbt compound used by data commands") {

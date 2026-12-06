@@ -7,6 +7,10 @@ import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.FunctionWithMacros
 import io.github.ayfri.kore.functions.Macros
 import io.github.ayfri.kore.functions.getValue
+import io.github.ayfri.kore.scoreboard.add
+import io.github.ayfri.kore.scoreboard.copyTo
+import io.github.ayfri.kore.scoreboard.score
+import io.github.ayfri.kore.scoreboard.set
 
 private const val JOIN_SEPARATOR_KEY = "${INTERNAL_NAME_PREFIX}join_sep"
 
@@ -23,29 +27,21 @@ class JoinStepMacros internal constructor() : Macros() {
  */
 internal fun DynamicStringRuntime.joinStepHelper(): FunctionWithMacros<JoinStepMacros> =
 	ensure(OopConstants.stringJoinStepMacroName, ::JoinStepMacros) {
-		val obj = config.lengthObjective
 		val args = argsPath(OopConstants.stringJoinStepMacroName)
 		val dst = heapPath(macros.dst)
-		val index = ScoreCursor("#${INTERNAL_NAME_PREFIX}join_i", obj)
-		val size = ScoreCursor("#${INTERNAL_NAME_PREFIX}join_size", obj)
+		val index = scratchScore("#${INTERNAL_NAME_PREFIX}join_i")
+		val size = scratchScore("#${INTERNAL_NAME_PREFIX}join_size")
 
 		addLine(
-			"execute if score ${index.holder} $obj matches 1.. run data modify storage $libStorage $dst " +
+			"execute if score ${index.holder} ${index.objective} matches 1.. run data modify storage $libStorage $dst " +
 				"append string storage $libStorage ${tmpPath(JOIN_SEPARATOR_KEY)}"
 		)
 		addLine(
 			"data modify storage $libStorage $dst append string storage $libStorage ${macros.listPath}[${macros.index}]"
 		)
-		index.add(this, 1)
-		storeScoreToNbt(index, libStorageArg, "$args.index")
-		ifScoreCompareRunMacro(
-			left = index,
-			relation = Relation.LESS_THAN,
-			right = size,
-			name = OopConstants.stringJoinStepMacroName,
-			storage = libStorageArg,
-			path = args,
-		)
+		index.add(1)
+		index.copyTo(libStorageArg, "$args.index")
+		callIf(OopConstants.stringJoinStepMacroName, args) { score(index, Relation.LESS_THAN, size) }
 	}
 
 /**
@@ -67,7 +63,6 @@ fun KoreStringList.join(
 	postfix: String = "",
 ) {
 	val step = runtime.joinStepHelper()
-	val obj = runtime.config.lengthObjective
 	val args = runtime.argsPath(OopConstants.stringJoinStepMacroName)
 
 	target.set(prefix)
@@ -77,19 +72,11 @@ fun KoreStringList.join(
 		modify("$args.listPath", nbtPath)
 	}
 
-	val index = ScoreCursor("#${INTERNAL_NAME_PREFIX}join_i", obj)
-	val sizeCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}join_size", obj)
-	size(sizeCursor.holder)
-	index.set(fn, 0)
-	index.writeToStorage(fn, runtime.libStorageArg, "$args.index")
-	fn.ifScoreCompareRunMacro(
-		left = index,
-		relation = Relation.LESS_THAN,
-		right = sizeCursor,
-		name = step.name,
-		storage = runtime.libStorageArg,
-		path = args,
-	)
+	val index = runtime.scratchScore("#${INTERNAL_NAME_PREFIX}join_i")
+	val sizeCursor = size("#${INTERNAL_NAME_PREFIX}join_size")
+	index.set(0)
+	index.copyTo(runtime.libStorageArg, "$args.index")
+	fn.callIf(step.name, args) { score(index, Relation.LESS_THAN, sizeCursor) }
 
 	if (postfix.isNotEmpty()) target.append(postfix)
 }

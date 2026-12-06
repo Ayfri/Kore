@@ -3,11 +3,15 @@ package io.github.ayfri.kore.strings
 import io.github.ayfri.kore.OopConstants
 import io.github.ayfri.kore.arguments.enums.Relation
 import io.github.ayfri.kore.commands.data
-import io.github.ayfri.kore.commands.scoreboard.Operation
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.FunctionWithMacros
 import io.github.ayfri.kore.functions.Macros
 import io.github.ayfri.kore.functions.getValue
+import io.github.ayfri.kore.scoreboard.add
+import io.github.ayfri.kore.scoreboard.copyFrom
+import io.github.ayfri.kore.scoreboard.copyTo
+import io.github.ayfri.kore.scoreboard.score
+import io.github.ayfri.kore.scoreboard.set
 
 /** Macros for the atomic `kore_string_to_list_step` helper. */
 class ToListStepMacros internal constructor() : Macros() {
@@ -42,17 +46,17 @@ internal fun DynamicStringRuntime.toListControllerHelper(): FunctionWithMacros<T
 	ensure(OopConstants.stringToListMacroName, ::ToListMacros) {
 		toListStepHelper()
 		val stepArgs = argsPath(OopConstants.stringToListStepMacroName)
-		val iCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}tl_i", config.lengthObjective)
-		val ip1 = ScoreCursor("#${INTERNAL_NAME_PREFIX}tl_ip1", config.lengthObjective)
-		val len = ScoreCursor("#${INTERNAL_NAME_PREFIX}tl_len", config.lengthObjective)
+		val iCursor = scratchScore("#${INTERNAL_NAME_PREFIX}tl_i")
+		val ip1 = scratchScore("#${INTERNAL_NAME_PREFIX}tl_ip1")
+		val len = scratchScore("#${INTERNAL_NAME_PREFIX}tl_len")
 
-		storeScoreToNbt(iCursor, libStorageArg, "$stepArgs.i")
-		scoreOperation(ip1, Operation.SET, iCursor)
-		ip1.add(this, 1)
-		storeScoreToNbt(ip1, libStorageArg, "$stepArgs.iPlusOne")
+		iCursor.copyTo(libStorageArg, "$stepArgs.i")
+		ip1.copyFrom(iCursor)
+		ip1.add(1)
+		ip1.copyTo(libStorageArg, "$stepArgs.iPlusOne")
 		callMacro(OopConstants.stringToListStepMacroName, libStorageArg, stepArgs)
-		iCursor.add(this, 1)
-		ifScoreCompareRunFunction(iCursor, Relation.LESS_THAN, len, OopConstants.stringToListMacroName)
+		iCursor.add(1)
+		callIf(OopConstants.stringToListMacroName) { score(iCursor, Relation.LESS_THAN, len) }
 	}
 
 /**
@@ -70,15 +74,14 @@ fun DynamicString.toList(target: KoreStringList) {
 	val controller = rt.toListControllerHelper()
 	target.clear()
 
-	val lenCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}tl_len", rt.config.lengthObjective)
-	val iCursor = ScoreCursor("#${INTERNAL_NAME_PREFIX}tl_i", rt.config.lengthObjective)
-	length(lenCursor.holder)
-	iCursor.set(fn, 0)
+	val lenCursor = length("#${INTERNAL_NAME_PREFIX}tl_len")
+	val iCursor = rt.scratchScore("#${INTERNAL_NAME_PREFIX}tl_i")
+	iCursor.set(0)
 
 	val stepArgs = rt.argsPath(OopConstants.stringToListStepMacroName)
 	fn.data(rt.libStorageArg) {
 		modify("$stepArgs.src", name)
 		modify("$stepArgs.listPath", target.nbtPath)
 	}
-	fn.ifScoreCompareRunFunction(iCursor, Relation.LESS_THAN, lenCursor, controller.name)
+	fn.callIf(controller.name) { score(iCursor, Relation.LESS_THAN, lenCursor) }
 }
