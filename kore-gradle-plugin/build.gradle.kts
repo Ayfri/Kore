@@ -10,6 +10,11 @@ plugins {
 	id("publish-conventions")
 }
 
+metadata {
+	name = "Kore Gradle Plugin"
+	description = "Builds a Kore datapack, links it into Minecraft worlds and reloads a running server."
+}
+
 repositories {
 	mavenCentral()
 }

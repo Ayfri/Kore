@@ -20,6 +20,8 @@ val publicationVersion = buildString {
 group = Project.GROUP
 version = publicationVersion
 
+val metadata = extensions.create<ModuleMetadata>("metadata")
+
 mavenPublishing {
 	publishToMavenCentral(automaticRelease = !isSnapshotBuild)
 
@@ -30,8 +32,8 @@ mavenPublishing {
 	coordinates(Project.GROUP, project.name, publicationVersion)
 
 	pom {
-		name = project.name
-		description = Project.DESCRIPTION
+		name = metadata.name
+		description = metadata.description
 		url = Project.WEBSITE_URL
 
 		inceptionYear = Project.COPYRIGHT_YEAR

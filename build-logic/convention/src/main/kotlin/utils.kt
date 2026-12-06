@@ -1,6 +1,6 @@
 import com.google.devtools.ksp.gradle.KspAATask
 import org.gradle.api.Project
-import org.gradle.kotlin.dsl.extra
+import org.gradle.api.provider.Property
 import org.gradle.kotlin.dsl.withType
 import java.io.File
 import java.security.MessageDigest
@@ -53,15 +53,8 @@ fun Project.skipKspUntilDeclarationsChange(taskName: String) {
 	}
 }
 
-class ModuleMetadata {
-	lateinit var name: String
-	lateinit var description: String
-}
-
-fun Project.metadata(block: ModuleMetadata.() -> Unit) {
-	val metadata = ModuleMetadata()
-	block(metadata)
-
-	extra.set("publicationName", metadata.name)
-	extra.set("publicationDescription", metadata.description)
+/** The name and description a published module writes in its POM, set through the `metadata { }` block of `publish-conventions`. */
+interface ModuleMetadata {
+	val description: Property<String>
+	val name: Property<String>
 }
