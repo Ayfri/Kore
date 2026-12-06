@@ -15,9 +15,29 @@ import kotlinx.serialization.encoding.decodeStructure
 import kotlinx.serialization.encoding.encodeStructure
 
 /**
- * Represents the `pack` section of a `pack.mcmeta` file.
+ * A `pack.mcmeta` section declaring the formats it supports, the [PackSection] or a [PackOverlayEntry].
  *
  * [minFormat] and [maxFormat] are the primary fields since Minecraft 1.21.9 (25w31a).
+ */
+sealed interface PackFormatRange {
+	/** Whether this is a resource pack (`true`) or a data pack (`false`). Affects [supportsOldVersions] threshold. Not serialized. */
+	var isResourcePack: Boolean
+	var maxFormat: PackFormat
+	var minFormat: PackFormat
+
+	/** Returns `true` if [minFormat] is below the legacy threshold (data pack < 82, resource pack < 65). */
+	fun supportsOldVersions() = minFormat < packFormat(if (isResourcePack) 65 else 82)
+}
+
+/** Warns about a decimal [PackFormatRange.minFormat] or [PackFormatRange.maxFormat], [location] naming the overlay. */
+private fun PackFormatRange.warnDecimalFormats(location: String = "") {
+	if (minFormat is PackFormatDecimal) warn("minFormat (${minFormat.asFormatString()})$location cannot be a decimal")
+	if (maxFormat is PackFormatDecimal) warn("maxFormat (${maxFormat.asFormatString()})$location cannot be a decimal")
+}
+
+/**
+ * Represents the `pack` section of a `pack.mcmeta` file.
+ *
  * [packFormat] is a legacy field emitted when it falls inside the declared range or when [supportsOldVersions] is `true`,
  * [supportedFormats] only in the latter case.
  *
@@ -26,8 +46,8 @@ import kotlinx.serialization.encoding.encodeStructure
 @Serializable(with = PackSection.Companion.PackSectionSerializer::class)
 data class PackSection(
 	var description: ChatComponents,
-	var minFormat: PackFormat,
-	var maxFormat: PackFormat,
+	override var minFormat: PackFormat,
+	override var maxFormat: PackFormat,
 	@Deprecated(
 		message = "pack_format is a legacy field kept for backwards compatibility with old game versions " +
 			"(data pack < 82, resource pack < 65). It is automatically included during serialization " +
@@ -42,27 +62,15 @@ data class PackSection(
 		level = DeprecationLevel.WARNING,
 	)
 	var supportedFormats: SupportedFormats? = null,
-) {
-	/** Whether this is a resource pack (`true`) or a data pack (`false`). Affects [supportsOldVersions] threshold. Not serialized. */
+) : PackFormatRange {
 	@Transient
-	var isResourcePack: Boolean = false
-
-	/** Legacy threshold: `65` for resource packs, `82` for data packs. */
-	private val threshold get() = if (isResourcePack) 65 else 82
-
-	/** Returns `true` if [minFormat] is below the legacy threshold (data pack < 82, resource pack < 65). */
-	fun supportsOldVersions() = minFormat < packFormat(threshold)
+	override var isResourcePack: Boolean = false
 
 	init {
 		if (minFormat.toComparable(isMax = false) > maxFormat.toComparable(isMax = true)) {
 			warn("minFormat (${minFormat.asFormatString()}) is greater than maxFormat (${maxFormat.asFormatString()})")
 		}
-		if (minFormat is PackFormatDecimal) {
-			warn("minFormat (${minFormat.asFormatString()}) cannot be a decimal")
-		}
-		if (maxFormat is PackFormatDecimal) {
-			warn("maxFormat (${maxFormat.asFormatString()}) cannot be a decimal")
-		}
+		warnDecimalFormats()
 		@Suppress("DEPRECATION")
 		packFormat?.let {
 			if (!it.overlaps(minFormat, maxFormat)) {
@@ -238,15 +246,14 @@ private class OverlayEntrySerializer(private val requiresFormats: Boolean) : KSe
 /**
  * Represents a single entry in the `overlays.entries` list of a `pack.mcmeta` file.
  *
- * [minFormat] and [maxFormat] are the primary fields since Minecraft 1.21.9 (25w31a).
  * The legacy [formats] field is only emitted when this entry, or another one of the same [PackOverlays], has
  * [supportsOldVersions] `true` (data pack < 82, resource pack < 65).
  */
 @Serializable(with = PackOverlayEntry.Companion.PackOverlayEntrySerializer::class)
 data class PackOverlayEntry(
 	var directory: String,
-	var minFormat: PackFormat,
-	var maxFormat: PackFormat,
+	override var minFormat: PackFormat,
+	override var maxFormat: PackFormat,
 	@Deprecated(
 		message = "formats is a legacy field kept for backwards compatibility with old game versions " +
 			"(data pack < 82, resource pack < 65). It is automatically included during serialization " +
@@ -254,24 +261,12 @@ data class PackOverlayEntry(
 		level = DeprecationLevel.WARNING,
 	)
 	var formats: SupportedFormats? = null,
-) {
-	/** Whether this is a resource pack (`true`) or a data pack (`false`). Affects [supportsOldVersions] threshold. Not serialized. */
+) : PackFormatRange {
 	@Transient
-	var isResourcePack: Boolean = false
-
-	/** Legacy threshold: `65` for resource packs, `82` for data packs. */
-	private val threshold get() = if (isResourcePack) 65 else 82
-
-	/** Returns `true` if [minFormat] is below the legacy threshold (data pack < 82, resource pack < 65). */
-	fun supportsOldVersions() = minFormat < packFormat(threshold)
+	override var isResourcePack: Boolean = false
 
 	init {
-		if (minFormat is PackFormatDecimal) {
-			warn("minFormat (${minFormat.asFormatString()}) in overlay '$directory' cannot be a decimal")
-		}
-		if (maxFormat is PackFormatDecimal) {
-			warn("maxFormat (${maxFormat.asFormatString()}) in overlay '$directory' cannot be a decimal")
-		}
+		warnDecimalFormats(" in overlay '$directory'")
 	}
 
 	/** Warns if this overlay's format range is outside [pack]'s declared range. */
@@ -290,67 +285,35 @@ data class PackOverlayEntry(
 /** Sets the pack of the datapack. */
 fun DataPack.pack(block: PackSection.() -> Unit) = pack.run(block)
 
-fun PackSection.minFormat(major: Int) {
+fun PackFormatRange.minFormat(major: Int) {
 	minFormat = packFormat(major)
 }
 
-fun PackSection.minFormat(major: Int, minor: Int) {
+fun PackFormatRange.minFormat(major: Int, minor: Int) {
 	minFormat = packFormat(major, minor)
 }
 
-fun PackSection.minFormat(value: Double) {
+fun PackFormatRange.minFormat(value: Double) {
 	minFormat = packFormat(value)
 }
 
-fun PackSection.minFormat(format: PackFormat) {
+fun PackFormatRange.minFormat(format: PackFormat) {
 	minFormat = format
 }
 
-fun PackSection.maxFormat(major: Int) {
+fun PackFormatRange.maxFormat(major: Int) {
 	maxFormat = packFormat(major)
 }
 
-fun PackSection.maxFormat(major: Int, minor: Int) {
+fun PackFormatRange.maxFormat(major: Int, minor: Int) {
 	maxFormat = packFormat(major, minor)
 }
 
-fun PackSection.maxFormat(value: Double) {
+fun PackFormatRange.maxFormat(value: Double) {
 	maxFormat = packFormat(value)
 }
 
-fun PackSection.maxFormat(format: PackFormat) {
-	maxFormat = format
-}
-
-fun PackOverlayEntry.minFormat(major: Int) {
-	minFormat = packFormat(major)
-}
-
-fun PackOverlayEntry.minFormat(major: Int, minor: Int) {
-	minFormat = packFormat(major, minor)
-}
-
-fun PackOverlayEntry.minFormat(value: Double) {
-	minFormat = packFormat(value)
-}
-
-fun PackOverlayEntry.minFormat(format: PackFormat) {
-	minFormat = format
-}
-
-fun PackOverlayEntry.maxFormat(major: Int) {
-	maxFormat = packFormat(major)
-}
-
-fun PackOverlayEntry.maxFormat(major: Int, minor: Int) {
-	maxFormat = packFormat(major, minor)
-}
-
-fun PackOverlayEntry.maxFormat(value: Double) {
-	maxFormat = packFormat(value)
-}
-
-fun PackOverlayEntry.maxFormat(format: PackFormat) {
+fun PackFormatRange.maxFormat(format: PackFormat) {
 	maxFormat = format
 }
 
