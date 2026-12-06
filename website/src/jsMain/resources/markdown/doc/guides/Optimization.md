@@ -99,7 +99,7 @@ Rewrites every `execute` chain into the shortest form running the exact same com
 - `if data <target> <path>` guarding a `data remove` of the same path is dropped, since the removal fails on its own
   when the path is missing. A chain carrying `store` keeps it, the stored result being different.
 
-```
+```mcfunction
 execute if entity @e[type=zombie,sort=nearest] run say near
 execute if entity @e[type=zombie,limit=1] run say near
 
@@ -114,7 +114,7 @@ Macro lines, and chains whose clauses contain a quoted string, are left alone.
 
 Moves the score conditions testing the executor into the selector that picked it:
 
-```
+```mcfunction
 execute as @e[type=marker] if score @s timer matches 1 run say hi
 execute as @e[type=marker,scores={timer=1}] run say hi
 ```
@@ -188,7 +188,7 @@ function("a") { compute(self()) { score("kills", EntityTarget.TARGET_ENTITY) + 1
 function("b") { data(storage("foo")).compute("bar", self()) { score("kills", EntityTarget.TARGET_ENTITY) + 1 } }
 ```
 
-```
+```mcfunction
 compute entity @s integer my_pack:generated_scopes/provider_28a268a6
 data modify storage minecraft:foo bar set compute entity @s integer my_pack:generated_scopes/provider_28a268a6
 ```
@@ -219,7 +219,7 @@ function("a") { execute { ifCondition { predicate { randomChance(0.5f) } }; run 
 function("b") { execute { unlessCondition { predicate { randomChance(0.5f) } }; run { say("bye") } } }
 ```
 
-```
+```mcfunction
 execute if predicate my_pack:generated_scopes/predicate_3c2b6659 run say hi
 execute unless predicate my_pack:generated_scopes/predicate_3c2b6659 run say bye
 ```

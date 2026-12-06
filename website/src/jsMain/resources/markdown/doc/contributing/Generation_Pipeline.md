@@ -67,7 +67,7 @@ registries the report doesn't expose or that already have a hand-written model (
 
 ## Running it
 
-```
+```bash
 ./gradlew :generation:run
 ```
 
