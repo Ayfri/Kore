@@ -123,7 +123,7 @@ The second form builds one execution context per matching entity instead of one 
 less. The range syntax is identical on both sides, so the rewrite is a move, not a translation.
 
 A condition is only hoisted while nothing between the `as` and the condition can change the executor (`as`, `on`,
-`summon`, `store`), and only into an `@a`, `@e` or `@s` selector carrying neither `scores` nor `limit`: a limit picks
+`summon`, `store`) or run something for each entity (`if function`, `unless function`), and only into an `@a`, `@e` or `@s` selector carrying neither `scores` nor `limit`: a limit picks
 its entities before the hoisted condition would filter them, and `@p`, `@r` and `@n` carry an implicit `limit=1`.
 A second condition on an objective already hoisted stays a condition, since `scores` keeps only one range per
 objective.
