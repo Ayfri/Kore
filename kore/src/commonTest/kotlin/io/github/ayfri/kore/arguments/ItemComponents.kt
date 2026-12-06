@@ -5,7 +5,9 @@ import io.github.ayfri.kore.arguments.chatcomponents.text
 import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.arguments.colors.Color
 import io.github.ayfri.kore.arguments.components.consumable.applyEffects
+import io.github.ayfri.kore.arguments.components.consumable.clearAllEffects
 import io.github.ayfri.kore.arguments.components.consumable.playSound
+import io.github.ayfri.kore.arguments.components.consumable.removeEffects
 import io.github.ayfri.kore.arguments.components.consumable.teleportRandomly
 import io.github.ayfri.kore.arguments.components.data.ResolvableFloat
 import io.github.ayfri.kore.arguments.components.data.ResolvableInt
@@ -243,7 +245,18 @@ fun itemComponentsTests() {
 			}
 		}
 	}
-	consumableTest.asString() assertsIs """minecraft:potion[consumable={consume_seconds:1.5f,animation:drink,sound:"minecraft:item.bottle.empty",has_consume_particles:1b,on_consume_effects:{"minecraft:apply_effects":{effects:[{id:"minecraft:poison",duration:100,amplifier:1b,ambient:1b,show_particles:1b,show_icon:1b}],probability:1.0f},"minecraft:teleport_randomly":{diameter:2.5f},"minecraft:play_sound":{sound:"minecraft:entity.cow.step"}}}]"""
+	consumableTest.asString() assertsIs """minecraft:potion[consumable={consume_seconds:1.5f,animation:drink,sound:"minecraft:item.bottle.empty",has_consume_particles:1b,on_consume_effects:[{type:"minecraft:apply_effects",effects:[{id:"minecraft:poison",duration:100,amplifier:1b,ambient:1b,show_particles:1b,show_icon:1b}],probability:1.0f},{type:"minecraft:teleport_randomly",diameter:2.5f},{type:"minecraft:play_sound",sound:"minecraft:entity.cow.step"}]}]"""
+
+	val honeyBottleTest = Items.HONEY_BOTTLE {
+		consumable(consumeSeconds = 2f, animation = ConsumeAnimation.DRINK, sound = SoundEvents.Item.HoneyBottle.DRINK, hasConsumeParticles = false) {
+			onConsumeEffects {
+				removeEffects(Effects.POISON)
+				clearAllEffects()
+				clearAllEffects()
+			}
+		}
+	}
+	honeyBottleTest.asString() assertsIs """minecraft:honey_bottle[consumable={consume_seconds:2.0f,animation:drink,sound:"minecraft:item.honey_bottle.drink",has_consume_particles:0b,on_consume_effects:[{type:"minecraft:remove_effects",effects:"minecraft:poison"},{type:"minecraft:clear_all_effects"},{type:"minecraft:clear_all_effects"}]}]"""
 
 	val teleportRandomlyTest = Items.POTION {
 		consumable(consumeSeconds = 1.5f, animation = ConsumeAnimation.DRINK, sound = SoundEvents.Item.Bottle.EMPTY) {
@@ -252,7 +265,7 @@ fun itemComponentsTests() {
 			}
 		}
 	}
-	teleportRandomlyTest.asString() assertsIs """minecraft:potion[consumable={consume_seconds:1.5f,animation:drink,sound:"minecraft:item.bottle.empty",has_consume_particles:1b,on_consume_effects:{"minecraft:teleport_randomly":{diameter:8.0f,directional_particles:0b}}}]"""
+	teleportRandomlyTest.asString() assertsIs """minecraft:potion[consumable={consume_seconds:1.5f,animation:drink,sound:"minecraft:item.bottle.empty",has_consume_particles:1b,on_consume_effects:[{type:"minecraft:teleport_randomly",diameter:8.0f,directional_particles:0b}]}]"""
 
 	val containerTest = stone {
 		container {
@@ -382,7 +395,17 @@ fun itemComponentsTests() {
 			effects(Effect(Effects.POISON, 100, 1, ambient = true, showParticles = true, showIcon = true))
 		}
 	}
-	deathProtectionTest.asString() assertsIs """minecraft:stone_sword[death_protection={death_effects:[{id:"minecraft:poison",duration:100,amplifier:1b,ambient:1b,show_particles:1b,show_icon:1b}]}]"""
+	deathProtectionTest.asString() assertsIs """minecraft:stone_sword[death_protection={death_effects:[{type:"minecraft:apply_effects",effects:[{id:"minecraft:poison",duration:100,amplifier:1b,ambient:1b,show_particles:1b,show_icon:1b}],probability:1.0f}]}]"""
+
+	val totemTest = Items.TOTEM_OF_UNDYING {
+		deathProtection {
+			deathEffects {
+				clearAllEffects()
+				applyEffects(1f, Effect(Effects.REGENERATION, 900, 1, ambient = false, showParticles = true, showIcon = true))
+			}
+		}
+	}
+	totemTest.asString() assertsIs """minecraft:totem_of_undying[death_protection={death_effects:[{type:"minecraft:clear_all_effects"},{type:"minecraft:apply_effects",effects:[{id:"minecraft:regeneration",duration:900,amplifier:1b,ambient:0b,show_particles:1b,show_icon:1b}],probability:1.0f}]}]"""
 
 	val debugStickStateTest = stone {
 		debugStickState {
@@ -549,10 +572,13 @@ fun itemComponentsTests() {
 	val lodeStoneTargetTest = Items.LODESTONE {
 		lodestoneTarget(10, 10, 10, Dimensions.OVERWORLD)
 	}
-	lodeStoneTargetTest.asString() assertsIs """minecraft:lodestone[lodestone_tracker={pos:[10,10,10],dimension:"minecraft:overworld"}]"""
+	lodeStoneTargetTest.asString() assertsIs """minecraft:lodestone[lodestone_tracker={target:{dimension:"minecraft:overworld",pos:[10,10,10]}}]"""
 
 	lodeStoneTargetTest.components!!.lodestoneTarget(vec3(10.0, 10.0, 10.0), Dimensions.OVERWORLD, tracked = true)
-	lodeStoneTargetTest.asString() assertsIs """minecraft:lodestone[lodestone_tracker={pos:[10,10,10],dimension:"minecraft:overworld",tracked:1b}]"""
+	lodeStoneTargetTest.asString() assertsIs """minecraft:lodestone[lodestone_tracker={target:{dimension:"minecraft:overworld",pos:[10,10,10]},tracked:1b}]"""
+
+	lodeStoneTargetTest.components!!.lodestoneTarget(tracked = false)
+	lodeStoneTargetTest.asString() assertsIs """minecraft:lodestone[lodestone_tracker={tracked:0b}]"""
 
 	val loreTest = stoneSword {
 		lore("test")
@@ -832,7 +858,7 @@ fun itemComponentsTests() {
 	val useRemainderTest = Items.POTION {
 		useRemainder(itemStack(Items.GLASS_BOTTLE))
 	}
-	useRemainderTest.asString() assertsIs """minecraft:potion[use_remainder={item:{id:"minecraft:glass_bottle"}}]"""
+	useRemainderTest.asString() assertsIs """minecraft:potion[use_remainder={id:"minecraft:glass_bottle"}]"""
 
 	val writableBookTest = Items.WRITABLE_BOOK {
 		writableBookContent {

@@ -9,6 +9,6 @@ import kotlinx.serialization.Serializable
 sealed class ConsumeEffect {
 	companion object {
 		data object ConsumeEffectSerializer :
-			NamespacedPolymorphicSerializer<ConsumeEffect>(consumeEffectSealedSerializer(), skipOutputName = true)
+			NamespacedPolymorphicSerializer<ConsumeEffect>(consumeEffectSealedSerializer())
 	}
 }

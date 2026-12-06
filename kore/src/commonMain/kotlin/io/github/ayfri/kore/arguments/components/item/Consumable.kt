@@ -7,7 +7,6 @@ import io.github.ayfri.kore.arguments.components.consumable.ConsumeEffects
 import io.github.ayfri.kore.generated.ItemComponentTypes
 import io.github.ayfri.kore.generated.arguments.types.SoundEventArgument
 import io.github.ayfri.kore.serializers.LowercaseSerializer
-import io.github.ayfri.kore.utils.snakeCase
 import kotlinx.serialization.Serializable
 
 /** The first-person animation played while the item is being consumed. */
@@ -43,7 +42,7 @@ data class ConsumableComponent(
 	var animation: ConsumeAnimation,
 	var sound: SoundEventArgument,
 	var hasConsumeParticles: Boolean,
-	var onConsumeEffects: Map<String, ConsumeEffect>? = null,
+	var onConsumeEffects: List<ConsumeEffect>? = null,
 ) : Component()
 
 /** Makes the item consumable with configurable eating time, animation, sound, and effects. */
@@ -62,8 +61,7 @@ fun ComponentsScope.consumable(
 	).apply(block)
 }
 
+/** Sets the effects applied when the item is consumed, in order, the same type possibly appearing several times. */
 fun ConsumableComponent.onConsumeEffects(block: ConsumeEffects.() -> Unit) = apply {
-	onConsumeEffects = ConsumeEffects().apply(block).effects.associateBy {
-		"minecraft:${it::class.simpleName!!.snakeCase()}"
-	}
+	onConsumeEffects = ConsumeEffects().apply(block).effects
 }

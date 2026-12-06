@@ -341,6 +341,28 @@ consumable(consumeSeconds = 1.6f, animation = ConsumeAnimation.EAT, sound = Soun
 }
 ```
 
+The effects run in order and a type can repeat. `removeEffects` takes effect ids or one effect tag, and `deathProtection`
+takes the same effects, like the totem of undying:
+
+```kotlin
+Items.HONEY_BOTTLE {
+	consumable(consumeSeconds = 2f, animation = ConsumeAnimation.DRINK, sound = SoundEvents.Item.HoneyBottle.DRINK) {
+		onConsumeEffects {
+			removeEffects(Effects.POISON) // {type:"minecraft:remove_effects",effects:"minecraft:poison"}
+		}
+	}
+}
+
+Items.TOTEM_OF_UNDYING {
+	deathProtection {
+		deathEffects {
+			clearAllEffects()
+			applyEffects(1f, Effect(Effects.REGENERATION, 900, 1, ambient = false, showParticles = true, showIcon = true))
+		}
+	}
+}
+```
+
 ## Example Usage
 
 To give yourself an item with custom components using the
