@@ -31,12 +31,14 @@ internal data class Reference(val arguments: String?, val id: String, val kind: 
  * @property symbols the objectives, teams and bossbars of the line, and for one that can't be read the kinds whose declaration it
  * may hold, as a declaration without a name
  * @property registryIds the ids of the game the line names where only a block, an item, an entity type or a mob effect can be
+ * @property outdatedShapes what the line writes in a shape the targeted version no longer reads, see [outdatedShapes]
  */
 internal class ParsedLine(
 	val failure: SyntaxFailure?,
 	val references: List<Reference>,
 	val symbols: List<Symbol>,
 	val registryIds: List<RegistryId> = emptyList(),
+	val outdatedShapes: List<String> = emptyList(),
 ) {
 	companion object {
 		val EMPTY = ParsedLine(null, emptyList(), emptyList())
@@ -63,6 +65,16 @@ private val idParsers = mapOf(
 	"minecraft:item_stack" to "item",
 )
 
+/** The data folder of the id each argument holding only a pack resource or its content names. */
+private val referenceKinds = mapOf(
+	"minecraft:context_float_provider" to ResourceKinds.CONTEXT_FLOAT_PROVIDER,
+	"minecraft:context_int_provider" to ResourceKinds.CONTEXT_INT_PROVIDER,
+	"minecraft:dialog" to ResourceKinds.DIALOG,
+	"minecraft:loot_modifier" to ResourceKinds.ITEM_MODIFIER,
+	"minecraft:loot_predicate" to ResourceKinds.PREDICATE,
+	"minecraft:loot_table" to ResourceKinds.LOOT_TABLE,
+)
+
 /** The registry of a `minecraft:resource` argument, by its `registry` property: only those with a list of the game ids. */
 private val resourceKinds = mapOf("minecraft:entity_type" to "entity_type", "minecraft:mob_effect" to "mob_effect")
 
@@ -78,16 +90,13 @@ private val readParsers = setOf(
 	"minecraft:block_predicate",
 	"minecraft:function",
 	"minecraft:item_predicate",
-	"minecraft:loot_modifier",
-	"minecraft:loot_predicate",
-	"minecraft:loot_table",
 	"minecraft:nbt_path",
 	"minecraft:objective",
 	"minecraft:resource",
 	"minecraft:resource_key",
 	"minecraft:resource_location",
 	"minecraft:team",
-) + selectorParsers + clickParsers
+) + selectorParsers + clickParsers + referenceKinds.keys
 
 /** The kinds a line that can't be read may create symbols of, from the words it holds. */
 internal fun silencedDeclarations(line: String) = declarations.filterKeys { it in line }.map { Symbol(it.value, null, isDeclaration = true) }
@@ -115,6 +124,7 @@ private fun selectorBodies(text: String) = buildList {
  * ```
  */
 internal fun readUses(parts: List<CommandPart>, isMacro: Boolean, parse: (String) -> ParsedLine): ParsedLine {
+	val outdated = mutableListOf<String>()
 	val references = mutableListOf<Reference>()
 	val registryIds = mutableListOf<RegistryId>()
 	val symbols = mutableListOf<Symbol>()
@@ -192,9 +202,6 @@ internal fun readUses(parts: List<CommandPart>, isMacro: Boolean, parse: (String
 				parts.getOrNull(index + 1)?.takeIf { it.parser == "minecraft:nbt_compound_tag" }?.text,
 			)
 
-			"minecraft:loot_modifier" -> reference(ResourceKinds.ITEM_MODIFIER, text)
-			"minecraft:loot_predicate" -> reference(ResourceKinds.PREDICATE, text)
-			"minecraft:loot_table" -> reference(ResourceKinds.LOOT_TABLE, text)
 			"minecraft:nbt_path" -> if (head.startsWith("data ") && (text == "data" || text.startsWith("data."))) isStored = true
 			"minecraft:objective" -> symbol(SymbolKind.OBJECTIVE, text)
 			"minecraft:block_predicate", "minecraft:block_state", "minecraft:item_predicate", "minecraft:item_stack" ->
@@ -209,15 +216,18 @@ internal fun readUses(parts: List<CommandPart>, isMacro: Boolean, parse: (String
 			"brigadier:string" -> if (isFirstArgument) declarations[head]?.let { symbol(it, text, isDeclaration = true) }
 		}
 
+		referenceKinds[parser]?.let { reference(it, text) }
 		if (parser in selectorParsers && '[' in text) selectorOptions(text)
+		if (!isStored) outdated += outdatedShapes(parser, text)
 
 		if (!isStored) clickCommands(parser, text).forEach { command ->
 			val nested = parse(if (isMacro) "\$$command" else command)
+			outdated += nested.outdatedShapes
 			references += nested.references.map { it.copy(arguments = null) }
 			registryIds += nested.registryIds
 			symbols += nested.symbols
 		}
 	}
 
-	return ParsedLine(null, references.distinct(), symbols, registryIds.distinct())
+	return ParsedLine(null, references.distinct(), symbols, registryIds.distinct(), outdated.distinct())
 }

@@ -34,6 +34,7 @@ internal object ResourceScanner {
 
 	/** The references of [resource] and its symbols, the commands being read with [parse]. */
 	fun scan(resource: ValidatedResource, parse: (String) -> ParsedLine): ParsedLine {
+		val outdated = mutableListOf<String>()
 		val references = mutableListOf<Reference>()
 		val symbols = mutableListOf<Symbol>()
 
@@ -87,6 +88,7 @@ internal object ResourceScanner {
 
 		walk(resource.json) { json ->
 			runCommand(json)?.let(parse)?.let { command ->
+				outdated += command.outdatedShapes
 				references += command.references
 				symbols += command.symbols
 			}
@@ -104,7 +106,7 @@ internal object ResourceScanner {
 			}
 		}
 
-		return ParsedLine(null, references.distinct(), symbols, registryIds.distinct())
+		return ParsedLine(null, references.distinct(), symbols, registryIds.distinct(), outdated.distinct())
 	}
 
 	/** Visits every object of [element] outside user data. */

@@ -47,17 +47,18 @@ It also takes a `Path` or, for the browser, a `Map<String, String>` of path to c
 Every rule has three modes, `ERROR`, `WARNING` or `OFF`, and starts in its Default one. A rule at `OFF` doesn't run, see the
 [opt-in rules](#opt-in-rules).
 
-| Id                    | Default | Catches                                                                                              |
-|-----------------------|---------|------------------------------------------------------------------------------------------------------|
-| `command-syntax`      | error   | A command the game can't parse, or a last line ending with `\`                                       |
-| `invalid-json`        | error   | A JSON file the game skips, trailing comma included (external packs only)                            |
-| `invalid-path`        | error   | A namespace or path with a character outside `a-z 0-9 _ . -` (and `/` in a path)                     |
-| `macro`               | error   | A `$` line without `$(variable)`, or a macro function called without one of its variables            |
-| `pack-mcmeta`         | error   | A `pack.mcmeta` the game can't read                                                                  |
-| `undeclared-symbol`   | warning | A scoreboard objective, team or bossbar that is used and never created                               |
-| `undefined-reference` | error   | A function, tag, advancement, predicate, loot table, item modifier or recipe the pack never defines  |
-| `unknown-command`     | off     | A command word the game doesn't have, at the start of a line or after `run`                          |
-| `unknown-vanilla-id`  | off     | A `minecraft:` block, item, entity type, mob effect or tag of them the game doesn't have             |
+| Id                    | Default | Catches                                                                                                                        |
+|-----------------------|---------|--------------------------------------------------------------------------------------------------------------------------------|
+| `command-syntax`      | error   | A command the game can't parse, or a last line ending with `\`                                                                 |
+| `invalid-json`        | error   | A JSON file the game skips, trailing comma included (external packs only)                                                      |
+| `invalid-path`        | error   | A namespace or path with a character outside `a-z 0-9 _ . -` (and `/` in a path)                                               |
+| `macro`               | error   | A `$` line without `$(variable)`, or a macro function called without one of its variables                                      |
+| `outdated-shape`      | error   | SNBT written in a shape older versions read: an inline modifier or predicate without `type`, an entity block state with `Name` |
+| `pack-mcmeta`         | error   | A `pack.mcmeta` the game can't read                                                                                            |
+| `undeclared-symbol`   | warning | A scoreboard objective, team or bossbar that is used and never created                                                         |
+| `undefined-reference` | error   | A function, tag, advancement, predicate, loot table, item modifier, recipe, context provider or dialog the pack never defines  |
+| `unknown-command`     | off     | A command word the game doesn't have, at the start of a line or after `run`                                                    |
+| `unknown-vanilla-id`  | off     | A `minecraft:` block, item, entity type, mob effect or tag of them the game doesn't have                                       |
 
 `undefined-reference` only checks the namespaces the pack **owns** (it defines a function or a non-tag resource there), so
 another pack, a library tag or `minecraft` is never reported.
@@ -86,6 +87,23 @@ function("main") { addLine("scoreboard player add @s kills 1") }
 
 The command is read against the command tree of Minecraft {{mc.version}}. An unknown command word is left to
 [`unknown-command`](#opt-in-rules), since mods add commands, but a leading `/` is always reported.
+
+### Outdated SNBT shape
+
+```kotlin
+function("main") {
+	addLine("""item modify entity @s weapon.mainhand {function:"minecraft:set_count",count:1}""")
+	addLine("""summon block_display ~ ~ ~ {block_state:{Name:"minecraft:stone"}}""")
+}
+```
+
+```
+[outdated-shape] function my_pack:main, line 1: writes an inline item modifier with `function` instead of `type`, so Minecraft {{mc.version}} doesn't load the function
+[outdated-shape] function my_pack:main, line 2: writes the `block_state` of an entity or a block entity with `Name` and `Properties`, which Minecraft {{mc.version}} reads as `id` and `properties`, so it gets air
+```
+
+Hand-written SNBT keeps the shapes of older versions, which the command tree alone accepts. The DSL writes the current ones:
+`items.modify(self(), WEAPON.MAINHAND) { setCount(1) }`.
 
 ### Objective never created
 

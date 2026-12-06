@@ -11,6 +11,7 @@ import io.github.ayfri.kore.validation.checks.CommandSyntaxCheck
 import io.github.ayfri.kore.validation.checks.InvalidJsonCheck
 import io.github.ayfri.kore.validation.checks.InvalidPathCheck
 import io.github.ayfri.kore.validation.checks.MacroCheck
+import io.github.ayfri.kore.validation.checks.OutdatedShapeCheck
 import io.github.ayfri.kore.validation.checks.PackMcMetaCheck
 import io.github.ayfri.kore.validation.checks.UndeclaredSymbolCheck
 import io.github.ayfri.kore.validation.checks.UndefinedReferenceCheck
@@ -87,6 +88,7 @@ data class Validation(
 			InvalidJsonCheck,
 			InvalidPathCheck,
 			MacroCheck,
+			OutdatedShapeCheck,
 			PackMcMetaCheck,
 			UndeclaredSymbolCheck,
 			UndefinedReferenceCheck,

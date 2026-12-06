@@ -23,6 +23,9 @@ import kotlinx.serialization.json.JsonElement
  */
 object ResourceKinds {
 	const val ADVANCEMENT = "advancement"
+	const val CONTEXT_FLOAT_PROVIDER = "context_float_provider"
+	const val CONTEXT_INT_PROVIDER = "context_int_provider"
+	const val DIALOG = "dialog"
 	const val ENCHANTMENT = "enchantment"
 	const val FUNCTION = "function"
 	const val FUNCTION_TAG = "tags/function"
@@ -119,6 +122,11 @@ class PackIndex internal constructor(
 	/** Every id the [functions], then the [resources], call or use, once per place writing it. */
 	internal val references: List<Pair<Reference, DiagnosticLocation>> by lazy {
 		uses.flatMap { (location, parsed) -> parsed.references.map { it to location } }.distinct()
+	}
+
+	/** What the [functions], then the commands of the [resources], write in a shape the targeted version no longer reads. */
+	internal val outdatedShapes: List<Pair<String, DiagnosticLocation>> by lazy {
+		uses.flatMap { (location, parsed) -> parsed.outdatedShapes.map { it to location } }
 	}
 
 	/** Every id of the game the [functions], then the [resources], name where only a block, an item, an entity type or a mob effect can be. */

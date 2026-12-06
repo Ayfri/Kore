@@ -97,7 +97,7 @@ private val compoundTag = ArgumentParser { reader, _ ->
 	if (reader.isAt('{')) reader.readBalancedData() else "a compound tag"
 }
 
-/** A loot table, a predicate, a modifier or a dialog: an id, or its content written as SNBT. Only the latter is checked. */
+/** A loot table, a predicate, a modifier, a context provider or a dialog: an id, or its content as SNBT. Only the latter is checked. */
 private val idOrData = ArgumentParser { reader, props ->
 	reader.skipWhitespace()
 	if (reader.isAt('{') || reader.isAt('[') || reader.isAtQuote()) reader.readBalancedData() else anyToken.read(reader, props)
@@ -299,6 +299,8 @@ private val parsers = mapOf(
 	"minecraft:block_state" to structured,
 	"minecraft:column_pos" to coordinates(2, isInteger = true),
 	"minecraft:component" to structured,
+	"minecraft:context_float_provider" to idOrData,
+	"minecraft:context_int_provider" to idOrData,
 	"minecraft:dialog" to idOrData,
 	"minecraft:dimension" to identifier(),
 	"minecraft:entity" to entity,

@@ -27,6 +27,21 @@ class CommandUsesTests : FunSpec({
 		)
 	}
 
+	test("the ids of context providers in compute and of dialogs are uses of the pack, inline values aren't") {
+		diagnostics(
+			"execute store result score #x kills run compute default integer v:nope",
+			"execute store result score #x kills run compute entity @s float v:scale 2",
+			"execute store result score #x kills run compute default integer 5",
+			"execute store result score #x kills run compute default integer {type:\"minecraft:constant\",value:1}",
+			"dialog show @a v:menu",
+			"dialog show @a {type:\"minecraft:notice\",title:\"Hi\"}",
+		) shouldBe listOf(
+			never("undefined-reference", 1, "uses the context int provider `v:nope`"),
+			never("undefined-reference", 2, "uses the context float provider `v:scale`"),
+			never("undefined-reference", 5, "uses the dialog `v:menu`"),
+		)
+	}
+
 	test("a line the tree can't read gives no reference, and its declaration words silence that kind of symbol") {
 		diagnostics(
 			"function v:gone extra",
