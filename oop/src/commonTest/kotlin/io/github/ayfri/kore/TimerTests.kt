@@ -5,8 +5,13 @@ import io.github.ayfri.kore.arguments.numbers.ticks
 import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.commands.say
 import io.github.ayfri.kore.entities.entity
+import io.github.ayfri.kore.entities.getScoreEntity
 import io.github.ayfri.kore.entities.player
+import io.github.ayfri.kore.entities.selfEntity
 import io.github.ayfri.kore.functions.function
+import io.github.ayfri.kore.generated.EntityTypes
+import io.github.ayfri.kore.scoreboard.plusAssign
+import io.github.ayfri.kore.scoreboard.subtract
 import io.github.ayfri.kore.functions.generatedFunctionName
 import io.github.ayfri.kore.timer.onComplete
 import io.github.ayfri.kore.timer.registerTimer
@@ -75,6 +80,27 @@ class TimerTests : FunSpec({
 				say Dash!
 				scoreboard players set @e[limit=1,name=TestPlayer,type=minecraft:player] dash_cd 40
 			""".trimIndent()
+		}
+	}
+
+	test("a timer runs on the entity executing the command through selfEntity") {
+		dataPack("timer_self") {
+			val respawn = registerTimer("respawn", 5.seconds)
+
+			function("on_death") {
+				respawn.start(selfEntity())
+				respawn.start(selfEntity { type = EntityTypes.PLAYER })
+				lines[0] assertsIs "scoreboard players set @s respawn 100"
+				lines[1] assertsIs "scoreboard players set @s[type=minecraft:player] respawn 100"
+
+				respawn.ifReady(selfEntity()) { say("Ready!") }
+				lines[2].startsWith("execute unless score @s respawn matches 1.. run function timer_self:generated_scopes/timer_respawn_ready_") assertsIs true
+				val deaths = selfEntity().getScoreEntity("deaths")
+				deaths += 1
+				lines[3] assertsIs "scoreboard players add @s deaths 1"
+				deaths.subtract(2)
+				lines[4] assertsIs "scoreboard players remove @s deaths 2"
+			}
 		}
 	}
 

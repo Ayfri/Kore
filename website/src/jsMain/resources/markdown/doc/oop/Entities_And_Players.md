@@ -87,7 +87,7 @@ function("spawn_display") {
 ```
 
 Both spawn calls embed a UUID in the summon NBT, which is what the returned handle filters on - so the handle resolves
-to that one instance even if several are spawned. The UUID comes from `DataPack.entityUUID()`, a hash of the pack name,
+to that one instance. Running the summon again while it is alive fails, since two entities can't share a UUID. The UUID comes from `DataPack.entityUUID()`, a hash of the pack name,
 the entity and its position, so it stays the same across builds and differs between two identical entities. Once you
 hold one it behaves like any other `Entity`: every extension on this page applies.
 
@@ -127,27 +127,26 @@ when the conversion is impossible, the second returns `null`.
 
 ## Targeting `@s`
 
-`Entity` always renders as `@e[...]`, because `asSelector()` builds an `allEntities` selector from the stored
-`SelectorArguments`. There is no `Entity` handle that renders as `@s`, and `self()` returns a `SelectorArgument`,
-not an `Entity`, so it cannot be passed to `Entity`-only helpers such as `getScoreEntity`, `batch`, or `executeAs`.
-
-When the executing entity is already `@s` - inside an `execute as` block, an [event](/docs/oop/events) handler, or a
-`batch` body - use the core command DSL with `self()` instead of trying to wrap it in an `Entity`:
+The other handles render as `@e[...]`. Inside an `execute as` block, an [event](/docs/oop/events) handler, a timer
+completion or a `batch` body, `selfEntity()` is the entity running the command, `@s`, and works with every `Entity`
+helper. Unlike `@e`, it also selects a dead player.
 
 ```kotlin
-function("charge_up") {
-	val lastCharge = scoreboard.objective(self(), "last_crystal_charge")
-	lastCharge += 10
+val dash = registerTimer("dash_cd", 2.seconds)
+
+function("on_dash") {
+	dash.ifReady(selfEntity()) { say("Dash!") }
+	val dashes = selfEntity { type = EntityTypes.PLAYER }.getScoreEntity("dashes")
+	dashes += 1
 }
 ```
 
-`scoreboard.objective(selector, objective)` returns a `PlayerObjective` supporting the same operations as
-`ScoreboardEntity` (`set`, `add`, `remove`, `reset`, `+=`, `-=`, `min`, `max`, `operation`), so nothing is lost by
-dropping the OOP wrapper here. See
-[OOP Scoreboards → Raw selectors and `@s`](/docs/oop/scoreboards#raw-selectors-and--s).
+```mcfunction
+execute unless score @s dash_cd matches 1.. run function my_pack:generated_scopes/timer_dash_cd_ready_<hash>
+scoreboard players add @s[type=minecraft:player] dashes 1
+```
 
-The same applies to every other command: pass `self()` directly to `kill(...)`, `tellraw(...)`, `give(...)` and
-friends rather than looking for an `Entity` equivalent.
+The core command DSL takes the plain `self()` selector, e.g. `kill(self())`.
 
 ## Execute helpers
 
