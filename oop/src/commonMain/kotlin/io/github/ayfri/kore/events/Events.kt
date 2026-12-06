@@ -19,6 +19,7 @@ import io.github.ayfri.kore.commands.advancements
 import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.function as functionCommand
 import io.github.ayfri.kore.commands.kill
+import io.github.ayfri.kore.commands.returnUnless
 import io.github.ayfri.kore.entities.Entity
 import io.github.ayfri.kore.entities.Player
 import io.github.ayfri.kore.features.advancements.AdvancementCriteria
@@ -80,52 +81,69 @@ internal fun DataPack.addHandler(
 	}
 }
 
-private fun DataPack.advancementEvent(
-	ns: String,
-	event: String,
-	block: Function.() -> Unit,
+/**
+ * Registers [block] as a handler of the advancement [advName], which every player can earn, so the handler starts with
+ * `execute unless entity @s[<this player's selector>] run return 0`. Each handler of the tag runs in its own frame, so
+ * this `return` skips no other handler.
+ */
+context(dp: DataPack)
+private fun Player.registerAdvancementEvent(
+	tagName: String,
+	handlerPrefix: String,
+	advName: String,
+	dispatchName: String,
+	block: Function.(Player) -> Unit,
 	criteriaSetup: AdvancementCriteria.() -> Unit,
 ) {
-	val tagName = OopConstants.eventTagName(event)
-	addHandler(tagName, ns, OopConstants.eventHandlerPrefix(event), block)
+	val player = this
+	dp.addHandler(tagName, dp.name, handlerPrefix) {
+		returnUnless(0) {
+			entity(self {
+				copyFrom(selector)
+				limit = null
+				sort = null
+			})
+		}
+		block(player)
+	}
 
-	val advName = OopConstants.advancementName(event)
-	if (!hasAdvancement(advName)) {
-		val advancement = AdvancementArgument(advName, name)
-		val dispatchFn = generatedFunction(OopConstants.dispatchFunctionName(event)) {
-			advancements.revoke(self(), advancement)
-			functionCommand(FunctionTagArgument(tagName, ns))
-		}
-		advancement(advName) {
-			criteria(criteriaSetup)
-			rewards { function = dispatchFn }
-		}
+	if (dp.hasAdvancement(advName)) return
+	val advancement = AdvancementArgument(advName, dp.name)
+	val dispatchFn = dp.generatedFunction(dispatchName) {
+		advancements.revoke(self(), advancement)
+		functionCommand(FunctionTagArgument(tagName, dp.name))
+	}
+	dp.advancement(advName) {
+		criteria(criteriaSetup)
+		rewards { function = dispatchFn }
 	}
 }
 
-private fun DataPack.advancementEventForItem(
-	ns: String,
+context(dp: DataPack)
+private fun Player.advancementEvent(event: String, block: Function.(Player) -> Unit, criteriaSetup: AdvancementCriteria.() -> Unit) =
+	registerAdvancementEvent(
+		OopConstants.eventTagName(event),
+		OopConstants.eventHandlerPrefix(event),
+		OopConstants.advancementName(event),
+		OopConstants.dispatchFunctionName(event),
+		block,
+		criteriaSetup,
+	)
+
+context(dp: DataPack)
+private fun Player.advancementEventForItem(
 	event: String,
 	itemName: String,
-	block: Function.() -> Unit,
+	block: Function.(Player) -> Unit,
 	criteriaSetup: AdvancementCriteria.() -> Unit,
-) {
-	val tagName = OopConstants.eventTagNameForItem(event, itemName)
-	addHandler(tagName, ns, OopConstants.eventHandlerPrefixForItem(event, itemName), block)
-
-	val advName = OopConstants.advancementNameForItem(event, itemName)
-	if (!hasAdvancement(advName)) {
-		val advancement = AdvancementArgument(advName, name)
-		val dispatchFn = generatedFunction(OopConstants.dispatchFunctionNameForItem(event, itemName)) {
-			advancements.revoke(self(), advancement)
-			functionCommand(FunctionTagArgument(tagName, ns))
-		}
-		advancement(advName) {
-			criteria(criteriaSetup)
-			rewards { function = dispatchFn }
-		}
-	}
-}
+) = registerAdvancementEvent(
+	OopConstants.eventTagNameForItem(event, itemName),
+	OopConstants.eventHandlerPrefixForItem(event, itemName),
+	OopConstants.advancementNameForItem(event, itemName),
+	OopConstants.dispatchFunctionNameForItem(event, itemName),
+	block,
+	criteriaSetup,
+)
 
 /** The function each death trigger item runs: one line per tracked selector calling its handlers, then `kill @s`. */
 private fun DataPack.deathHandleFunction(ns: String) = state(deathHandleFunctions) { mutableMapOf() }.getOrPut(ns) {
@@ -205,168 +223,106 @@ private fun DataPack.registerDeathEvent(entity: Entity, ns: String, block: Funct
 private fun DataPack.hasAdvancement(fileName: String) = advancements.any { it.fileName == fileName }
 
 context(dp: DataPack)
-fun Player.onBlockUse(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.blockUseEvent, { block(self) }) {
-		anyBlockUse("any_block_use")
-	}
+fun Player.onBlockUse(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.blockUseEvent, block) {
+	anyBlockUse("any_block_use")
 }
 
 context(dp: DataPack)
-fun Player.onBredAnimals(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.bredAnimalsEvent, { block(self) }) {
-		bredAnimals("bred_animals")
-	}
+fun Player.onBredAnimals(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.bredAnimalsEvent, block) {
+	bredAnimals("bred_animals")
 }
 
 context(dp: DataPack)
-fun Player.onBrewedPotion(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.brewedPotionEvent, { block(self) }) {
-		brewedPotion("brewed_potion")
-	}
+fun Player.onBrewedPotion(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.brewedPotionEvent, block) {
+	brewedPotion("brewed_potion")
 }
 
 context(dp: DataPack)
-fun Player.onChangeDimension(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.changeDimensionEvent, { block(self) }) {
-		changedDimension("changed_dimension")
-	}
+fun Player.onChangeDimension(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.changeDimensionEvent, block) {
+	changedDimension("changed_dimension")
 }
 
 context(dp: DataPack)
-fun Player.onConsumeItem(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.consumeItemEvent, { block(self) }) {
-		consumeItem("consume_item")
-	}
+fun Player.onConsumeItem(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.consumeItemEvent, block) {
+	consumeItem("consume_item")
 }
 
 context(dp: DataPack)
-fun Player.onConsumeItem(item: ItemArgument, block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEventForItem(
-		dp.name,
-		OopConstants.consumeItemEvent,
-		item.name.lowercase(),
-		{ block(self) }) {
+fun Player.onConsumeItem(item: ItemArgument, block: Function.(Player) -> Unit) =
+	advancementEventForItem(OopConstants.consumeItemEvent, item.name.lowercase(), block) {
 		consumeItem("consume_item", item)
 	}
+
+context(dp: DataPack)
+fun Player.onEffectsChanged(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.effectsChangedEvent, block) {
+	effectsChanged("effects_changed")
 }
 
 context(dp: DataPack)
-fun Player.onEffectsChanged(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.effectsChangedEvent, { block(self) }) {
-		effectsChanged("effects_changed")
-	}
+fun Player.onEnchantItem(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.enchantItemEvent, block) {
+	enchantedItem("enchanted_item")
 }
 
 context(dp: DataPack)
-fun Player.onEnchantItem(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.enchantItemEvent, { block(self) }) {
-		enchantedItem("enchanted_item")
-	}
+fun Player.onEntityHurtPlayer(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.entityHurtPlayerEvent, block) {
+	entityHurtPlayer("entity_hurt_player")
 }
 
 context(dp: DataPack)
-fun Player.onEntityHurtPlayer(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.entityHurtPlayerEvent, { block(self) }) {
-		entityHurtPlayer("entity_hurt_player")
-	}
+fun Player.onFallFromHeight(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.fallFromHeightEvent, block) {
+	fallFromHeight("fall_from_height")
 }
 
 context(dp: DataPack)
-fun Player.onFallFromHeight(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.fallFromHeightEvent, { block(self) }) {
-		fallFromHeight("fall_from_height")
-	}
+fun Player.onFilledBucket(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.filledBucketEvent, block) {
+	filledBucket("filled_bucket")
 }
 
 context(dp: DataPack)
-fun Player.onFilledBucket(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.filledBucketEvent, { block(self) }) {
-		filledBucket("filled_bucket")
-	}
+fun Player.onFishingRodHooked(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.fishingRodHookedEvent, block) {
+	fishingRodHooked("fishing_rod_hooked")
 }
 
 context(dp: DataPack)
-fun Player.onFishingRodHooked(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.fishingRodHookedEvent, { block(self) }) {
-		fishingRodHooked("fishing_rod_hooked")
-	}
+fun Player.onHurtEntity(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.hurtEntityEvent, block) {
+	playerHurtEntity("player_hurt_entity")
 }
 
 context(dp: DataPack)
-fun Player.onHurtEntity(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.hurtEntityEvent, { block(self) }) {
-		playerHurtEntity("player_hurt_entity")
-	}
+fun Player.onInteractWithEntity(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.interactWithEntityEvent, block) {
+	playerInteractedWithEntity("player_interacted_with_entity")
 }
 
 context(dp: DataPack)
-fun Player.onInteractWithEntity(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.interactWithEntityEvent, { block(self) }) {
-		playerInteractedWithEntity("player_interacted_with_entity")
-	}
+fun Player.onInventoryChange(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.inventoryChangeEvent, block) {
+	inventoryChanged("inventory_changed")
 }
 
 context(dp: DataPack)
-fun Player.onInventoryChange(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.inventoryChangeEvent, { block(self) }) {
-		inventoryChanged("inventory_changed")
-	}
+fun Player.onItemUsedOnBlock(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.itemUsedOnBlockEvent, block) {
+	itemUsedOnBlock("item_used_on_block")
 }
 
 context(dp: DataPack)
-fun Player.onItemUsedOnBlock(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.itemUsedOnBlockEvent, { block(self) }) {
-		itemUsedOnBlock("item_used_on_block")
-	}
+fun Player.onKill(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.killEvent, block) {
+	playerKilledEntity("kill")
 }
 
 context(dp: DataPack)
-fun Player.onKill(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.killEvent, { block(self) }) {
-		playerKilledEntity("kill")
-	}
+fun Player.onKilledByArrow(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.killedByArrowEvent, block) {
+	killedByArrow("killed_by_arrow")
 }
 
 context(dp: DataPack)
-fun Player.onKilledByArrow(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.killedByArrowEvent, { block(self) }) {
-		killedByArrow("killed_by_arrow")
-	}
+fun Player.onPlaceBlock(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.placeBlockEvent, block) {
+	placedBlock("placed_block")
 }
 
 context(dp: DataPack)
-fun Player.onPlaceBlock(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.placeBlockEvent, { block(self) }) {
-		placedBlock("placed_block")
-	}
-}
-
-context(dp: DataPack)
-fun Player.onRecipeCrafted(recipe: RecipeArgument, block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEventForItem(dp.name, OopConstants.recipeCraftedEvent, recipe.name.lowercase(), { block(self) }) {
+fun Player.onRecipeCrafted(recipe: RecipeArgument, block: Function.(Player) -> Unit) =
+	advancementEventForItem(OopConstants.recipeCraftedEvent, recipe.name.lowercase(), block) {
 		recipeCrafted("recipe_crafted", recipe)
 	}
-}
 
 /**
  * Makes an item usable for [onRightClick]: a `consumable` that never finishes, with no animation, sound or particles.
@@ -380,79 +336,49 @@ fun ComponentsScope.rightClickable() =
  * (food, bow, shield...), so give the item [rightClickable] first: `Items.STICK { rightClickable() }`.
  */
 context(dp: DataPack)
-fun Player.onRightClick(item: ItemArgument, block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEventForItem(
-		dp.name,
-		OopConstants.rightClickEvent,
-		item.name.lowercase(),
-		{ block(self) }) {
+fun Player.onRightClick(item: ItemArgument, block: Function.(Player) -> Unit) =
+	advancementEventForItem(OopConstants.rightClickEvent, item.name.lowercase(), block) {
 		usingItem("use_item") { this.item = itemStackPredicate(item) }
 	}
+
+context(dp: DataPack)
+fun Player.onShotCrossbow(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.shotCrossbowEvent, block) {
+	shotCrossbow("shot_crossbow")
 }
 
 context(dp: DataPack)
-fun Player.onShotCrossbow(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.shotCrossbowEvent, { block(self) }) {
-		shotCrossbow("shot_crossbow")
-	}
+fun Player.onSleptInBed(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.sleptInBedEvent, block) {
+	sleptInBed("slept_in_bed")
 }
 
 context(dp: DataPack)
-fun Player.onSleptInBed(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.sleptInBedEvent, { block(self) }) {
-		sleptInBed("slept_in_bed")
-	}
+fun Player.onStartRiding(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.startRidingEvent, block) {
+	startedRiding("started_riding")
 }
 
 context(dp: DataPack)
-fun Player.onStartRiding(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.startRidingEvent, { block(self) }) {
-		startedRiding("started_riding")
-	}
+fun Player.onTameAnimal(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.tameAnimalEvent, block) {
+	tameAnimal("tame_animal")
 }
 
 context(dp: DataPack)
-fun Player.onTameAnimal(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.tameAnimalEvent, { block(self) }) {
-		tameAnimal("tame_animal")
-	}
+fun Player.onTargetHit(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.targetHitEvent, block) {
+	targetHit("target_hit")
 }
 
 context(dp: DataPack)
-fun Player.onTargetHit(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.targetHitEvent, { block(self) }) {
-		targetHit("target_hit")
-	}
+fun Player.onTick(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.tickEvent, block) {
+	tick("tick")
 }
 
 context(dp: DataPack)
-fun Player.onTick(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.tickEvent, { block(self) }) {
-		tick("tick")
-	}
+fun Player.onUsedEnderEye(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.usedEnderEyeEvent, block) {
+	usedEnderEye("used_ender_eye")
 }
 
 context(dp: DataPack)
-fun Player.onUsedEnderEye(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.usedEnderEyeEvent, { block(self) }) {
-		usedEnderEye("used_ender_eye")
-	}
-}
-
-context(dp: DataPack)
-fun Player.onUsedTotem(block: Function.(Player) -> Unit) {
-	val self = this
-	dp.advancementEvent(dp.name, OopConstants.usedTotemEvent, { block(self) }) {
-		usedTotem("used_totem")
-	}
+fun Player.onUsedTotem(block: Function.(Player) -> Unit) = advancementEvent(OopConstants.usedTotemEvent, block) {
+	usedTotem("used_totem")
 }
 
 context(dp: DataPack)

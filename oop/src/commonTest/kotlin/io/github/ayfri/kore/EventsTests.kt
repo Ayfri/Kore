@@ -99,6 +99,19 @@ class EventsTests : FunSpec({
 			"""minecraft:stick[consumable={consume_seconds:1000000.0f,animation:none,sound:"minecraft:intentionally_empty",has_consume_particles:0b}]"""
 	}
 
+	test("player handlers only run for their own player") {
+		dataPack("player_filter") {
+			player("Steve").onKill { say("kill") }
+			player("Steve").onKill { say("kill") }
+			player("Alex") { tag = "red" }.onKill { say("kill") }
+
+			functions.filter { it.name.startsWith("on_kill_handler_") }.map { it.lines }.sortedBy { it.first() } assertsIs listOf(
+				listOf("execute unless entity @s[name=Alex,tag=red,type=minecraft:player] run return 0", "say kill"),
+				listOf("execute unless entity @s[name=Steve,type=minecraft:player] run return 0", "say kill"),
+			)
+		}
+	}
+
 	test("each crafted recipe gets its own advancement and handlers") {
 		dataPack("recipe_tests") {
 			val player = player("TestPlayer")

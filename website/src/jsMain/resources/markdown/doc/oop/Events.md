@@ -32,7 +32,7 @@ Player events use advancements to detect player/entity actions and dispatch them
 > - **Entities:** none.
 > - **Forceloaded chunks:** none.
 > - **Every tick:** no for player events, each one is an advancement. `onDeath` adds a `kore_oop_death_<hash>_tracker` function per selector, which tags the new matching entities, and `kore_oop_death_dispatcher`, which checks every item entity.
-> - **Load and files:** per event, the advancement `kore_oop/<event>` and a `dispatch_<event>` function that revokes it and calls the `#<pack>:<event>` tag, plus one function per handler. `onDeath` adds the entity tag `kore_oop_death_<hash>` per selector and the loot table `kore_oop/death_trigger_<type>`.
+> - **Load and files:** per event, the advancement `kore_oop/<event>` and a `dispatch_<event>` function that revokes it and calls the `#<pack>:<event>` tag, plus one function per handler and player. `onDeath` adds the entity tag `kore_oop_death_<hash>` per selector and the loot table `kore_oop/death_trigger_<type>`.
 
 ### Registering events
 
@@ -71,6 +71,14 @@ dataPack("my_pack") {
 > Minecraft runs reward functions **as** the player, so the handle you get back is always the player/entity the event
 > was registered on. The other entity involved (the mob you killed, the attacker, etc.) is not exposed by the game and
 > cannot be passed in.
+
+Every player earns the event's advancement, so each handler starts by checking that `@s` matches the handle's selector:
+`player("Steve").onKill { }` ignores Alex's kills, and two players' handlers never run for each other.
+
+```mcfunction
+execute unless entity @s[name=Steve,type=minecraft:player] run return 0
+say Kill!
+```
 
 ### Player events
 
