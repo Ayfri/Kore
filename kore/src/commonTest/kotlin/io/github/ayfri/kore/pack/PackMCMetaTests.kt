@@ -57,14 +57,12 @@ private fun testPackMCMetaMinMaxFormat() = dataPack("minmax_pack") {
 	}
 """.trimIndent()
 
-@Suppress("DEPRECATION")
 private fun testPackMCMetaNoExtraFields() = dataPack("no_extra_pack") {
 	pretty()
 	pack {
 		description = textComponent("Clean pack")
 		minFormat(94, 0)
 		maxFormat(94, 0)
-		packFormat = null
 	}
 }.generatePackMCMetaFile() assertsIsJson """
 	{
@@ -82,14 +80,12 @@ private fun testPackMCMetaNoExtraFields() = dataPack("no_extra_pack") {
 	}
 """.trimIndent()
 
-@Suppress("DEPRECATION")
 private fun testPackMCMetaWithFeatures() = dataPack("features_pack") {
 	pretty()
 	pack {
 		description = textComponent("Pack with features")
 		minFormat(94, 0)
 		maxFormat(94, 0)
-		packFormat = null
 	}
 	features(DataPacks.REDSTONE_EXPERIMENTS)
 }.generatePackMCMetaFile() assertsIsJson """
@@ -113,14 +109,12 @@ private fun testPackMCMetaWithFeatures() = dataPack("features_pack") {
 	}
 """.trimIndent()
 
-@Suppress("DEPRECATION")
 private fun testPackMCMetaWithFilter() = dataPack("filter_pack") {
 	pretty()
 	pack {
 		description = textComponent("Pack with filter")
 		minFormat(94, 0)
 		maxFormat(94, 0)
-		packFormat = null
 	}
 	filter {
 		block(path = "stone*")
@@ -148,14 +142,12 @@ private fun testPackMCMetaWithFilter() = dataPack("filter_pack") {
 	}
 """.trimIndent()
 
-@Suppress("DEPRECATION")
 private fun testPackMCMetaWithOverlays() = dataPack("overlays_pack") {
 	pretty()
 	pack {
 		description = textComponent("Pack with overlays")
 		minFormat(94, 0)
 		maxFormat(94, 0)
-		packFormat = null
 	}
 	overlays {
 		entry("compat_overlay") {

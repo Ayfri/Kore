@@ -38,8 +38,8 @@ private fun PackFormatRange.warnDecimalFormats(location: String = "") {
 /**
  * Represents the `pack` section of a `pack.mcmeta` file.
  *
- * [packFormat] is a legacy field emitted when it falls inside the declared range or when [supportsOldVersions] is `true`,
- * [supportedFormats] only in the latter case.
+ * The legacy `pack_format` is written when the current format falls inside the declared range or when
+ * [supportsOldVersions] is `true`, the legacy `supported_formats` only in the latter case.
  *
  * @see [Pack.mcmeta – Minecraft Wiki](https://minecraft.wiki/w/Pack.mcmeta)
  */
@@ -49,17 +49,13 @@ data class PackSection(
 	override var minFormat: PackFormat,
 	override var maxFormat: PackFormat,
 	@Deprecated(
-		message = "pack_format is a legacy field kept for backwards compatibility with old game versions " +
-			"(data pack < 82, resource pack < 65). It is automatically included during serialization " +
-			"when supportsOldVersions() is true. Set it only if you need to override the default value.",
-		level = DeprecationLevel.WARNING,
+		"Set `minFormat` and `maxFormat` instead, Kore writes `pack_format` from them. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+		level = DeprecationLevel.ERROR,
 	)
 	var packFormat: PackFormat? = null,
 	@Deprecated(
-		message = "supported_formats is a legacy field kept for backwards compatibility with old game versions " +
-			"(data pack < 82, resource pack < 65). It is automatically included during serialization " +
-			"when supportsOldVersions() is true. Set it only if you need to override the default range.",
-		level = DeprecationLevel.WARNING,
+		"Set `minFormat` and `maxFormat` instead, Kore writes `supported_formats` from them. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+		level = DeprecationLevel.ERROR,
 	)
 	var supportedFormats: SupportedFormats? = null,
 ) : PackFormatRange {
@@ -71,7 +67,7 @@ data class PackSection(
 			warn("minFormat (${minFormat.asFormatString()}) is greater than maxFormat (${maxFormat.asFormatString()})")
 		}
 		warnDecimalFormats()
-		@Suppress("DEPRECATION")
+		@Suppress("DEPRECATION_ERROR")
 		packFormat?.let {
 			if (!it.overlaps(minFormat, maxFormat)) {
 				warn("packFormat (${it.asFormatString()}) is outside the range [${minFormat.asFormatString()}, ${maxFormat.asFormatString()}]")
@@ -82,8 +78,11 @@ data class PackSection(
 		}
 	}
 
-	/** Sets the legacy [supportedFormats] from an [IntRange]. Only required when [supportsOldVersions] is `true`. */
-	@Suppress("DEPRECATION")
+	@Deprecated(
+		"Set `minFormat` and `maxFormat` instead, Kore writes `supported_formats` from them. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+		level = DeprecationLevel.ERROR,
+	)
+	@Suppress("DEPRECATION_ERROR")
 	fun supportedFormats(range: IntRange) {
 		if (range.isEmpty()) {
 			warn("supportedFormats range is empty")
@@ -94,8 +93,11 @@ data class PackSection(
 		)
 	}
 
-	/** Sets the legacy [supportedFormats] from [min] and optional [max]. Only required when [supportsOldVersions] is `true`. */
-	@Suppress("DEPRECATION")
+	@Deprecated(
+		"Set `minFormat` and `maxFormat` instead, Kore writes `supported_formats` from them. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+		level = DeprecationLevel.ERROR,
+	)
+	@Suppress("DEPRECATION_ERROR")
 	fun supportedFormats(min: Int, max: Int? = null) {
 		if (max != null && min > max) {
 			warn("supportedFormats min ($min) is greater than max ($max)")
@@ -136,7 +138,7 @@ data class PackSection(
 					}
 				}
 
-				@Suppress("DEPRECATION")
+				@Suppress("DEPRECATION_ERROR")
 				PackSection(
 					description = description ?: throw kotlinx.serialization.SerializationException("description is missing"),
 					minFormat = minFormat ?: throw kotlinx.serialization.SerializationException("min_format is missing"),
@@ -154,13 +156,13 @@ data class PackSection(
 				val supportsOld = value.supportsOldVersions()
 
 				/* The default pack carries the current format, which a range set afterwards may not contain. */
-				@Suppress("DEPRECATION")
+				@Suppress("DEPRECATION_ERROR")
 				val packFormat = value.packFormat?.takeIf { it.overlaps(value.minFormat, value.maxFormat) }
 				if (supportsOld || packFormat != null) {
 					encodeSerializableElement(descriptor, 3, PackFormat.serializer(), packFormat ?: value.minFormat.toMajorOnly())
 				}
 
-				@Suppress("DEPRECATION")
+				@Suppress("DEPRECATION_ERROR")
 				if (supportsOld) {
 					val sf = value.supportedFormats ?: SupportedFormats(
 						minInclusive = value.minFormat.major,
@@ -218,7 +220,7 @@ private class OverlayEntrySerializer(private val requiresFormats: Boolean) : KSe
 			}
 		}
 
-		@Suppress("DEPRECATION")
+		@Suppress("DEPRECATION_ERROR")
 		PackOverlayEntry(
 			directory = directory ?: throw kotlinx.serialization.SerializationException("directory is missing"),
 			minFormat = minFormat ?: throw kotlinx.serialization.SerializationException("min_format is missing"),
@@ -232,7 +234,7 @@ private class OverlayEntrySerializer(private val requiresFormats: Boolean) : KSe
 		encodeSerializableElement(descriptor, 1, PackFormat.serializer(), value.minFormat)
 		encodeSerializableElement(descriptor, 2, PackFormat.serializer(), value.maxFormat)
 
-		@Suppress("DEPRECATION")
+		@Suppress("DEPRECATION_ERROR")
 		if (requiresFormats || value.supportsOldVersions()) {
 			val formats = value.formats ?: SupportedFormats(
 				minInclusive = value.minFormat.major,
@@ -255,10 +257,8 @@ data class PackOverlayEntry(
 	override var minFormat: PackFormat,
 	override var maxFormat: PackFormat,
 	@Deprecated(
-		message = "formats is a legacy field kept for backwards compatibility with old game versions " +
-			"(data pack < 82, resource pack < 65). It is automatically included during serialization " +
-			"when an overlay of the pack supports old versions. Set it only if you need to override the default range.",
-		level = DeprecationLevel.WARNING,
+		"Set `minFormat` and `maxFormat` instead, Kore writes `formats` from them. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+		level = DeprecationLevel.ERROR,
 	)
 	var formats: SupportedFormats? = null,
 ) : PackFormatRange {

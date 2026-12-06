@@ -93,14 +93,12 @@ fun mergeDatapacksTests() {
 		pack {
 			minFormat = packFormat(10)
 			maxFormat = packFormat(10)
-			packFormat = packFormat(10)
 		}
 	}
 	val dp4 = generatePack("dp4") {
 		pack {
 			minFormat = packFormat(11)
 			maxFormat = packFormat(11)
-			packFormat = packFormat(11)
 		}
 	}
 
@@ -113,7 +111,6 @@ fun mergeDatapacksTests() {
 		pack {
 			minFormat = packFormat(10)
 			maxFormat = packFormat(12)
-			packFormat = packFormat(10)
 		}
 	}
 
@@ -121,7 +118,6 @@ fun mergeDatapacksTests() {
 		pack {
 			minFormat = packFormat(11)
 			maxFormat = packFormat(13)
-			packFormat = packFormat(11)
 		}
 	}
 
@@ -134,7 +130,6 @@ fun mergeDatapacksTests() {
 		pack {
 			minFormat = packFormat(10)
 			maxFormat = packFormat(11)
-			packFormat = packFormat(10)
 		}
 	}
 
@@ -142,7 +137,6 @@ fun mergeDatapacksTests() {
 		pack {
 			minFormat = packFormat(12)
 			maxFormat = packFormat(13)
-			packFormat = packFormat(12)
 		}
 	}
 
@@ -281,7 +275,6 @@ fun packMCMetaTests() = testDataPack("test") {
 	pack {
 		minFormat = packFormat(16)
 		maxFormat = packFormat(18)
-		packFormat = packFormat(16)
 		description = textComponent("Test pack", color = Color.AQUA)
 	}
 

@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION")
-
 package io.github.ayfri.kore.pack
 
 import io.github.ayfri.kore.arguments.chatcomponents.textComponent
@@ -35,7 +33,6 @@ fun packFormatTests() {
 	testPackSectionCompatibility()
 	testPackSectionValidation()
 	testSupportedFormatsSerialization()
-	testSupportedFormatsDsl()
 	testPackSectionConditionalFields()
 }
 
@@ -45,30 +42,6 @@ private fun testPackSectionValidation() {
 		description = textComponent("Test"),
 		minFormat = packFormat(15),
 		maxFormat = packFormat(10)
-	)
-
-	// packFormat outside range
-	PackSection(
-		description = textComponent("Test"),
-		minFormat = packFormat(10),
-		maxFormat = packFormat(15),
-		packFormat = packFormat(20)
-	)
-
-	// packFormat not a plain integer
-	PackSection(
-		description = textComponent("Test"),
-		minFormat = packFormat(10),
-		maxFormat = packFormat(15),
-		packFormat = packFormat(12, 0)
-	)
-
-	// packFormat major spans its whole minor range, should not warn against a min/max sharing that major (e.g. the default pack format)
-	PackSection(
-		description = textComponent("Test"),
-		minFormat = packFormat(101, 2),
-		maxFormat = packFormat(101, 2),
-		packFormat = packFormat(101)
 	)
 
 	// Decimal min/max
@@ -113,34 +86,6 @@ private fun testSupportedFormatsSerialization() {
 	""".trimIndent()
 }
 
-private fun testSupportedFormatsDsl() {
-	val sectionRange = PackSection(
-		description = textComponent("Test"),
-		minFormat = packFormat(91),
-		maxFormat = packFormat(99)
-	).apply {
-		supportedFormats(91..99)
-	}
-	requireNotNull(sectionRange.supportedFormats) assertsIs SupportedFormats(minInclusive = 91, maxInclusive = 99)
-
-	val sectionMinOnly = PackSection(
-		description = textComponent("Test"),
-		minFormat = packFormat(91),
-		maxFormat = packFormat(99)
-	).apply {
-		supportedFormats(min = 91)
-	}
-	requireNotNull(sectionMinOnly.supportedFormats) assertsIs SupportedFormats(number = 91)
-
-	val sectionMinMax = PackSection(
-		description = textComponent("Test"),
-		minFormat = packFormat(91),
-		maxFormat = packFormat(99)
-	).apply {
-		supportedFormats(min = 91, max = 99)
-	}
-	requireNotNull(sectionMinMax.supportedFormats) assertsIs SupportedFormats(minInclusive = 91, maxInclusive = 99)
-}
 
 private fun testPackFormatMajorCreation() {
 	val format = packFormat(10)
@@ -329,6 +274,18 @@ private fun section(min: PackFormat, max: PackFormat) = PackSection(textComponen
 class PackFormatTests : FunSpec({
 	test("pack format") {
 		packFormatTests()
+	}
+
+	test("legacy format fields set by hand are still written") {
+		@Suppress("DEPRECATION_ERROR")
+		val pack = PackSection(textComponent("x"), packFormat(40), packFormat(60), packFormat = packFormat(50), supportedFormats = SupportedFormats(list = listOf(40, 50)))
+		val written = Json.parseToJsonElement(json.encodeToString(PackSection.serializer(), pack)).jsonObject
+		written["pack_format"] shouldBe JsonPrimitive(50)
+		written["supported_formats"].toString() shouldBe "[40,50]"
+
+		@Suppress("DEPRECATION_ERROR")
+		val overlay = PackOverlayEntry("old", packFormat(40), packFormat(60), formats = SupportedFormats(number = 50))
+		Json.parseToJsonElement(json.encodeToString(PackOverlayEntry.serializer(), overlay)).jsonObject["formats"] shouldBe JsonPrimitive(50)
 	}
 
 	test("the pack_format derived from a [major, minor] minimum is its major") {
