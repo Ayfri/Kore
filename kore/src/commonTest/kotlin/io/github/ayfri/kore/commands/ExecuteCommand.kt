@@ -21,6 +21,8 @@ import io.github.ayfri.kore.arguments.selector.scores
 import io.github.ayfri.kore.arguments.types.literals.allEntities
 import io.github.ayfri.kore.arguments.types.literals.allPlayers
 import io.github.ayfri.kore.arguments.types.literals.literal
+import io.github.ayfri.kore.arguments.types.literals.nearestEntity
+import io.github.ayfri.kore.arguments.types.literals.nearestPlayer
 import io.github.ayfri.kore.arguments.types.literals.rotation
 import io.github.ayfri.kore.arguments.types.literals.self
 import io.github.ayfri.kore.arguments.types.literals.uuid
@@ -42,6 +44,7 @@ import io.github.ayfri.kore.functions.load
 import io.github.ayfri.kore.generated.*
 import io.github.ayfri.kore.utils.debugEntity
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 
 fun Function.executeTests() {
 	val testEntity = debugEntity()
@@ -395,6 +398,37 @@ fun Function.executeTests() {
 	} assertsIs """
 		execute as 00000000-0000-0000-0000-000000000000 run tellraw @a test
 	""".trimIndent()
+
+	execute {
+		run { say("hi") }
+	} assertsIs "execute run say hi"
+
+	execute {
+		asTarget(allPlayers())
+		at(allPlayers())
+		asTarget(allEntities { type = EntityTypes.ZOMBIE })
+		at(allEntities { type = EntityTypes.ZOMBIE })
+		asTarget(nearestEntity())
+		at(nearestEntity())
+		asTarget(nearestPlayer())
+		at(nearestPlayer())
+		asTarget(self())
+		at(self())
+		run { say("hi") }
+	} assertsIs "execute as @a at @a as @e[type=minecraft:zombie] at @e[type=minecraft:zombie] as @n at @n as @p at @p as @s at @s run say hi"
+
+	val tracerPositions = "execute positioned ~ ~2 ~ positioned ~-3 ~ ~5 positioned 10 64 -5 rotated 90 -30 " +
+		"in minecraft:the_nether in minecraft:overworld in minecraft:the_end run say hi"
+	execute {
+		positioned(vec3(0, 2, 0).relative)
+		positioned(vec3(-3, 0, 5).relative)
+		positioned(vec3(10, 64, -5))
+		rotated(rotation(90, -30))
+		inDimension(Dimensions.THE_NETHER)
+		inDimension(Dimensions.OVERWORLD)
+		inDimension(Dimensions.THE_END)
+		run { say("hi") }
+	}.also { it.toString() shouldBe tracerPositions } assertsIs tracerPositions
 
 	execute {
 		ifCondition {
