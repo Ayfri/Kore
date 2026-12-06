@@ -33,12 +33,17 @@ const val STARTS_WITH_RESULT_HOLDER = "#kore_string_starts"
  * `data modify` reports a failure when it would not change anything, so copying [other] over a
  * scratch slot already holding this string succeeds only when they differ; the result is negated
  * to expose the usual `1 == true` convention.
+ *
+ * ```
+ * (name equalsTo other).then { say("same name") }
+ * ```
  */
 context(fn: Function)
-fun DynamicString.equalsTo(
-	other: DynamicString,
-	resultHolder: String = EQUALS_RESULT_HOLDER,
-): DynamicStringResult {
+infix fun DynamicString.equalsTo(other: DynamicString) = equalsTo(other, EQUALS_RESULT_HOLDER)
+
+/** [equalsTo] writing into [resultHolder], to keep several equality results at once. */
+context(fn: Function)
+fun DynamicString.equalsTo(other: DynamicString, resultHolder: String): DynamicStringResult {
 	val tmp = runtime.tmpPath(COMPARE_TMP_KEY)
 	fn.data(storage) {
 		modify(tmp) { set(storage, nbtPath) }
@@ -54,12 +59,16 @@ fun DynamicString.equalsTo(
  * Compares this string with a [literal] value. See [equalsTo] for score semantics.
  *
  * ```
- * "kore".equalsTo("kore")  // 1
- * "kore".equalsTo("lib")   // 0
+ * "kore" equalsTo "kore"  // 1
+ * "kore" equalsTo "lib"   // 0
  * ```
  */
 context(fn: Function)
-fun DynamicString.equalsTo(literal: String, resultHolder: String = EQUALS_RESULT_HOLDER): DynamicStringResult {
+infix fun DynamicString.equalsTo(literal: String) = equalsTo(literal, EQUALS_RESULT_HOLDER)
+
+/** [equalsTo] writing into [resultHolder], to keep several equality results at once. */
+context(fn: Function)
+fun DynamicString.equalsTo(literal: String, resultHolder: String): DynamicStringResult {
 	val tmp = runtime.tmpPath(COMPARE_TMP_KEY)
 	fn.data(storage) {
 		modify(tmp, literal)
@@ -168,16 +177,16 @@ private fun Function.storeInvertedDiff(
 	return result
 }
 
-/**
- * Infix alias of [equalsTo] against a literal, the readable form when the result feeds a branch.
- *
- * ```
- * (name eq "kore").then { say("exact match") }
- * ```
- */
+@Deprecated(
+	"equalsTo is infix too. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("this equalsTo value"),
+)
 context(fn: Function)
 infix fun DynamicString.eq(value: String) = equalsTo(value)
 
-/** Infix alias of [equalsTo] against another dynamic string. See [eq]. */
+@Deprecated(
+	"equalsTo is infix too. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("this equalsTo other"),
+)
 context(fn: Function)
 infix fun DynamicString.eq(other: DynamicString) = equalsTo(other)

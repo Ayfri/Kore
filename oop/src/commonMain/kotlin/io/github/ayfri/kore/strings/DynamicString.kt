@@ -4,6 +4,7 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.arguments.chatcomponents.ChatComponents
 import io.github.ayfri.kore.arguments.chatcomponents.nbtComponent
 import io.github.ayfri.kore.arguments.types.resources.StorageArgument
+import io.github.ayfri.kore.commands.Command
 import io.github.ayfri.kore.commands.data
 import io.github.ayfri.kore.functions.Function
 
@@ -65,13 +66,20 @@ fun DynamicString.asChatComponents(interpret: Boolean = true): ChatComponents = 
 }
 
 /**
- * Appends [other] at the end of this string using vanilla `append string`.
+ * Appends [other] at the end of this string using vanilla `append string`, through a scratch copy when [other] is this
+ * string.
  *
  * If [start]/[end] are provided, only the requested substring of [other] is appended.
+ *
+ * ```
+ * // other holds " lib" at runtime
+ * "kore".appendFrom(other)  // "kore lib"
+ * ```
  */
 context(fn: Function)
-fun DynamicString.appendFrom(other: DynamicString, start: Int? = null, end: Int? = null) = fn.data(storage) {
-	modify(nbtPath) { append(other.storage, other.nbtPath, start, end) }
+fun DynamicString.appendFrom(other: DynamicString, start: Int? = null, end: Int? = null): Command {
+	val source = other.readablePath(this)
+	return fn.data(storage) { modify(nbtPath) { append(other.storage, source, start, end) } }
 }
 
 /** Removes this string from the backing storage. */
@@ -96,13 +104,15 @@ fun DynamicString.length(holder: String = runtime.config.lengthHolder) =
 	runtime.scratchScore(holder).also { it.copyLengthFrom(storage, nbtPath) }
 
 /**
- * Prepends [other] at the beginning of this string using vanilla `prepend string`.
+ * Prepends [other] at the beginning of this string using vanilla `prepend string`, through a scratch copy when [other]
+ * is this string.
  *
  * If [start]/[end] are provided, only the requested substring of [other] is prepended.
  */
 context(fn: Function)
-fun DynamicString.prependFrom(other: DynamicString, start: Int? = null, end: Int? = null) = fn.data(storage) {
-	modify(nbtPath) { prepend(other.storage, other.nbtPath, start, end) }
+fun DynamicString.prependFrom(other: DynamicString, start: Int? = null, end: Int? = null): Command {
+	val source = other.readablePath(this)
+	return fn.data(storage) { modify(nbtPath) { prepend(other.storage, source, start, end) } }
 }
 
 /** Sets this string to the given literal [value]. */
@@ -111,7 +121,10 @@ fun DynamicString.set(value: String) = fn.data(storage) {
 	modify(nbtPath, value)
 }
 
-/** Copies the content of [other] into this string (alias of [setFrom]). */
+@Deprecated(
+	"Same as setFrom. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("setFrom(other)"),
+)
 context(fn: Function)
 fun DynamicString.set(other: DynamicString) = setFrom(other)
 

@@ -5,7 +5,7 @@ nav-title: Dynamic Strings
 description: Manipulate Minecraft datapack strings with a Kotlin-like API - substring, split, join, replace, trim, pad and case conversion backed by NBT storage and macros.
 keywords: minecraft, datapack, kore, oop, string, nbt, storage, macro, substring, split, join, replace, trim, pad, concat
 date-created: 2026-04-16
-date-modified: 2026-11-11
+date-modified: 2026-12-06
 routeOverride: /docs/oop/dynamic-strings
 ---
 
@@ -101,7 +101,7 @@ the module's own scratch slots and is rejected for user names.
 
 ```kotlin
 greeting.set("Hello, world!")   // data modify ... set value "Hello, world!"
-greeting.setFrom(buffer)        // alias: greeting.set(buffer)
+greeting.setFrom(buffer)        // data modify ... set from storage ... heap.buffer
 greeting.copyTo(buffer)         // buffer := greeting
 greeting.clear()                // data remove ... heap.greeting
 ```
@@ -201,22 +201,22 @@ greeting.prependFrom(other, 0, 3)      // prepend only other[0..3)
 ## Comparisons
 
 Every comparison writes a `0` / `1` flag into a holder on the length objective and returns a `DynamicStringResult`.
-`eq`, `startsWith` and `endsWith` are infix, so a comparison reads like a condition:
+`equalsTo`, `startsWith` and `endsWith` are infix, so a comparison reads like a condition:
 
 ```kotlin
 greeting.set("minecraft")
-greeting eq "minecraft"     // 1  -> #kore_string_equals
-greeting eq buffer          // dynamic operand
-greeting.isEmpty()          // 0  -> #kore_string_is_empty
-greeting startsWith "mine"  // 1  -> #kore_string_starts
-greeting endsWith buffer    // -> #kore_string_ends, runtime suffix length
+greeting equalsTo "minecraft"  // 1  -> #kore_string_equals
+greeting equalsTo buffer       // dynamic operand
+greeting.isEmpty()             // 0  -> #kore_string_is_empty
+greeting startsWith "mine"     // 1  -> #kore_string_starts
+greeting endsWith buffer       // -> #kore_string_ends, runtime suffix length
 
 (greeting startsWith "mine").then { tellraw(allPlayers(), textComponent("a mine")) }
-(greeting eq buffer).otherwise { buffer.setFrom(greeting) }
+(greeting equalsTo buffer).otherwise { buffer.setFrom(greeting) }
 ```
 
-`equalsTo` is the non-infix form of `eq`, and takes an optional `resultHolder` when several equality results must stay
-alive at the same time.
+`equalsTo(other, resultHolder)` writes into another holder, when several equality results must stay alive at the same
+time.
 
 `startsWith` and `endsWith` reject an empty literal, which would always match.
 
@@ -558,7 +558,7 @@ fun DataPack.packConfig() {
 			value.trim()
 			value.parseTo(settings, "pending")   // "64" -> the int 64, usable by execute store / if data
 
-			(key eq "spawn_radius").then {
+			(key equalsTo "spawn_radius").then {
 				data(settings) { modify("spawn_radius") { set(settings, "pending") } }
 			}
 		}
@@ -579,16 +579,15 @@ Every helper is generated once per datapack, so calling the same pipeline from s
 
 Every operator is a thin alias over the named helper, so it carries the exact same cost.
 
-| Operator              | Equivalent                   | Notes                                                  |
-|-----------------------|------------------------------|--------------------------------------------------------|
-| `s += "x"` / `+= 'x'` | `s.append("x")`              | also accepts a `DynamicString` or a `ScoreboardEntity` |
-| `s -= "x"`            | `s.replace("x", "")`         | strips every occurrence, literal or dynamic needle     |
-| `s *= 3`              | `s.repeat(3)`                | also accepts a runtime count as a `ScoreboardEntity`   |
-| `a + b`               | copy of `a` then `append(b)` | expression form, writes into a fresh anonymous slot    |
-| `s[2]` / `s[1..3]`    | `charAt` / `substringTo`     | inclusive range, writes into a fresh anonymous slot    |
-| `list += "x"`         | `list.append("x")`           | also accepts a `DynamicString`                         |
-| `list[1]`             | `list.elementAt(1, target)`  | writes into a fresh anonymous slot                     |
-| `a eq b`              | `a.equalsTo(b)`              | infix, like `startsWith`, `endsWith` and `contains`    |
+| Operator              | Equivalent                   | Notes                                                                                  |
+|-----------------------|------------------------------|----------------------------------------------------------------------------------------|
+| `s += "x"` / `+= 'x'` | `s.append("x")`              | `appendFrom` for a `DynamicString` or a `ScoreboardEntity`                             |
+| `s -= "x"`            | `s.replace("x", "")`         | strips every occurrence, literal or dynamic needle                                     |
+| `s *= 3`              | `s.repeat(3)`                | also accepts a runtime count as a `ScoreboardEntity`                                   |
+| `a + b`               | copy of `a` then `append(b)` | `appendFrom(b)` for a dynamic `b`, expression form, writes into a fresh anonymous slot |
+| `s[2]` / `s[1..3]`    | `charAt` / `substringTo`     | inclusive range, writes into a fresh anonymous slot                                    |
+| `list += "x"`         | `list.append("x")`           | also accepts a `DynamicString`                                                         |
+| `list[1]`             | `list.elementAt(1, target)`  | writes into a fresh anonymous slot                                                     |
 
 Anonymous slots come from `tempString()` (or `tempDynamicString()` on a `DataPack`), which is also the helper to call
 when a pipeline needs a scratch string of its own. They live in the same heap as named strings, under the reserved

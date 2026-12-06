@@ -20,7 +20,7 @@ import io.github.ayfri.kore.scoreboard.score
  * ```
  * val name = dynamicString("name")
  * name.padEnd(name.length())        // no-op width, but any result works as a width
- * (name eq "kore").then { say("hi") }
+ * (name equalsTo "kore").then { say("hi") }
  * ```
  */
 class DynamicStringResult(val holder: String, val objective: String) : ScoreboardEntity(objective, FakePlayer(holder)) {
@@ -59,7 +59,7 @@ fun DynamicStringResult.then(block: Function.() -> Unit) = matching(rangeOrInt(1
  * Runs [block] when the predicate did not hold, the `0` branch.
  *
  * ```
- * (name eq "kore").otherwise { say("not kore") }
+ * (name equalsTo "kore").otherwise { say("not kore") }
  * ```
  */
 context(fn: Function)

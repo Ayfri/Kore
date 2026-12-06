@@ -33,8 +33,10 @@ private fun DynamicString.stageLiteral(fn: Function, value: String): String {
 	return tmp
 }
 
-/** Same staging for a [DynamicString] operand, used when source and destination are the same slot. */
-private fun DynamicString.stageSelf(fn: Function): String {
+/** Path to read this string from while writing into [target], staged in the scratch slot when both are the same slot. */
+context(fn: Function)
+internal fun DynamicString.readablePath(target: DynamicString): String {
+	if (this != target) return nbtPath
 	val tmp = runtime.tmpPath(CONCAT_TMP_KEY)
 	fn.copyNbt(storage, tmp, storage, nbtPath)
 	return tmp
@@ -53,20 +55,12 @@ fun DynamicString.append(value: String): Command {
 	return fn.data(storage) { modify(nbtPath) { append(storage, tmp, null, null) } }
 }
 
-/**
- * Appends the content of [other] at the end of this dynamic string (in place).
- *
- * ```
- * // other holds " lib" at runtime
- * "kore".append(other)  // "kore lib"
- * ```
- */
+@Deprecated(
+	"Same as appendFrom. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("appendFrom(other)"),
+)
 context(fn: Function)
-fun DynamicString.append(other: DynamicString): Command {
-	if (other != this) return appendFrom(other)
-	val tmp = stageSelf(fn)
-	return fn.data(storage) { modify(nbtPath) { append(storage, tmp, null, null) } }
-}
+fun DynamicString.append(other: DynamicString) = appendFrom(other)
 
 /**
  * Builder handed to [DynamicString.build], where every `+` appends one operand to the target.
@@ -97,7 +91,7 @@ class DynamicStringBuilder internal constructor(private val target: DynamicStrin
 	/** Appends the runtime content of this dynamic string. */
 	operator fun DynamicString.unaryPlus() = context(fn) {
 		flush()
-		if (started) target.append(this@unaryPlus) else if (target != this@unaryPlus) target.setFrom(this@unaryPlus)
+		if (started) target.appendFrom(this@unaryPlus) else if (target != this@unaryPlus) target.setFrom(this@unaryPlus)
 		started = true
 	}
 
@@ -153,16 +147,16 @@ operator fun DynamicString.plus(other: String): DynamicString = copy().also { it
 
 /** Expression concatenation with the runtime content of [other]. See [plus]. */
 context(fn: Function)
-operator fun DynamicString.plus(other: DynamicString): DynamicString = copy().also { it.append(other) }
+operator fun DynamicString.plus(other: DynamicString): DynamicString = copy().also { it.appendFrom(other) }
 
 /** Expression concatenation with the decimal rendering of [score]. See [plus]. */
 context(fn: Function)
 operator fun DynamicString.plus(score: ScoreboardEntity): DynamicString = copy().also { it.appendFrom(score) }
 
-/** Operator alias for [append] when the right operand is another [DynamicString]. */
+/** Operator alias for [appendFrom]. */
 context(fn: Function)
 operator fun DynamicString.plusAssign(other: DynamicString) {
-	append(other)
+	appendFrom(other)
 }
 
 /** Operator alias for [append] when the right operand is a literal. */
@@ -183,20 +177,12 @@ operator fun DynamicString.plusAssign(score: ScoreboardEntity) {
 	appendFrom(score)
 }
 
-/**
- * Prepends the content of [other] at the beginning of this dynamic string (in place).
- *
- * ```
- * // other holds "kore " at runtime
- * "lib".prepend(other)  // "kore lib"
- * ```
- */
+@Deprecated(
+	"Same as prependFrom. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("prependFrom(other)"),
+)
 context(fn: Function)
-fun DynamicString.prepend(other: DynamicString): Command {
-	if (other != this) return prependFrom(other)
-	val tmp = stageSelf(fn)
-	return fn.data(storage) { modify(nbtPath) { prepend(storage, tmp, null, null) } }
-}
+fun DynamicString.prepend(other: DynamicString) = prependFrom(other)
 
 /**
  * Prepends [value] at the beginning of this dynamic string (in place).

@@ -247,9 +247,9 @@ fun concatTests() = dataPack("unit_tests") {
 	}
 
 	function("append_and_prepend_dynamic") {
-		greeting.append(other) assertsIs
+		greeting.appendFrom(other) assertsIs
 			"data modify storage $LIB heap.greeting append string storage $LIB heap.other"
-		greeting.prepend(other) assertsIs
+		greeting.prependFrom(other) assertsIs
 			"data modify storage $LIB heap.greeting prepend string storage $LIB heap.other"
 		greeting.appendFrom(other, 1) assertsIs
 			"data modify storage $LIB heap.greeting append string storage $LIB heap.other 1"
@@ -1054,7 +1054,7 @@ fun operatorTests() = dataPack("unit_tests") {
 	}
 
 	function("result_branches") {
-		(greeting eq "hi").then { greeting.set("matched") }
+		(greeting equalsTo "hi").then { greeting.set("matched") }
 		lines.last() assertsIs
 			"""execute if score #kore_string_equals kore_string_len matches 1 run data modify storage $LIB heap.greeting set value matched"""
 
