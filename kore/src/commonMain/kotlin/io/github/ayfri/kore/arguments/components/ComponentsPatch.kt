@@ -5,7 +5,7 @@ import io.github.ayfri.kore.utils.nbt
 import io.github.ayfri.kore.utils.toSnbt
 import kotlinx.serialization.Serializable
 
-@Serializable(with = ComponentsSerializer::class)
+@Serializable(with = ComponentsPatchSerializer::class)
 open class ComponentsPatch(components: MutableMap<String, Component> = mutableMapOf()) : ComponentsScope(components) {
 	/**
 	 * Set the last added component to be removed.

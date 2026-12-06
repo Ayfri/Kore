@@ -791,6 +791,7 @@ fun DataPack.itemModifierTests() {
 			}
 		}
 	""".trimIndent()
+	roundTrip(itemModifiers.last())
 
 	itemModifier("set_components_block_transformer") {
 		setComponents {

@@ -14,8 +14,11 @@ import kotlinx.serialization.json.*
 import net.benwoodworth.knbt.NbtCompound
 import net.benwoodworth.knbt.NbtTag
 
-data object ComponentsSerializer : KSerializer<ComponentsScope> {
-	override val descriptor = buildClassSerialDescriptor("Components") {
+sealed class ComponentsScopeSerializer<T : ComponentsScope>(
+	serialName: String,
+	private val create: (MutableMap<String, Component>) -> T,
+) : KSerializer<T> {
+	override val descriptor = buildClassSerialDescriptor(serialName) {
 		element(
 			"components",
 			MapSerializer(String.serializer(), Component.Companion.ComponentSerializer()).descriptor,
@@ -31,7 +34,7 @@ data object ComponentsSerializer : KSerializer<ComponentsScope> {
 	override fun deserialize(decoder: Decoder) = when (decoder) {
 		is JsonDecoder -> {
 			val json = decoder.decodeJsonElement() as? JsonObject ?: error("A components map must be a JSON object.")
-			Components(json.mapValuesTo(mutableMapOf()) { (_, value) ->
+			create(json.mapValuesTo(mutableMapOf()) { (_, value) ->
 				CustomComponent(decoder.json.decodeFromJsonElement(NbtAsJsonSerializer, value))
 			})
 		}
@@ -39,12 +42,16 @@ data object ComponentsSerializer : KSerializer<ComponentsScope> {
 		else -> {
 			val compound = (decoder.nbtDecoder ?: error("This serializer can only be used with Nbt or Json")).decodeNbtTag() as? NbtCompound
 				?: error("A components map must be an NBT compound.")
-			Components(compound.mapValuesTo(mutableMapOf()) { (_, value) -> CustomComponent(value) })
+			create(compound.mapValuesTo(mutableMapOf()) { (_, value) -> CustomComponent(value) })
 		}
 	}
 
-	override fun serialize(encoder: Encoder, value: ComponentsScope) = when (encoder) {
+	override fun serialize(encoder: Encoder, value: T) = when (encoder) {
 		is JsonEncoder -> encoder.encodeJsonElement(value.asJson())
 		else -> encoder.nbtEncoder?.encodeNbtTag(value.asNbt()) ?: error("This serializer can only be used with Nbt or Json")
 	}
 }
+
+data object ComponentsSerializer : ComponentsScopeSerializer<Components>("Components", ::Components)
+
+data object ComponentsPatchSerializer : ComponentsScopeSerializer<ComponentsPatch>("ComponentsPatch", ::ComponentsPatch)
