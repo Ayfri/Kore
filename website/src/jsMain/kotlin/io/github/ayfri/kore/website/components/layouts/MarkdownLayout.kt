@@ -208,8 +208,8 @@ object MarkdownLayoutStyle : StyleSheet() {
 		}
 
 		"h1" style {
-			fontSize(3.cssRem)
-			marginY(2.cssRem)
+			fontSize(2.25.cssRem)
+			marginY(1.25.cssRem)
 			textAlign(TextAlign.Center)
 		}
 
@@ -218,8 +218,15 @@ object MarkdownLayoutStyle : StyleSheet() {
 		}
 
 		"h2" style {
-			fontSize(2.cssRem)
-			marginY(1.5.cssRem)
+			fontSize(1.5.cssRem)
+			marginBottom(0.5.cssRem)
+			marginTop(1.4.cssRem)
+		}
+
+		"h3" style {
+			fontSize(1.2.cssRem)
+			marginBottom(0.4.cssRem)
+			marginTop(1.cssRem)
 		}
 
 		"blockquote" style {
@@ -245,19 +252,19 @@ object MarkdownLayoutStyle : StyleSheet() {
 
 		smMax {
 			"h1" {
-				fontSize(2.5.cssRem)
+				fontSize(1.9.cssRem)
 				lineHeight(LineHeight.Normal)
 				marginY(1.cssRem)
 			}
 
 			"h2" {
-				fontSize(1.75.cssRem)
+				fontSize(1.35.cssRem)
 				marginY(0.75.cssRem)
 				wordBreak(WordBreak.BreakAll)
 			}
 
 			"h3" {
-				fontSize(1.25.cssRem)
+				fontSize(1.1.cssRem)
 				marginY(0.5.cssRem)
 			}
 		}
@@ -385,7 +392,7 @@ object MarkdownLayoutStyle : StyleSheet() {
 	val content by style {
 		display(DisplayStyle.Flex)
 		flexDirection(FlexDirection.Column)
-		paddingX(3.vw)
+		paddingX(2.vw)
 		marginBottom(2.cssRem)
 		maxWidth(100.vw)
 		minHeight(100.percent)
@@ -424,8 +431,29 @@ object MarkdownLayoutStyle : StyleSheet() {
 		":is(th, td)" style {
 			borderBottom(1.px, LineStyle.Solid, GlobalStyle.tertiaryBackgroundColor)
 			borderRight(1.px, LineStyle.Solid, GlobalStyle.tertiaryBackgroundColor)
-			padding(0.75.cssRem)
+			padding(0.5.cssRem, 0.75.cssRem)
 			textAlign(TextAlign.Left)
+		}
+
+		/** A code block has no margin of its own, the 1em of the paragraphs and lists around it made the gap. */
+		":is(p, ul, ol):has(+ div.code-toolbar)" style {
+			marginBottom(0.6.cssRem)
+		}
+
+		"div.code-toolbar + :is(p, ul, ol)" style {
+			marginTop(0.6.cssRem)
+		}
+
+		":is(h2, h3) + :is(p, ul, ol)" style {
+			marginTop(0.5.cssRem)
+		}
+
+		/** Denser than the site's code blocks, which also serve the home and features pages: a doc page shows many of them. The left padding stays the line numbers' gutter. */
+		"pre[class*='language-']" style {
+			fontSize(0.8125.cssRem)
+			lineHeight(1.5)
+			paddingRight(0.8.cssRem)
+			paddingY(0.55.cssRem)
 		}
 
 		":is(th, td):last-child" style {
@@ -470,7 +498,7 @@ object MarkdownLayoutStyle : StyleSheet() {
 		display(DisplayStyle.Flex)
 		justifyContent(JustifyContent.FlexStart)
 		gap(0.5.cssRem)
-		padding(0.5.cssRem)
+		padding(0.25.cssRem)
 		/** The sticky site header is 4.5rem tall, the rest keeps some air above the heading an anchor scrolls to. */
 		scrollMarginTop(5.5.cssRem)
 
@@ -482,8 +510,9 @@ object MarkdownLayoutStyle : StyleSheet() {
 			opacity(1)
 		}
 
+		/** JetBrains Mono draws taller letters than Sora at the same size, 0.9em gives both the same height in a heading. */
 		child(self, type("code")) style {
-			fontSize(1.1.em)
+			fontSize(0.9.em)
 			paddingX(0.3.cssRem)
 		}
 	}

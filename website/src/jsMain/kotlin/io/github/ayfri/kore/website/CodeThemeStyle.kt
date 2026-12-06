@@ -83,6 +83,14 @@ object CodeThemeStyle : StyleSheet() {
 			wordSpacing(WordSpacing.Normal)
 		}
 
+		/**
+		 * The `code` draws the lines while the hover band and the line numbers are sized on the `pre`: the `code` takes the line height of its `pre`,
+		 * so a page changing it on the `pre` keeps all three aligned.
+		 */
+		":where(pre[class*='language-']) > code" style {
+			lineHeight(LineHeight.Inherit)
+		}
+
 		":where(pre[class*='language-'])" style {
 			fontSize(0.875.cssRem)
 			margin(0.px)
