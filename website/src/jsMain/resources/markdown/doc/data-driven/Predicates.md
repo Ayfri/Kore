@@ -641,57 +641,6 @@ predicate("cube_mob_check") {
 > **Note**   Variant checks (axolotl, cat, fox, frog, horse, llama, mooshroom, painting, parrot, pig, rabbit, salmon,
 > tropical fish, villager, wolf) are component matches, not `typeSpecific` helpers.
 
-### Item Sub-Predicates
-
-When using `matchTool` or checking equipment, you can use item sub-predicates. There are two main ways to check item properties:
-
-1. Basic item properties:
-
-```kotlin
-predicate("basic_item_check") {
-	matchTool {
-		items(Items.DIAMOND_SWORD)
-		count(1..64)
-	}
-}
-```
-
-2. Component Matchers - A powerful system to check component properties:
-
-```kotlin
-predicate("component_check") {
-	matchTool {
-		items(Items.DIAMOND_SWORD)
-		predicates {
-			// Check damage and durability
-			damage {
-				durability(1)
-				damage = rangeOrInt(4..5)
-			}
-
-			// Check enchantments
-			enchantments {
-				enchantment(Enchantments.SHARPNESS, level = 3)
-			}
-		}
-	}
-}
-```
-
-Component Matchers allow you to check various item components like:
-
-- Attribute modifiers
-- Container contents (bundles, shulker boxes)
-- Damage and durability
-- Enchantments
-- Firework properties
-- Book contents
-- And many more
-
-Each matcher corresponds to a component type in Minecraft and provides type-safe ways to check their properties. See the
-[Available Component Matchers](/docs/concepts/components#available-component-matchers) table in the Components guide for
-the full list.
-
 ## Using Predicates in Commands
 
 Predicates can be invoked in commands in two ways:
@@ -751,15 +700,10 @@ predicate("enchanted_tool") {
 }
 ```
 
-The `predicates { }` block accepts
-any [component matcher](/docs/concepts/components#component-matchers-item-predicates)
-
-- `damage`, `enchantments`, `storedEnchantments`, `customData`, `container`, and more - so you can gate a predicate on
-  arbitrary component state, not just enchantments. If you instead need the inline command-syntax form
-  (`minecraft:diamond_sword[damage=10]`) for use outside a predicate file - e.g. in `/give`, `/clear`, or the `items`
-  selector - see [Item Predicates](/docs/concepts/components#item-predicates) and
-  [Component Matchers (Sub-Predicates)](/docs/concepts/components#component-matchers-sub-predicates) in the Components
-  guide, which cover both forms side by side with more examples (existence checks, partial matching, negation, OR).
+The `predicates { }` block takes any [component matcher](/docs/concepts/components#available-component-matchers):
+`damage`, `enchantments`, `storedEnchantments`, `customData`, `container`... For the inline command form
+(`minecraft:diamond_sword[damage=10]`) of `/give`, `/clear` or the `items` selector, see
+[Item Predicates](/docs/concepts/components#item-predicates) in the Components guide.
 
 ## Referencing Other Predicates
 

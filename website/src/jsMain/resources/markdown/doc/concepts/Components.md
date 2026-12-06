@@ -636,11 +636,8 @@ and loot tables. There are two distinct forms:
   used
   anywhere an item argument is accepted - `/give`, `/clear`, the `items` selector, `execute if items`.
 - **Component matchers** (`predicates { }` inside `matchTool { }`, or `subPredicates { }` inside `.predicate { }`) check
-  the same components from within a predicate *file* -
-  see [Item Predicates](/docs/data-driven/predicates#item-predicates)
-  and [Item Sub-Predicates](/docs/data-driven/predicates#item-sub-predicates) in the Predicates guide for how they plug
-  into
-  a full predicate.
+  the same components from within a predicate *file*, see [Item Predicates](/docs/data-driven/predicates#item-predicates)
+  in the Predicates guide.
 
 Both forms share the same set of component checks - see [Available Component Matchers](#available-component-matchers)
 below for the full list.
@@ -921,10 +918,8 @@ Happy crafting!
 
 ## See Also
 
-- [Predicates](/docs/data-driven/predicates) - Use components in predicate conditions; see
-  [Item Predicates](/docs/data-driven/predicates#item-predicates) and
-  [Item Sub-Predicates](/docs/data-driven/predicates#item-sub-predicates) for how the matchers on this page plug into a
-  full `predicate { }` file
+- [Predicates](/docs/data-driven/predicates) - Use components in predicate conditions, see
+  [Item Predicates](/docs/data-driven/predicates#item-predicates) for the matchers of this page in a `predicate { }` file
 - [Item Modifiers](/docs/data-driven/item-modifiers) - Patch components at runtime
 - [Recipes](/docs/data-driven/recipes) - Use components in recipe results
 - [Inventory Manager](/docs/helpers/inventory-manager) - Enforce component-rich items in slots
