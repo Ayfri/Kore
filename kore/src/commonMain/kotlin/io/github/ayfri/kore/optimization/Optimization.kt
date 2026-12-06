@@ -51,8 +51,7 @@ data class Optimization(
 
 /** The [Optimization.defaultPasses], created on first access so a disabled default never loads the pass classes. */
 private class DefaultPasses : AbstractMutableList<DataPackPass>() {
-	private var created: MutableList<DataPackPass>? = null
-	private val passes get() = created ?: Optimization.defaultPasses().also { created = it }
+	private val passes by lazy { Optimization.defaultPasses() }
 
 	override val size get() = passes.size
 	override fun get(index: Int) = passes[index]
