@@ -33,50 +33,41 @@ data class Scheduler(
 	/** Optional repeat period; when non-null the scheduler will repeat the execution at this interval */
 	var period: TimeNumber? = null
 ) {
-	/** When a repeating schedule is created, a generated wrapper function is stored here. */
+	/** The wrapper of a repeating task, which schedules itself again then calls [function]. */
 	internal var generatedFunction: FunctionArgument? = null
 
 	/**
-	 * Build and emit the necessary function(s) and `schedule` commands to run
-	 * this scheduled task according to its `delay` and `period` configuration.
-	 *
-	 * This runs in the context of an internal `Function` writer so it can
-	 * generate any wrapper functions and schedule commands required by Minecraft.
+	 * Generates the wrapper of a repeating task. Its `schedule ... replace` comes before the call to [function], so a task
+	 * clearing its own schedule stays cleared, and a `return` in the task can't skip it.
 	 */
-	context(fn: Function)
-	fun execute() {
-		val delay = delay
-		val runTask: Function.() -> Unit = { if (function is Function) lines += function.lines else function(function) }
-		val wrapper = period?.let { period ->
-			fn.datapack.generatedFunction(generatedFunctionName("scheduler", listOf(function.asId(), period.asString()))) {
-				runTask()
+	internal fun generateWrapper(dataPack: DataPack) {
+		generatedFunction = period?.let { period ->
+			dataPack.generatedFunction(generatedFunctionName("scheduler", listOf(function.asId(), period.asString()))) {
 				schedule(this).replace(period)
+				function(function)
 			}
 		}
+	}
 
-		when {
-			wrapper == null && delay == null -> fn.runTask()
-			wrapper == null -> fn.schedule(function).replace(delay!!)
-			delay == null -> fn.function(wrapper)
-			else -> fn.schedule(wrapper).replace(delay)
+	/** Starts the task: calls it, or its wrapper when it repeats, after [delay] when set. */
+	context(fn: Function)
+	fun execute() {
+		if (generatedFunction == null) generateWrapper(fn.datapack)
+		val target = generatedFunction ?: function
+		when (val delay = delay) {
+			null -> fn.function(target)
+			else -> fn.schedule(target).replace(delay)
 		}
-
-		generatedFunction = wrapper
 	}
 }
 
-/** Wraps a [Scheduler] when you want to stop one of its repeating schedules. */
+/** Wraps a [Scheduler] to cancel it at runtime. */
 data class UnScheduler(private val scheduler: Scheduler) {
-	/**
-	 * Clear the generated schedule for the provided `Scheduler` if present.
-	 *
-	 * This emits a `schedule <function> clear` command inside the current
-	 * `Function` context to stop repeating tasks.
-	 */
+	/** Emits `schedule clear` on the task, or its wrapper when it repeats. A task with neither delay nor period ran on load, there is nothing to clear. */
 	context(fn: Function)
 	fun execute() {
-		if (scheduler.generatedFunction == null) return
-		fn.schedule(scheduler.generatedFunction!!).clear()
+		val target = scheduler.generatedFunction ?: scheduler.function.takeIf { scheduler.delay != null } ?: return
+		fn.schedule(target).clear()
 	}
 }
 
@@ -87,28 +78,27 @@ data class UnScheduler(private val scheduler: Scheduler) {
  * schedulers. The manager will emit a `scheduler_setup` load function that
  * registers the configured schedules when the datapack is loaded.
  *
- * The manager supports adding schedulers by block (generating a function),
- * by name/namespace or by `FunctionArgument`, and provides methods to remove
- * or clear schedules, and to unschedule running repeating tasks.
+ * The manager supports adding schedulers by block (generating a function), by name/namespace or by `FunctionArgument`,
+ * removing them before [run] writes the setup function, and cancelling them at runtime with [unSchedule].
  */
 data class SchedulerManager(private val dp: DataPack) {
 	/** When true the generated load function will include debug markers. */
 	var debug = false
 
-	/** The list of currently configured schedulers for this datapack. */
+	/** The schedulers [run] starts on load. */
 	val schedulers = mutableListOf<Scheduler>()
 
-	private val fn = object : Function("", "", datapack = dp) {}
+	private fun add(scheduler: Scheduler) = scheduler.also {
+		it.generateWrapper(dp)
+		schedulers += it
+	}
 
 	/**
 	 * Add a scheduler backed by a newly generated function built from [block].
 	 * The generated function is stored and scheduled according to [delay] and [period]. Returns the created [Scheduler].
 	 */
 	fun addScheduler(delay: TimeNumber? = null, period: TimeNumber? = null, block: Function.() -> Command) =
-		Scheduler(dp.hashedGeneratedFunction("scheduler_task") { block() }, delay, period).also {
-			with(fn) { it.execute() }
-			schedulers.add(it)
-		}
+		add(Scheduler(dp.hashedGeneratedFunction("scheduler_task") { block() }, delay, period))
 
 	/**
 	 * Add a scheduler that references an existing function by name/namespace.
@@ -118,64 +108,44 @@ data class SchedulerManager(private val dp: DataPack) {
 		namespace: String = dp.name,
 		delay: TimeNumber? = null,
 		period: TimeNumber? = null
-	) =
-		Scheduler(FunctionArgument(function, namespace), delay, period).also {
-			with(fn) { it.execute() }
-			schedulers.add(it)
-		}
+	) = add(Scheduler(FunctionArgument(function, namespace), delay, period))
 
 	/**
 	 * Add a scheduler that references an existing [FunctionArgument].
 	 */
 	fun addScheduler(function: FunctionArgument, delay: TimeNumber? = null, period: TimeNumber? = null) =
-		Scheduler(function, delay, period).also {
-			with(fn) { it.execute() }
-			schedulers.add(it)
-		}
+		add(Scheduler(function, delay, period))
 
-	/** Remove all configured schedulers from this manager (does not unschedule running tasks). */
+	/** Removes every scheduler, so [run] starts none. Only works before [run], which a `schedulerManager { }` block calls last. */
 	fun clear() = schedulers.clear()
 
-	/** Remove schedulers that reference the provided function argument. */
+	/** Removes the schedulers calling [function], so [run] doesn't start them. Only works before [run]. */
 	fun removeScheduler(function: FunctionArgument) = schedulers.removeAll { it.function.asId() == function.asId() }
 
-	/** Remove schedulers that reference the function identified by name/namespace. */
-	fun removeScheduler(function: String, namespace: String = dp.name) =
-		schedulers.removeAll { it.function.asId() == FunctionArgument(function, namespace).asId() }
+	/** Removes the schedulers calling the function [function] of [namespace], so [run] doesn't start them. Only works before [run]. */
+	fun removeScheduler(function: String, namespace: String = dp.name) = removeScheduler(FunctionArgument(function, namespace))
 
 	/**
-	 * Unschedule (cancel) the repeating scheduler that references [function], if any.
-	 * This emits the required `schedule ... clear` command inside the current `Function` context.
+	 * Cancels the pending run of the scheduler calling [function], if any, with `schedule ... clear` in the current function.
 	 */
 	context(fn: Function)
 	fun unSchedule(function: FunctionArgument) =
 		schedulers.find { it.function.asId() == function.asId() }?.let { UnScheduler(it).execute() }
 
-	/**
-	 * Unschedule by function name/namespace.
-	 * This emits the required `schedule ... clear` command inside the current `Function` context.
-	 */
+	/** Cancels the pending run of the scheduler calling the function [function] of [namespace], if any. */
 	context(fn: Function)
 	fun unSchedule(function: String, namespace: String = dp.name) = unSchedule(FunctionArgument(function, namespace))
 
-	/**
-	 * Unschedule all repeating schedulers by clearing their generated schedules.
-	 * This emits the required `schedule ... clear` command inside the current `Function` context.
-	 */
+	/** Cancels the pending run of every scheduler with a delay or a period, with `schedule ... clear` in the current function. */
 	context(fn: Function)
-	fun unScheduleAll() = schedulers.filter { it.period != null }.forEach { UnScheduler(it).execute() }
+	fun unScheduleAll() = schedulers.forEach { UnScheduler(it).execute() }
 
-	/**
-	 * Emit the `scheduler_setup` load function which contains all the generated
-	 * schedule commands for this manager. Call this when you want the schedules
-	 * to be registered on datapack load.
-	 */
+	/** Writes the `scheduler_setup` load function, starting every scheduler of [schedulers]. */
 	fun run() = dp.load("scheduler_setup") {
 		if (debug) startDebug()
-		lines += fn.lines
+		schedulers.forEach { it.execute() }
 	}
 }
-
 
 /** Returns a scheduler manager bound to this datapack. */
 fun DataPack.schedulerManager() = SchedulerManager(this)

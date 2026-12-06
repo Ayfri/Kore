@@ -33,17 +33,26 @@ class SchedulerTests : FunSpec({
 	test("scheduler") {
 		dataPack("helpers_tests") {
 			schedulerTest()
+
+			val tasks = generatedFunctions.filter { it.name.startsWith("scheduler_task_") }
+			val wrapper = generatedFunctions.single { it.isSchedulerWrapper() }
+			tasks.first { "cleared all schedulers" in it.toString() }.lines.take(2) assertsIs listOf(
+				"schedule clear ${tasks.first { "deferred 1.2 second" in it.toString() }.asId()}",
+				"schedule clear ${wrapper.asId()}",
+			)
 		}
 	}
 
-	test("repeating scheduler reschedules its own wrapper") {
+	test("repeating scheduler reschedules its wrapper before calling its task") {
 		dataPack("scheduler_repeat") {
 			schedulerManager {
 				addScheduler(3.seconds, 1.seconds) { say("tick") }
 			}
 
+			val task = generatedFunctions.single { it.name.startsWith("scheduler_task_") }
 			val wrapper = generatedFunctions.single { it.isSchedulerWrapper() }
-			wrapper.lines assertsIs listOf("say tick", "schedule function ${wrapper.asId()} 1s replace")
+			task.lines assertsIs listOf("say tick")
+			wrapper.lines assertsIs listOf("schedule function ${wrapper.asId()} 1s replace", "function ${task.asId()}")
 			generatedFunctions.single { it.name == "scheduler_setup" }.lines assertsIs listOf("schedule function ${wrapper.asId()} 3s replace")
 		}
 	}
@@ -55,6 +64,29 @@ class SchedulerTests : FunSpec({
 			}
 
 			generatedFunctions.none { it.isSchedulerWrapper() } assertsIs true
+		}
+	}
+
+	test("a task without delay is called from the setup function, not copied into it") {
+		dataPack("scheduler_now") {
+			schedulerManager {
+				addScheduler { say("now") }
+			}
+
+			val task = generatedFunctions.single { it.name.startsWith("scheduler_task_") }
+			generatedFunctions.single { it.name == "scheduler_setup" }.lines assertsIs listOf("function ${task.asId()}")
+		}
+	}
+
+	test("removed schedulers are not started") {
+		dataPack("scheduler_removed") {
+			schedulerManager {
+				addScheduler("kept", delay = 2.seconds)
+				addScheduler("removed", delay = 2.seconds, period = 1.seconds)
+				removeScheduler("removed")
+			}
+
+			generatedFunctions.single { it.name == "scheduler_setup" }.lines assertsIs listOf("schedule function scheduler_removed:kept 2s replace")
 		}
 	}
 })

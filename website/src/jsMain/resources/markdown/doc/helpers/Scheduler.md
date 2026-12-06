@@ -21,7 +21,7 @@ higher-level way to do the time-based loops described in [Runtime Logic](/docs/c
 > - **Entities:** none.
 > - **Forceloaded chunks:** none.
 > - **Every tick:** no, tasks run through `/schedule`.
-> - **Load and files:** `scheduler_setup` schedules every task on load. A task given as a block becomes `scheduler_task_<hash>`, a repeating one gets a `scheduler_<hash>` wrapper that schedules itself again.
+> - **Load and files:** `scheduler_setup` schedules every task on load. A task given as a block becomes `scheduler_task_<hash>`, a repeating one gets a `scheduler_<hash>` wrapper that schedules itself again, then calls the task.
 
 ## Overview
 
@@ -108,37 +108,31 @@ schedulerManager {
 }
 ```
 
-### Canceling a Repeating Task
+### Canceling a task
 
-If you have a repeating scheduler, you can unschedule it when you no longer need it:
-
-1. Pass a named function or store the return value of addScheduler.
-2. Call unSchedule or removeScheduler.
-
-Example removing by reference:
+`unSchedule` cancels a task at runtime: called from a function, it writes a `schedule clear` on the task, or on the
+wrapper of a repeating one. Pass the function the task calls, or store the return value of `addScheduler`:
 
 ```kotlin
 val repeatingScheduler = addScheduler(2.seconds, 2.seconds) {
 	debug("Repeat every 2 seconds!")
 }
 
-// Later in the code, for instance in another function:
-unSchedule(repeatingScheduler.function)  // stops the repeating task
+function("stop_repeat") {
+	unSchedule(repeatingScheduler.function) // schedule clear my_datapack:generated_scopes/scheduler_<hash>
+}
 ```
 
-Or remove by function name:
+`unScheduleAll()` does the same for every task with a delay or a period:
 
 ```kotlin
-removeScheduler("my_function_to_remove")
+function("stop_everything") {
+	unScheduleAll()
+}
 ```
 
-### Canceling all tasks
-
-You can cancel every repeating task by calling `unScheduleAll()` from a function:
-
-```kotlin
-unScheduleAll()
-```
+`removeScheduler(function)` and `clear()` work at build time instead: inside the `schedulerManager { }` block, they keep
+the setup function from starting a task added before them.
 
 ## Complex Example
 
@@ -253,7 +247,7 @@ Explanation:
 
 - Schedulers let you automate tasks in your datapack with fixed delays or repetition.
 - Use a SchedulerManager on your DataPack via `schedulerManager { … }`.
-- Add, remove, or clear schedulers by referencing either the assigned function or the function name.
+- Cancel a pending task at runtime with `unSchedule`, by its function or the function name.
 - Combine schedulers with any usual commands for fully automated or repeated logic (debugging, storing data, advanced "execute" conditions, etc.).
 
 This powerful system helps keep your datapack logic neatly organized and easy to maintain when you need repeated or delayed operations.
