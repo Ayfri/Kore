@@ -8,6 +8,7 @@ import io.github.ayfri.kore.features.worldgen.configuredfeature.blockstateprovid
 import io.github.ayfri.kore.generated.arguments.types.BlockTransformerArgument
 import io.github.ayfri.kore.generated.arguments.types.LootTableArgument
 import io.github.ayfri.kore.generated.arguments.types.SoundEventArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.LowercaseSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -126,11 +127,8 @@ data class BlockTransformerFile(
 fun DataPack.blockTransformer(
 	fileName: String = "block_transformer",
 	block: BlockTransformerFile.() -> Unit,
-): BlockTransformerArgument {
-	val file = BlockTransformerFile(fileName).apply(block)
-	blockTransformers += file
-	return BlockTransformerArgument(fileName, file.namespace ?: name)
-}
+): BlockTransformerArgument =
+	register(blockTransformers, BlockTransformerFile(fileName).apply(block), BlockTransformerArgument.Companion::invoke)
 
 /**
  * Adds a rule turning the clicked block into the state given by [blockStateProvider], its options being set in [block].

@@ -8,6 +8,7 @@ import io.github.ayfri.kore.features.predicates.providers.ContextFloatProviderRe
 import io.github.ayfri.kore.features.predicates.providers.DefaultNumberProviderScope
 import io.github.ayfri.kore.features.predicates.providers.NumberProviderScope
 import io.github.ayfri.kore.generated.arguments.types.ContextFloatProviderArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Transient
 
 /**
@@ -49,9 +50,8 @@ fun DataPack.contextFloatProvider(
 	fileName: String = "context_float_provider",
 	block: NumberProviderScope.() -> ContextFloatProvider,
 ): ContextFloatProviderArgument {
-	val file = ContextFloatProviderFile(fileName, DefaultNumberProviderScope.block())
-	contextFloatProviders += file
-	return ContextFloatProviderArgument(fileName, file.namespace ?: name)
+	val contextFloatProviderFile = ContextFloatProviderFile(fileName, DefaultNumberProviderScope.block())
+	return register(contextFloatProviders, contextFloatProviderFile, ContextFloatProviderArgument.Companion::invoke)
 }
 
 /**

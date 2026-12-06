@@ -12,6 +12,7 @@ import io.github.ayfri.kore.features.worldgen.noisesettings.rules.MaterialRule
 import io.github.ayfri.kore.generated.Blocks
 import io.github.ayfri.kore.generated.arguments.worldgen.types.DensityFunctionArgument
 import io.github.ayfri.kore.generated.arguments.worldgen.types.NoiseSettingsArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -56,11 +57,8 @@ data class NoiseSettings(
  * JSON format reference: https://minecraft.wiki/w/Noise_settings
  * Docs: https://kore.ayfri.com/docs/data-driven/worldgen
  */
-fun DataPack.noiseSettings(fileName: String = "noise_settings", init: NoiseSettings.() -> Unit = {}): NoiseSettingsArgument {
-	val settings = NoiseSettings(fileName).apply(init)
-	noiseSettings += settings
-	return NoiseSettingsArgument(fileName, settings.namespace ?: name)
-}
+fun DataPack.noiseSettings(fileName: String = "noise_settings", init: NoiseSettings.() -> Unit = {}): NoiseSettingsArgument =
+	register(noiseSettings, NoiseSettings(fileName).apply(init), NoiseSettingsArgument.Companion::invoke)
 
 /** Configure the noise router subgraph via a builder. */
 fun NoiseSettings.noiseRouter(block: NoiseRouter.() -> Unit = {}) = NoiseRouter().apply(block).also { noiseRouter = it }

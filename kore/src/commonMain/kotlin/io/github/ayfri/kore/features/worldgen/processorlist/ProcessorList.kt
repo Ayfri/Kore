@@ -5,6 +5,7 @@ import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.features.worldgen.processorlist.types.ProcessorType
 import io.github.ayfri.kore.features.worldgen.processorlist.types.ProcessorsScope
 import io.github.ayfri.kore.generated.arguments.worldgen.types.ProcessorListArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -46,8 +47,5 @@ data class ProcessorList(
  * Docs: https://kore.ayfri.com/docs/data-driven/worldgen/structures
  * Minecraft Wiki: https://minecraft.wiki/w/Processor_list
  */
-fun DataPack.processorList(fileName: String = "processor_list", init: ProcessorList.() -> Unit = {}): ProcessorListArgument {
-	val processorList = ProcessorList(fileName).apply(init)
-	processorLists += processorList
-	return ProcessorListArgument(fileName, processorList.namespace ?: name)
-}
+fun DataPack.processorList(fileName: String = "processor_list", init: ProcessorList.() -> Unit = {}): ProcessorListArgument =
+	register(processorLists, ProcessorList(fileName).apply(init), ProcessorListArgument.Companion::invoke)

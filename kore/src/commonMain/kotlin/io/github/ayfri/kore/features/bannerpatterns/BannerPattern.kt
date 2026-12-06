@@ -3,6 +3,7 @@ package io.github.ayfri.kore.features.bannerpatterns
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.generated.arguments.types.BannerPatternArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -41,11 +42,8 @@ fun DataPack.bannerPattern(
 	fileName: String = "banner_pattern",
 	translationKey: String,
 	assetId: BannerPatternArgument,
-): BannerPatternArgument {
-	val bannerPattern = BannerPattern(fileName, assetId, translationKey)
-	bannerPatterns += bannerPattern
-	return BannerPatternArgument(fileName, bannerPattern.namespace ?: name)
-}
+): BannerPatternArgument =
+	register(bannerPatterns, BannerPattern(fileName, assetId, translationKey), BannerPatternArgument.Companion::invoke)
 
 /**
  * Same as the other overload but lets you pass namespace and path for the asset explicitly.
@@ -62,8 +60,7 @@ fun DataPack.bannerPattern(
 	assetPath: String,
 ): BannerPatternArgument {
 	val bannerPattern = BannerPattern(fileName, BannerPatternArgument(assetPath, assetNamespaced), translationKey)
-	bannerPatterns += bannerPattern
-	return BannerPatternArgument(fileName, bannerPattern.namespace ?: name)
+	return register(bannerPatterns, bannerPattern, BannerPatternArgument.Companion::invoke)
 }
 
 /** Convenience overload that targets the current pack namespace for the texture asset. */

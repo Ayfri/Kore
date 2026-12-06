@@ -6,6 +6,7 @@ import io.github.ayfri.kore.arguments.chatcomponents.ChatComponents
 import io.github.ayfri.kore.arguments.types.ResourceLocationArgument
 import io.github.ayfri.kore.generated.arguments.types.PaintingAssetArgument
 import io.github.ayfri.kore.generated.arguments.types.PaintingVariantArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -55,6 +56,5 @@ fun DataPack.paintingVariant(
 	block: PaintingVariant.() -> Unit = {},
 ): PaintingVariantArgument {
 	val paintingVariant = PaintingVariant(fileName, assetId, height, width).apply(block)
-	paintingVariants += paintingVariant
-	return PaintingVariantArgument(fileName, paintingVariant.namespace ?: name)
+	return register(paintingVariants, paintingVariant, PaintingVariantArgument.Companion::invoke)
 }

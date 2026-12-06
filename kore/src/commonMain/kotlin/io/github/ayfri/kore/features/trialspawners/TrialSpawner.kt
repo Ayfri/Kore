@@ -6,6 +6,7 @@ import io.github.ayfri.kore.arguments.EquipmentSlot
 import io.github.ayfri.kore.generated.arguments.types.EntityTypeArgument
 import io.github.ayfri.kore.generated.arguments.types.LootTableArgument
 import io.github.ayfri.kore.generated.arguments.types.TrialSpawnerArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.EitherInlineSerializer
 import io.github.ayfri.kore.serializers.NbtAsJsonSerializer
 import io.github.ayfri.kore.utils.nbt
@@ -159,11 +160,7 @@ data class TrialSpawner(
 fun DataPack.trialSpawner(
 	fileName: String = "trial_spawner",
 	init: TrialSpawner.() -> Unit = {},
-): TrialSpawnerArgument {
-	val trialSpawner = TrialSpawner(fileName = fileName).apply(init)
-	trialSpawners += trialSpawner
-	return TrialSpawnerArgument(fileName, trialSpawner.namespace ?: name)
-}
+): TrialSpawnerArgument = register(trialSpawners, TrialSpawner(fileName = fileName).apply(init), TrialSpawnerArgument.Companion::invoke)
 
 /** Adds a weighted reward [lootTable] to [TrialSpawner.lootTablesToEject]. */
 fun TrialSpawner.lootTableToEject(lootTable: LootTableArgument, weight: Int = 1) {

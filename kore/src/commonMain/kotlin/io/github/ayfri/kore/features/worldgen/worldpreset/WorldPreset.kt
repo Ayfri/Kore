@@ -6,6 +6,7 @@ import io.github.ayfri.kore.features.worldgen.dimension.Dimension
 import io.github.ayfri.kore.generated.arguments.types.DimensionArgument
 import io.github.ayfri.kore.generated.arguments.types.DimensionTypeArgument
 import io.github.ayfri.kore.generated.arguments.worldgen.types.WorldPresetArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -48,11 +49,7 @@ data class WorldPreset(
 fun DataPack.worldPreset(
 	fileName: String = "world_preset",
 	block: WorldPreset.() -> Unit = {},
-): WorldPresetArgument {
-	val worldPreset = WorldPreset(fileName).apply(block)
-	worldPresets += worldPreset
-	return WorldPresetArgument(fileName, worldPreset.namespace ?: name)
-}
+): WorldPresetArgument = register(worldPresets, WorldPreset(fileName).apply(block), WorldPresetArgument.Companion::invoke)
 
 /**
  * Adds the dimension [id] of the given [type] to the preset, its generator picked in [block].

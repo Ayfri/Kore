@@ -3,6 +3,7 @@ package io.github.ayfri.kore.features.worldgen.configuredfeature.blockstateprovi
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.generated.arguments.worldgen.types.BlockStateProviderArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Transient
 
 /**
@@ -49,7 +50,6 @@ fun DataPack.blockStateProvider(
 	fileName: String = "block_state_provider",
 	block: BlockStateProviderScope.() -> BlockStateProvider,
 ): BlockStateProviderArgument {
-	val file = BlockStateProviderFile(fileName, object : BlockStateProviderScope {}.block())
-	blockStateProviders += file
-	return BlockStateProviderArgument(fileName, file.namespace ?: name)
+	val blockStateProviderFile = BlockStateProviderFile(fileName, object : BlockStateProviderScope {}.block())
+	return register(blockStateProviders, blockStateProviderFile, BlockStateProviderArgument.Companion::invoke)
 }

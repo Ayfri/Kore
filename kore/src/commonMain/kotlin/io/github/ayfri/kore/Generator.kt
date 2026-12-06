@@ -75,3 +75,13 @@ abstract class Generator(@Transient val resourceFolder: String = "") {
 	/** Returns the path of the generated file, relative to the datapack output directory, is open because some generators have a different path. */
 	open fun getPathFromDataDir(dir: Path, namespace: String): Path = dir.resolve(namespace, resourceFolder, "$fileName.json")
 }
+
+/** Adds [generator] to [generators] and returns its id, read after the block ran so a renamed file or namespace gives the final id. */
+internal inline fun <G : Generator, A> DataPack.register(
+	generators: MutableList<in G>,
+	generator: G,
+	argument: (name: String, namespace: String) -> A,
+): A {
+	generators += generator
+	return argument(generator.fileName, generator.namespace ?: name)
+}

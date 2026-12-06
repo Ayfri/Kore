@@ -3,6 +3,7 @@ package io.github.ayfri.kore.features.slotsources
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.generated.arguments.types.SlotSourceArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.InlinableList
 import kotlinx.serialization.Transient
 
@@ -47,8 +48,5 @@ data class SlotSourceFile(
  * Docs: https://kore.ayfri.com/docs/data-driven/slot-sources
  * Minecraft Wiki: https://minecraft.wiki/w/Slot_source
  */
-fun DataPack.slotSource(fileName: String = "slot_source", block: SlotSourcesBuilder.() -> Unit): SlotSourceArgument {
-	val file = SlotSourceFile(fileName, buildSlotSources(block))
-	slotSources += file
-	return SlotSourceArgument(fileName, file.namespace ?: name)
-}
+fun DataPack.slotSource(fileName: String = "slot_source", block: SlotSourcesBuilder.() -> Unit): SlotSourceArgument =
+	register(slotSources, SlotSourceFile(fileName, buildSlotSources(block)), SlotSourceArgument.Companion::invoke)

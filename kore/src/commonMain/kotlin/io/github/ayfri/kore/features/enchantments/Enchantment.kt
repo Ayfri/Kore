@@ -10,6 +10,7 @@ import io.github.ayfri.kore.arguments.components.data.EquipmentSlot
 import io.github.ayfri.kore.arguments.types.ItemOrTagArgument
 import io.github.ayfri.kore.generated.arguments.EnchantmentOrTagArgument
 import io.github.ayfri.kore.generated.arguments.types.EnchantmentArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.InlinableList
 import io.github.ayfri.kore.serializers.splitNamespacedId
 import kotlinx.serialization.Serializable
@@ -114,11 +115,8 @@ private fun DataPack.inlinePredicateReferences(
  *
  * Docs: https://kore.ayfri.com/docs/data-driven/enchantments
  */
-fun DataPack.enchantment(fileName: String, init: Enchantment.() -> Unit): EnchantmentArgument {
-	val enchantment = Enchantment(fileName).apply(init)
-	enchantments += enchantment
-	return EnchantmentArgument(fileName, enchantment.namespace ?: name)
-}
+fun DataPack.enchantment(fileName: String, init: Enchantment.() -> Unit): EnchantmentArgument =
+	register(enchantments, Enchantment(fileName).apply(init), EnchantmentArgument.Companion::invoke)
 
 /** Sets [Enchantment.description] to a plain text component, the name shown in tooltips. */
 fun Enchantment.description(text: String, color: Color? = null, block: PlainTextComponent.() -> Unit = {}) {

@@ -5,6 +5,7 @@ import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.generated.SoundEvents
 import io.github.ayfri.kore.generated.arguments.types.CowSoundVariantArgument
 import io.github.ayfri.kore.generated.arguments.types.SoundEventArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -48,6 +49,5 @@ fun DataPack.cowSoundVariant(
 	block: CowSoundVariant.() -> Unit = {},
 ): CowSoundVariantArgument {
 	val cowSoundVariant = CowSoundVariant(fileName, ambientSound, deathSound, hurtSound, stepSound).apply(block)
-	cowSoundVariants += cowSoundVariant
-	return CowSoundVariantArgument(fileName, cowSoundVariant.namespace ?: name)
+	return register(cowSoundVariants, cowSoundVariant, CowSoundVariantArgument.Companion::invoke)
 }

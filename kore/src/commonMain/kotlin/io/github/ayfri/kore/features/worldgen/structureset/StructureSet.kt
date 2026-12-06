@@ -4,6 +4,7 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.generated.arguments.worldgen.types.ConfiguredStructureArgument
 import io.github.ayfri.kore.generated.arguments.worldgen.types.StructureSetArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -38,8 +39,7 @@ fun DataPack.structureSet(
 	init: StructureSet.() -> Unit = {},
 ): StructureSetArgument {
 	val structureSet = StructureSet(fileName, placement = RandomSpreadPlacement(salt = defaultSalt(fileName))).apply(init)
-	structureSets += structureSet
-	return StructureSetArgument(fileName, structureSet.namespace ?: name)
+	return register(structureSets, structureSet, StructureSetArgument.Companion::invoke)
 }
 
 /** A salt derived from the set's [fileName], so builds stay reproducible while two sets still don't align their grids. */

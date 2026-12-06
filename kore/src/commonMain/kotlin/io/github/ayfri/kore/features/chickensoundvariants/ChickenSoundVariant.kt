@@ -5,6 +5,7 @@ import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.generated.SoundEvents
 import io.github.ayfri.kore.generated.arguments.types.ChickenSoundVariantArgument
 import io.github.ayfri.kore.generated.arguments.types.SoundEventArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -68,6 +69,5 @@ fun DataPack.chickenSoundVariant(
 	block: ChickenSoundVariant.() -> Unit = {},
 ): ChickenSoundVariantArgument {
 	val chickenSoundVariant = ChickenSoundVariant(fileName, adultSounds, babySounds).apply(block)
-	chickenSoundVariants += chickenSoundVariant
-	return ChickenSoundVariantArgument(fileName, chickenSoundVariant.namespace ?: name)
+	return register(chickenSoundVariants, chickenSoundVariant, ChickenSoundVariantArgument.Companion::invoke)
 }

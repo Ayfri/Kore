@@ -7,6 +7,7 @@ import io.github.ayfri.kore.generated.arguments.types.DimensionArgument
 import io.github.ayfri.kore.generated.arguments.types.TestEnvironmentArgument
 import io.github.ayfri.kore.generated.arguments.types.TestInstanceArgument
 import io.github.ayfri.kore.generated.arguments.worldgen.types.StructureArgument
+import io.github.ayfri.kore.register
 
 /**
  * DSL entry point for creating test instances.
@@ -37,9 +38,7 @@ data class TestInstancesBuilder(private val dataPack: DataPack) {
 		init: TestInstanceDSLBuilder.() -> Unit
 	): TestInstanceArgument {
 		val builder = TestInstanceDSLBuilder().apply(init)
-		val testInstance = TestInstanceFeature(fileName, builder.build())
-		dataPack.testInstances += testInstance
-		return TestInstanceArgument(fileName, testInstance.namespace ?: dataPack.name)
+		return dataPack.register(dataPack.testInstances, TestInstanceFeature(fileName, builder.build()), TestInstanceArgument.Companion::invoke)
 	}
 }
 

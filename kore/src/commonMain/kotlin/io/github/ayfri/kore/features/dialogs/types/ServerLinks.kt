@@ -9,6 +9,7 @@ import io.github.ayfri.kore.features.dialogs.action.DialogLabelledAction
 import io.github.ayfri.kore.features.dialogs.body.DialogBody
 import io.github.ayfri.kore.features.dialogs.control.DialogControl
 import io.github.ayfri.kore.generated.arguments.types.DialogArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.InlinableList
 import kotlinx.serialization.Serializable
 
@@ -44,11 +45,7 @@ fun DialogContainer.serverLinks(
 	filename: String = "server_links",
 	title: ChatComponents,
 	block: ServerLinks.() -> Unit,
-): DialogArgument {
-	val dialog = Dialog(filename, ServerLinks(title).apply(block))
-	dp.dialogs += dialog
-	return DialogArgument(filename, dialog.namespace ?: dp.name)
-}
+): DialogArgument = dp.register(dp.dialogs, Dialog(filename, ServerLinks(title).apply(block)), DialogArgument.Companion::invoke)
 
 /** Create and register a [ServerLinks] dialog to the specified [DataPack].
  *

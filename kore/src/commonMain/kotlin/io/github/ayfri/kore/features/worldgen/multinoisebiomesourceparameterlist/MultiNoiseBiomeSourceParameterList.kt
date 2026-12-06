@@ -4,6 +4,7 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.generated.BiomePresets
 import io.github.ayfri.kore.generated.arguments.worldgen.types.MultiNoiseBiomeSourceParameterListArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -47,6 +48,5 @@ fun DataPack.multiNoiseBiomeSourceParameterList(
 	init: MultiNoiseBiomeSourceParameterList.() -> Unit = {},
 ): MultiNoiseBiomeSourceParameterListArgument {
 	val parameterList = MultiNoiseBiomeSourceParameterList(fileName = fileName, preset = preset).apply(init)
-	multiNoiseBiomeSourceParameterLists += parameterList
-	return MultiNoiseBiomeSourceParameterListArgument(fileName, parameterList.namespace ?: name)
+	return register(multiNoiseBiomeSourceParameterLists, parameterList, MultiNoiseBiomeSourceParameterListArgument.Companion::invoke)
 }

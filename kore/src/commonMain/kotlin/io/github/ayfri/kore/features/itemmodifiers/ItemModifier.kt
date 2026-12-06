@@ -8,6 +8,7 @@ import io.github.ayfri.kore.features.itemmodifiers.functions.ItemModifierReferen
 import io.github.ayfri.kore.features.itemmodifiers.functions.Sequence
 import io.github.ayfri.kore.features.predicates.providers.NumberProviderScope
 import io.github.ayfri.kore.generated.arguments.types.ItemModifierArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.InlinableList
 import io.github.ayfri.kore.serializers.InlinableListSerializer
 import io.github.ayfri.kore.serializers.InlineAutoSerializer
@@ -74,8 +75,5 @@ data class ItemModifier(
  * See docs and examples: https://kore.ayfri.com/docs/data-driven/item-modifiers
  * See also: https://minecraft.wiki/w/Item_modifier
  */
-fun DataPack.itemModifier(fileName: String = "item_modifier", init: ItemModifier.() -> Unit = {}): ItemModifierArgument {
-	val itemModifier = ItemModifier(fileName).apply(init)
-	itemModifiers += itemModifier
-	return ItemModifierArgument(fileName, itemModifier.namespace ?: name)
-}
+fun DataPack.itemModifier(fileName: String = "item_modifier", init: ItemModifier.() -> Unit = {}): ItemModifierArgument =
+	register(itemModifiers, ItemModifier(fileName).apply(init), ItemModifierArgument.Companion::invoke)

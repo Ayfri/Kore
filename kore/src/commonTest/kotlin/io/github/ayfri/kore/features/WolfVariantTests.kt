@@ -3,10 +3,10 @@ package io.github.ayfri.kore.features
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.data.spawncondition.biome
+import io.github.ayfri.kore.data.spawncondition.spawnConditions
 import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.features.wolfvariants.assets
 import io.github.ayfri.kore.features.wolfvariants.babyAssets
-import io.github.ayfri.kore.features.wolfvariants.spawnConditions
 import io.github.ayfri.kore.features.wolfvariants.wolfVariant
 import io.github.ayfri.kore.generated.Biomes
 import io.github.ayfri.kore.generated.Textures

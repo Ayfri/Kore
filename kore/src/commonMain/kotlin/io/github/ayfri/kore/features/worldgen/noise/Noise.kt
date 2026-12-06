@@ -3,6 +3,7 @@ package io.github.ayfri.kore.features.worldgen.noise
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.generated.arguments.worldgen.types.NoiseArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -58,8 +59,5 @@ data class Noise(
  * Docs: https://kore.ayfri.com/docs/data-driven/worldgen
  * Minecraft Wiki: https://minecraft.wiki/w/Noise
  */
-fun DataPack.noise(fileName: String = "noise", init: Noise.() -> Unit = {}): NoiseArgument {
-	val noise = Noise(fileName).apply(init)
-	noises += noise
-	return NoiseArgument(fileName, noise.namespace ?: name)
-}
+fun DataPack.noise(fileName: String = "noise", init: Noise.() -> Unit = {}): NoiseArgument =
+	register(noises, Noise(fileName).apply(init), NoiseArgument.Companion::invoke)

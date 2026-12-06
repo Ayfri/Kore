@@ -12,6 +12,7 @@ import io.github.ayfri.kore.generated.arguments.VillagerTradeOrTagArgument
 import io.github.ayfri.kore.generated.arguments.tagged.VillagerTradeTagArgument
 import io.github.ayfri.kore.generated.arguments.types.TradeSetArgument
 import io.github.ayfri.kore.generated.arguments.types.VillagerTradeArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.InlinableList
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -62,11 +63,8 @@ data class TradeSet(
  * Docs: https://kore.ayfri.com/docs/data-driven/villager-trades
  * Minecraft Wiki: https://minecraft.wiki/w/Trade_set
  */
-fun DataPack.tradeSet(fileName: String = "trade_set", init: TradeSet.() -> Unit = {}): TradeSetArgument {
-	val tradeSet = TradeSet(fileName = fileName).apply(init)
-	tradeSets += tradeSet
-	return TradeSetArgument(fileName, tradeSet.namespace ?: name)
-}
+fun DataPack.tradeSet(fileName: String = "trade_set", init: TradeSet.() -> Unit = {}): TradeSetArgument =
+	register(tradeSets, TradeSet(fileName = fileName).apply(init), TradeSetArgument.Companion::invoke)
 
 /**
  * Rolls a number of trades out of the set given by an int provider.

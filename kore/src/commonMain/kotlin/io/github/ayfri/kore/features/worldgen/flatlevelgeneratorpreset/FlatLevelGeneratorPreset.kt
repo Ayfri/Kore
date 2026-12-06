@@ -10,6 +10,7 @@ import io.github.ayfri.kore.generated.Blocks
 import io.github.ayfri.kore.generated.Items
 import io.github.ayfri.kore.generated.StructureSets
 import io.github.ayfri.kore.generated.arguments.worldgen.types.FlatLevelGeneratorPresetArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -75,9 +76,8 @@ fun DataPack.flatLevelGeneratorPreset(
 	display: ItemArgument = Items.GRASS_BLOCK,
 	init: FlatLevelGeneratorPreset.() -> Unit = {},
 ): FlatLevelGeneratorPresetArgument {
-	val preset = FlatLevelGeneratorPreset(fileName, display).apply(init)
-	flatLevelGeneratorPresets += preset
-	return FlatLevelGeneratorPresetArgument(fileName, preset.namespace ?: name)
+	val flatLevelGeneratorPreset = FlatLevelGeneratorPreset(fileName, display).apply(init)
+	return register(flatLevelGeneratorPresets, flatLevelGeneratorPreset, FlatLevelGeneratorPresetArgument.Companion::invoke)
 }
 
 /**

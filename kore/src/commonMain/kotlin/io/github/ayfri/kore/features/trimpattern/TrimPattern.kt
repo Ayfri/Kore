@@ -8,6 +8,7 @@ import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.arguments.colors.Color
 import io.github.ayfri.kore.arguments.types.ResourceLocationArgument
 import io.github.ayfri.kore.generated.arguments.types.TrimPatternArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -63,8 +64,5 @@ fun DataPack.trimPattern(
 	description: ChatComponents = textComponent(),
 	decal: Boolean = false,
 	block: TrimPattern.() -> Unit = {},
-): TrimPatternArgument {
-	val trimPattern = TrimPattern(fileName, assetId, description, decal).apply(block)
-	trimPatterns += trimPattern
-	return TrimPatternArgument(fileName, trimPattern.namespace ?: name)
-}
+): TrimPatternArgument =
+	register(trimPatterns, TrimPattern(fileName, assetId, description, decal).apply(block), TrimPatternArgument.Companion::invoke)

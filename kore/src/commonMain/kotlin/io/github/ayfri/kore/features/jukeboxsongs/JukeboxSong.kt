@@ -7,6 +7,7 @@ import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.data.sound.SoundEvent
 import io.github.ayfri.kore.generated.arguments.types.JukeboxSongArgument
 import io.github.ayfri.kore.generated.arguments.types.SoundEventArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -46,11 +47,8 @@ fun JukeboxSong.soundEvent(sound: SoundEventArgument, range: Float? = null) {
  *
  * Minecraft Wiki: https://minecraft.wiki/w/Jukebox_song_definition
  */
-fun DataPack.jukeboxSong(fileName: String, init: JukeboxSong.() -> Unit): JukeboxSongArgument {
-	val jukeboxSong = JukeboxSong(fileName).apply(init)
-	jukeboxSongs += jukeboxSong
-	return JukeboxSongArgument(fileName, jukeboxSong.namespace ?: name)
-}
+fun DataPack.jukeboxSong(fileName: String, init: JukeboxSong.() -> Unit): JukeboxSongArgument =
+	register(jukeboxSongs, JukeboxSong(fileName).apply(init), JukeboxSongArgument.Companion::invoke)
 
 /**
  * Creates a jukebox song with inline parameters.

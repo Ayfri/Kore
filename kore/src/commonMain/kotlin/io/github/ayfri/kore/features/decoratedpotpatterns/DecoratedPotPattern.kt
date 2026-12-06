@@ -5,6 +5,7 @@ import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.arguments.types.ResourceLocationArgument
 import io.github.ayfri.kore.generated.arguments.types.DecoratedPotPatternArgument
 import io.github.ayfri.kore.generated.arguments.types.DecoratedPotPatternAssetArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -47,8 +48,5 @@ data class DecoratedPotPattern(
 fun DataPack.decoratedPotPattern(
 	fileName: String = "decorated_pot_pattern",
 	assetId: DecoratedPotPatternAssetArgument,
-): DecoratedPotPatternArgument {
-	val pattern = DecoratedPotPattern(fileName, assetId)
-	decoratedPotPatterns += pattern
-	return DecoratedPotPatternArgument(fileName, pattern.namespace ?: name)
-}
+): DecoratedPotPatternArgument =
+	register(decoratedPotPatterns, DecoratedPotPattern(fileName, assetId), DecoratedPotPatternArgument.Companion::invoke)

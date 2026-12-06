@@ -4,6 +4,7 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.features.worldgen.noisesettings.rules.MaterialRulesScope
 import io.github.ayfri.kore.generated.arguments.worldgen.types.MaterialConditionArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.GeneratedSealedSerializer
 import io.github.ayfri.kore.serializers.InlineAutoSerializer
 import io.github.ayfri.kore.serializers.NamespacedPolymorphicSerializer
@@ -74,9 +75,8 @@ fun DataPack.materialCondition(
 	fileName: String = "material_condition",
 	block: MaterialRulesScope.() -> MaterialCondition,
 ): MaterialConditionArgument {
-	val file = MaterialConditionFile(fileName, MaterialRulesScope().block())
-	materialConditions += file
-	return MaterialConditionArgument(fileName, file.namespace ?: name)
+	val materialConditionFile = MaterialConditionFile(fileName, MaterialRulesScope().block())
+	return register(materialConditions, materialConditionFile, MaterialConditionArgument.Companion::invoke)
 }
 
 /** Creates a reference to the material condition file [condition]. */

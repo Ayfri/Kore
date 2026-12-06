@@ -9,6 +9,7 @@ import io.github.ayfri.kore.generated.arguments.types.AttributeArgument
 import io.github.ayfri.kore.generated.arguments.types.DamageTypeArgument
 import io.github.ayfri.kore.generated.arguments.types.SoundEventArgument
 import io.github.ayfri.kore.generated.arguments.types.SulfurCubeArchetypeArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -130,9 +131,8 @@ fun DataPack.sulfurCubeArchetype(
 	init: SulfurCubeArchetype.() -> Unit = {},
 ): SulfurCubeArchetypeArgument {
 	val knockbackModifiers = SulfurCubeArchetypeKnockbackModifiers(horizontalKnockbackPower, verticalKnockbackPower)
-	val archetype = SulfurCubeArchetype(fileName, mutableListOf(), buoyant, items = items, knockbackModifiers = knockbackModifiers).apply(init)
-	sulfurCubeArchetypes += archetype
-	return SulfurCubeArchetypeArgument(fileName, archetype.namespace ?: name)
+	val sulfurCubeArchetype = SulfurCubeArchetype(fileName, mutableListOf(), buoyant, items = items, knockbackModifiers = knockbackModifiers).apply(init)
+	return register(sulfurCubeArchetypes, sulfurCubeArchetype, SulfurCubeArchetypeArgument.Companion::invoke)
 }
 
 fun SulfurCubeArchetype.modifier(

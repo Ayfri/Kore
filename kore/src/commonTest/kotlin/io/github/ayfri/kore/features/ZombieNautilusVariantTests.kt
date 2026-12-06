@@ -2,10 +2,10 @@ package io.github.ayfri.kore.features
 
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.assertions.assertsIs
+import io.github.ayfri.kore.data.spawncondition.spawnConditions
 import io.github.ayfri.kore.data.spawncondition.structures
 import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.features.zombienautilusvariants.ZombieNautilusModel
-import io.github.ayfri.kore.features.zombienautilusvariants.spawnConditions
 import io.github.ayfri.kore.features.zombienautilusvariants.zombieNautilusVariant
 import io.github.ayfri.kore.generated.Tags
 import io.github.ayfri.kore.generated.Textures

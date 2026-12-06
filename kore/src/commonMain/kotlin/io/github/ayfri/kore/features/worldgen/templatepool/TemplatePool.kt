@@ -5,6 +5,7 @@ import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.features.worldgen.templatepool.elements.PoolEntriesScope
 import io.github.ayfri.kore.generated.TemplatePools
 import io.github.ayfri.kore.generated.arguments.worldgen.types.TemplatePoolArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -47,8 +48,5 @@ data class TemplatePool(
  * Docs: https://kore.ayfri.com/docs/data-driven/worldgen/structures
  * Minecraft Wiki: https://minecraft.wiki/w/Template_pool
  */
-fun DataPack.templatePool(fileName: String = "template_pool", init: TemplatePool.() -> Unit = {}): TemplatePoolArgument {
-	val templatePool = TemplatePool(fileName).apply(init)
-	templatePools += templatePool
-	return TemplatePoolArgument(fileName, templatePool.namespace ?: name)
-}
+fun DataPack.templatePool(fileName: String = "template_pool", init: TemplatePool.() -> Unit = {}): TemplatePoolArgument =
+	register(templatePools, TemplatePool(fileName).apply(init), TemplatePoolArgument.Companion::invoke)

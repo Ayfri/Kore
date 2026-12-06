@@ -10,6 +10,7 @@ import io.github.ayfri.kore.features.dialogs.action.DialogLabelledActionsContain
 import io.github.ayfri.kore.features.dialogs.body.DialogBody
 import io.github.ayfri.kore.features.dialogs.control.DialogControl
 import io.github.ayfri.kore.generated.arguments.types.DialogArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.InlinableList
 import kotlinx.serialization.Serializable
 
@@ -44,11 +45,8 @@ fun DialogContainer.multiAction(
 	filename: String = "multi_action",
 	title: ChatComponents,
 	block: MultiAction.() -> Unit,
-): DialogArgument {
-	val dialog = Dialog(filename, MultiAction(title, inputs = emptyList()).apply(block))
-	dp.dialogs += dialog
-	return DialogArgument(filename, dialog.namespace ?: dp.name)
-}
+): DialogArgument =
+	dp.register(dp.dialogs, Dialog(filename, MultiAction(title, inputs = emptyList()).apply(block)), DialogArgument.Companion::invoke)
 
 /** Create and register a [MultiAction] dialog to the specified [DataPack].
  *

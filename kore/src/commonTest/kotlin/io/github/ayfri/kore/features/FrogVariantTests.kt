@@ -5,10 +5,10 @@ import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.data.spawncondition.add
 import io.github.ayfri.kore.data.spawncondition.biome
 import io.github.ayfri.kore.data.spawncondition.moonBrightness
+import io.github.ayfri.kore.data.spawncondition.spawnConditions
 import io.github.ayfri.kore.data.spawncondition.structures
 import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.features.frogvariants.frogVariant
-import io.github.ayfri.kore.features.frogvariants.spawnConditions
 import io.github.ayfri.kore.generated.Biomes
 import io.github.ayfri.kore.generated.ConfiguredStructures
 import io.github.ayfri.kore.generated.Tags

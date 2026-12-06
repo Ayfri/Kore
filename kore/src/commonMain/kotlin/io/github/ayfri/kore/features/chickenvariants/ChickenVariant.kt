@@ -4,8 +4,10 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.arguments.types.resources.ModelArgument
 import io.github.ayfri.kore.data.spawncondition.SpawnConditions
+import io.github.ayfri.kore.data.spawncondition.SpawnConditionsHolder
 import io.github.ayfri.kore.data.spawncondition.VariantSpawnEntry
 import io.github.ayfri.kore.generated.arguments.types.ChickenVariantArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.utils.babyTexture
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -30,17 +32,16 @@ data class ChickenVariant(
 	/** The model to use for the chicken variant. */
 	var model: ChickenModel,
 	/** The spawn conditions for this chicken variant. */
-	var spawnConditions: List<VariantSpawnEntry> = emptyList(),
-) : Generator("chicken_variant") {
+	override var spawnConditions: List<VariantSpawnEntry> = emptyList(),
+) : Generator("chicken_variant"), SpawnConditionsHolder {
 	override fun generateJson(dataPack: DataPack) = dataPack.jsonEncoder.encodeToString(this)
 }
 
-
-/** Sets the spawn conditions for this chicken variant. */
-fun ChickenVariant.spawnConditions(block: SpawnConditions.() -> Unit) = apply {
-	spawnConditions = SpawnConditions().apply(block).entries
-}
-
+@Deprecated(
+	"Moved to `io.github.ayfri.kore.data.spawncondition.spawnConditions`, shared by every mob variant. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("spawnConditions(block)", "io.github.ayfri.kore.data.spawncondition.spawnConditions"),
+)
+fun ChickenVariant.spawnConditions(block: SpawnConditions.() -> Unit) = apply { spawnConditions = SpawnConditions().apply(block).entries }
 
 /**
  * Create and register a chicken variant in this [DataPack].
@@ -58,6 +59,5 @@ fun DataPack.chickenVariant(
 	block: ChickenVariant.() -> Unit = {}
 ): ChickenVariantArgument {
 	val chickenVariant = ChickenVariant(fileName, assetId = assetId, babyAssetId = babyAssetId, model = model).apply(block)
-	chickenVariants += chickenVariant
-	return ChickenVariantArgument(fileName, chickenVariant.namespace ?: name)
+	return register(chickenVariants, chickenVariant, ChickenVariantArgument.Companion::invoke)
 }

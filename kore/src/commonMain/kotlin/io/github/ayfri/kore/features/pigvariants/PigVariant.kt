@@ -4,8 +4,10 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.arguments.types.resources.ModelArgument
 import io.github.ayfri.kore.data.spawncondition.SpawnConditions
+import io.github.ayfri.kore.data.spawncondition.SpawnConditionsHolder
 import io.github.ayfri.kore.data.spawncondition.VariantSpawnEntry
 import io.github.ayfri.kore.generated.arguments.types.PigVariantArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.utils.babyTexture
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -30,14 +32,16 @@ data class PigVariant(
 	/** The model to use for the pig variant. */
 	var model: PigModel = PigModel.NORMAL,
 	/** The spawn conditions for this pig variant. */
-	var spawnConditions: List<VariantSpawnEntry> = emptyList(),
-) : Generator("pig_variant") {
+	override var spawnConditions: List<VariantSpawnEntry> = emptyList(),
+) : Generator("pig_variant"), SpawnConditionsHolder {
 	override fun generateJson(dataPack: DataPack) = dataPack.jsonEncoder.encodeToString(this)
 }
 
-/** Sets the spawn conditions for this pig variant. */
+@Deprecated(
+	"Moved to `io.github.ayfri.kore.data.spawncondition.spawnConditions`, shared by every mob variant. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("spawnConditions(block)", "io.github.ayfri.kore.data.spawncondition.spawnConditions"),
+)
 fun PigVariant.spawnConditions(block: SpawnConditions.() -> Unit) = apply { spawnConditions = SpawnConditions().apply(block).entries }
-
 
 /**
  * Create and register a pig variant in this [DataPack].
@@ -55,6 +59,5 @@ fun DataPack.pigVariant(
 	block: PigVariant.() -> Unit = {},
 ): PigVariantArgument {
 	val pigVariant = PigVariant(fileName, assetId = assetId, babyAssetId = babyAssetId, model = model).apply(block)
-	pigVariants += pigVariant
-	return PigVariantArgument(fileName, pigVariant.namespace ?: name)
+	return register(pigVariants, pigVariant, PigVariantArgument.Companion::invoke)
 }

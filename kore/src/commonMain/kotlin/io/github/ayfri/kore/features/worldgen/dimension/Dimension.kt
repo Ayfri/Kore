@@ -8,6 +8,7 @@ import io.github.ayfri.kore.features.worldgen.dimension.generator.flatGenerator
 import io.github.ayfri.kore.features.worldgen.dimension.generator.noiseGenerator
 import io.github.ayfri.kore.generated.arguments.types.DimensionArgument
 import io.github.ayfri.kore.generated.arguments.types.DimensionTypeArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import io.github.ayfri.kore.features.worldgen.dimension.generator.Generator as DimensionGenerator
@@ -54,8 +55,4 @@ fun DataPack.dimension(
 	fileName: String,
 	type: DimensionTypeArgument,
 	block: Dimension.() -> Unit = {},
-): DimensionArgument {
-	val dimension = Dimension(fileName, type).apply(block)
-	dimensions += dimension
-	return DimensionArgument(fileName, dimension.namespace ?: name)
-}
+): DimensionArgument = register(dimensions, Dimension(fileName, type).apply(block), DimensionArgument.Companion::invoke)

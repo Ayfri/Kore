@@ -4,8 +4,10 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.arguments.types.resources.ModelArgument
 import io.github.ayfri.kore.data.spawncondition.SpawnConditions
+import io.github.ayfri.kore.data.spawncondition.SpawnConditionsHolder
 import io.github.ayfri.kore.data.spawncondition.VariantSpawnEntry
 import io.github.ayfri.kore.generated.arguments.types.CowVariantArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.utils.babyTexture
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -30,17 +32,16 @@ data class CowVariant(
 	/** The model to use for the cow variant. */
 	var model: CowModel,
 	/** The spawn conditions for this cow variant. */
-	var spawnConditions: List<VariantSpawnEntry> = emptyList(),
-) : Generator("cow_variant") {
+	override var spawnConditions: List<VariantSpawnEntry> = emptyList(),
+) : Generator("cow_variant"), SpawnConditionsHolder {
 	override fun generateJson(dataPack: DataPack) = dataPack.jsonEncoder.encodeToString(this)
 }
 
-
-/** Sets the spawn conditions for this cow variant. */
-fun CowVariant.spawnConditions(block: SpawnConditions.() -> Unit) = apply {
-	spawnConditions = SpawnConditions().apply(block).entries
-}
-
+@Deprecated(
+	"Moved to `io.github.ayfri.kore.data.spawncondition.spawnConditions`, shared by every mob variant. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("spawnConditions(block)", "io.github.ayfri.kore.data.spawncondition.spawnConditions"),
+)
+fun CowVariant.spawnConditions(block: SpawnConditions.() -> Unit) = apply { spawnConditions = SpawnConditions().apply(block).entries }
 
 /**
  * Create and register a cow variant in this [DataPack].
@@ -58,6 +59,5 @@ fun DataPack.cowVariant(
 	block: CowVariant.() -> Unit = {}
 ): CowVariantArgument {
 	val cowVariant = CowVariant(fileName, assetId = assetId, babyAssetId = babyAssetId, model = model).apply(block)
-	cowVariants += cowVariant
-	return CowVariantArgument(fileName, cowVariant.namespace ?: name)
+	return register(cowVariants, cowVariant, CowVariantArgument.Companion::invoke)
 }

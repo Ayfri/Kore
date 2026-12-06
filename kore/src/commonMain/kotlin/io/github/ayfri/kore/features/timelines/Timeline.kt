@@ -6,6 +6,7 @@ import io.github.ayfri.kore.features.worldgen.environmentattributes.EnvironmentA
 import io.github.ayfri.kore.generated.arguments.types.EnvironmentAttributeArgument
 import io.github.ayfri.kore.generated.arguments.types.TimelineArgument
 import io.github.ayfri.kore.generated.arguments.types.WorldClockArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -43,11 +44,7 @@ fun DataPack.timeline(
 	fileName: String = "timeline",
 	clock: WorldClockArgument,
 	init: Timeline.() -> Unit = {},
-): TimelineArgument {
-	val timeline = Timeline(fileName = fileName, clock = clock).apply(init)
-	timelines += timeline
-	return TimelineArgument(fileName, timeline.namespace ?: name)
-}
+): TimelineArgument = register(timelines, Timeline(fileName = fileName, clock = clock).apply(init), TimelineArgument.Companion::invoke)
 
 /**
  * Adds or configures a track for the given [attribute] in this timeline.

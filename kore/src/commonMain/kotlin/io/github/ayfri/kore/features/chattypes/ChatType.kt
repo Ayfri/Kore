@@ -3,6 +3,7 @@ package io.github.ayfri.kore.features.chattypes
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.generated.arguments.types.ChatTypeArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -35,11 +36,7 @@ data class ChatType(
 fun DataPack.chatType(
 	fileName: String = "chat_type",
 	block: ChatType.() -> Unit = {},
-): ChatTypeArgument {
-	val chatType = ChatType(fileName).apply(block)
-	chatTypes += chatType
-	return ChatTypeArgument(fileName, chatType.namespace ?: name)
-}
+): ChatTypeArgument = register(chatTypes, ChatType(fileName).apply(block), ChatTypeArgument.Companion::invoke)
 
 /** Configure the chat decoration for normal chat messages. */
 fun ChatType.chat(translationKey: String = "chat.type.text", block: ChatTypeDecoration.() -> Unit = {}) {

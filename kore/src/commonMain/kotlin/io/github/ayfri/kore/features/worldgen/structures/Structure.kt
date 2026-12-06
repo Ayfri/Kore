@@ -4,6 +4,7 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.features.worldgen.structures.types.StructureType
 import io.github.ayfri.kore.generated.arguments.worldgen.types.ConfiguredStructureArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -78,8 +79,4 @@ fun DataPack.structure(
 	fileName: String = "structure",
 	type: StructureType,
 	init: Structure.() -> Unit = {},
-): ConfiguredStructureArgument {
-	val structure = Structure(fileName, type).apply(init)
-	structures += structure
-	return ConfiguredStructureArgument(structure.fileName, structure.namespace ?: name)
-}
+): ConfiguredStructureArgument = register(structures, Structure(fileName, type).apply(init), ConfiguredStructureArgument.Companion::invoke)

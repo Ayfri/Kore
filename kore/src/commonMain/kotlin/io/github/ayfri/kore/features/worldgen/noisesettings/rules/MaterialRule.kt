@@ -4,6 +4,7 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.features.worldgen.noisesettings.NoiseSettings
 import io.github.ayfri.kore.generated.arguments.worldgen.types.MaterialRuleArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.GeneratedSealedSerializer
 import io.github.ayfri.kore.serializers.InlineAutoSerializer
 import io.github.ayfri.kore.serializers.NamespacedPolymorphicSerializer
@@ -74,9 +75,8 @@ data class MaterialRuleFile(
  */
 fun DataPack.materialRule(fileName: String = "material_rule", block: MaterialRulesScope.() -> Unit): MaterialRuleArgument {
 	val rules = buildMaterialRules(block)
-	val file = MaterialRuleFile(fileName, rules.singleOrNull() ?: Sequence(rules))
-	materialRules += file
-	return MaterialRuleArgument(fileName, file.namespace ?: name)
+	val materialRuleFile = MaterialRuleFile(fileName, rules.singleOrNull() ?: Sequence(rules))
+	return register(materialRules, materialRuleFile, MaterialRuleArgument.Companion::invoke)
 }
 
 /** Sets the material rule of the noise settings to the material rule file [rule]. */

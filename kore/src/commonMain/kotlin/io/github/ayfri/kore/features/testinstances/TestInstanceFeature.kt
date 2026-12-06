@@ -8,6 +8,7 @@ import io.github.ayfri.kore.generated.arguments.types.DimensionArgument
 import io.github.ayfri.kore.generated.arguments.types.TestEnvironmentArgument
 import io.github.ayfri.kore.generated.arguments.types.TestInstanceArgument
 import io.github.ayfri.kore.generated.arguments.worldgen.types.StructureArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -87,6 +88,5 @@ fun DataPack.testInstance(
 			type = type
 		)
 	).apply(init)
-	testInstances += testInstance
-	return TestInstanceArgument(fileName, testInstance.namespace ?: name)
+	return register(testInstances, testInstance, TestInstanceArgument.Companion::invoke)
 }

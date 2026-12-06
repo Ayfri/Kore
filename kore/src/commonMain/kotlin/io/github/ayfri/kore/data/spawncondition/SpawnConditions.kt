@@ -22,6 +22,16 @@ data class SpawnConditions(var entries: List<VariantSpawnEntry> = mutableListOf(
 	}
 }
 
+/** A mob variant the game picks for a spawning mob through its [spawnConditions], like the cat or wolf variants. */
+interface SpawnConditionsHolder {
+	var spawnConditions: List<VariantSpawnEntry>
+}
+
+/** Sets the spawn conditions of this variant. */
+fun <T : SpawnConditionsHolder> T.spawnConditions(block: SpawnConditions.() -> Unit) = apply {
+	spawnConditions = SpawnConditions().apply(block).entries
+}
+
 /** Adds a variant spawn entry without any condition. */
 fun SpawnConditions.add(priority: Int) = apply {
 	entries += VariantSpawnEntry(priority)

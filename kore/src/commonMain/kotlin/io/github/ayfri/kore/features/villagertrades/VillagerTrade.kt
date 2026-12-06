@@ -22,6 +22,7 @@ import io.github.ayfri.kore.generated.arguments.EnchantmentOrTagArgument
 import io.github.ayfri.kore.generated.arguments.types.ContextFloatProviderArgument
 import io.github.ayfri.kore.generated.arguments.types.ContextIntProviderArgument
 import io.github.ayfri.kore.generated.arguments.types.VillagerTradeArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.InlinableList
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -84,9 +85,8 @@ fun DataPack.villagerTrade(
 	wants: TradeCost = TradeCost(id = Items.AIR),
 	init: VillagerTrade.() -> Unit,
 ): VillagerTradeArgument {
-	val trade = VillagerTrade(fileName = fileName, gives = gives, wants = wants).apply(init)
-	villagerTrades += trade
-	return VillagerTradeArgument(fileName, trade.namespace ?: name)
+	val villagerTrade = VillagerTrade(fileName = fileName, gives = gives, wants = wants).apply(init)
+	return register(villagerTrades, villagerTrade, VillagerTradeArgument.Companion::invoke)
 }
 
 private fun tradeCost(id: ItemArgument, count: ContextIntProvider?, block: Components.() -> Unit) =

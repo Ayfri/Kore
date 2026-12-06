@@ -98,17 +98,14 @@ fun DataPack.customReward(
 	init: CustomReward.() -> Unit = {},
 ): CustomRewardArgument {
 	val customReward = CustomReward(fileName, displayName, lootTable, cooldown).apply(init)
-	customRewards += customReward
-	return CustomRewardArgument(fileName, customReward.namespace ?: name)
+	return register(customRewards, customReward, CustomRewardArgument.Companion::invoke)
 }
 ```
 
 Keep it consistent with the rest of Kore:
 
-- Add the instance to the registered list.
-- Apply `init` last.
-- Instantiate the feature once.
-- Return the matching typed argument.
+- Instantiate the feature once and apply `init` last.
+- Pass it to `register`, which adds it to the registered list and returns the typed argument built from the final file name and namespace, so a block renaming the file still returns the right id.
 
 If the resource can be referenced by tags, preserve the corresponding `*OrTagArgument` pattern as well.
 

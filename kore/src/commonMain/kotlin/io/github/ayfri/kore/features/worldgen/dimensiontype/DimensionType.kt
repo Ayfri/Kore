@@ -11,6 +11,7 @@ import io.github.ayfri.kore.generated.Tags
 import io.github.ayfri.kore.generated.arguments.TimelineOrTagArgument
 import io.github.ayfri.kore.generated.arguments.types.DimensionTypeArgument
 import io.github.ayfri.kore.generated.arguments.types.WorldClockArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.InlinableList
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -95,11 +96,7 @@ data class DimensionType(
 fun DataPack.dimensionType(
 	fileName: String,
 	block: DimensionType.() -> Unit = {},
-): DimensionTypeArgument {
-	val dimensionType = DimensionType(fileName).apply(block)
-	dimensionTypes += dimensionType
-	return DimensionTypeArgument(fileName, dimensionType.namespace ?: name)
-}
+): DimensionTypeArgument = register(dimensionTypes, DimensionType(fileName).apply(block), DimensionTypeArgument.Companion::invoke)
 
 /**
  * Overrides the environment attributes of the dimension, the fog, music and mob behaviour of the world.

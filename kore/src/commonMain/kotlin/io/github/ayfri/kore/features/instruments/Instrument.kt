@@ -7,6 +7,7 @@ import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.generated.SoundEvents
 import io.github.ayfri.kore.generated.arguments.types.InstrumentArgument
 import io.github.ayfri.kore.generated.arguments.types.SoundEventArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -53,6 +54,5 @@ fun DataPack.instrument(
 	init: Instrument.() -> Unit = {},
 ): InstrumentArgument {
 	val instrument = Instrument(fileName, soundEvent, range, useDuration, description).apply(init)
-	instruments += instrument
-	return InstrumentArgument(fileName, instrument.namespace ?: name)
+	return register(instruments, instrument, InstrumentArgument.Companion::invoke)
 }

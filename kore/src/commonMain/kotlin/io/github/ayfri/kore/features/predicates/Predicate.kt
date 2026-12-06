@@ -8,6 +8,7 @@ import io.github.ayfri.kore.features.predicates.conditions.PredicateCondition
 import io.github.ayfri.kore.features.predicates.conditions.PredicateReference
 import io.github.ayfri.kore.features.predicates.providers.NumberProviderScope
 import io.github.ayfri.kore.generated.arguments.types.PredicateArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.InlinableList
 import io.github.ayfri.kore.serializers.InlineAutoSerializer
 import kotlinx.serialization.Serializable
@@ -64,8 +65,5 @@ internal fun Predicate.toCondition(): PredicateCondition = predicateConditions.s
  * Docs: https://kore.ayfri.com/docs/data-driven/predicates
  * JSON format reference: https://minecraft.wiki/w/Predicate
  */
-fun DataPack.predicate(fileName: String = "predicate", init: Predicate.() -> Unit = {}): PredicateArgument {
-	val predicate = Predicate(fileName).apply(init)
-	predicates += predicate
-	return PredicateArgument(fileName, predicate.namespace ?: name)
-}
+fun DataPack.predicate(fileName: String = "predicate", init: Predicate.() -> Unit = {}): PredicateArgument =
+	register(predicates, Predicate(fileName).apply(init), PredicateArgument.Companion::invoke)

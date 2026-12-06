@@ -5,6 +5,7 @@ import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.generated.SoundEvents
 import io.github.ayfri.kore.generated.arguments.types.PigSoundVariantArgument
 import io.github.ayfri.kore.generated.arguments.types.SoundEventArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -70,6 +71,5 @@ fun DataPack.pigSoundVariant(
 	block: PigSoundVariant.() -> Unit = {},
 ): PigSoundVariantArgument {
 	val pigSoundVariant = PigSoundVariant(fileName, adultSounds, babySounds).apply(block)
-	pigSoundVariants += pigSoundVariant
-	return PigSoundVariantArgument(fileName, pigSoundVariant.namespace ?: name)
+	return register(pigSoundVariants, pigSoundVariant, PigSoundVariantArgument.Companion::invoke)
 }

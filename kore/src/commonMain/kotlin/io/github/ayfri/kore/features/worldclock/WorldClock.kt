@@ -3,6 +3,7 @@ package io.github.ayfri.kore.features.worldclock
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.generated.arguments.types.WorldClockArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -34,8 +35,4 @@ data class WorldClock(
 fun DataPack.worldClock(
 	fileName: String = "clock",
 	init: WorldClock.() -> Unit = {},
-): WorldClockArgument {
-	val clock = WorldClock(fileName = fileName).apply(init)
-	worldClocks += clock
-	return WorldClockArgument(fileName, clock.namespace ?: name)
-}
+): WorldClockArgument = register(worldClocks, WorldClock(fileName = fileName).apply(init), WorldClockArgument.Companion::invoke)

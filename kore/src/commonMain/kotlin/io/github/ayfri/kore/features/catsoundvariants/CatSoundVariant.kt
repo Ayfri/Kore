@@ -5,6 +5,7 @@ import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.generated.SoundEvents
 import io.github.ayfri.kore.generated.arguments.types.CatSoundVariantArgument
 import io.github.ayfri.kore.generated.arguments.types.SoundEventArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -76,6 +77,5 @@ fun DataPack.catSoundVariant(
 	block: CatSoundVariant.() -> Unit = {},
 ): CatSoundVariantArgument {
 	val catSoundVariant = CatSoundVariant(fileName, adultSounds, babySounds).apply(block)
-	catSoundVariants += catSoundVariant
-	return CatSoundVariantArgument(fileName, catSoundVariant.namespace ?: name)
+	return register(catSoundVariants, catSoundVariant, CatSoundVariantArgument.Companion::invoke)
 }

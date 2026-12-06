@@ -4,6 +4,7 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.features.testenvironments.types.TestEnvironment
 import io.github.ayfri.kore.generated.arguments.types.TestEnvironmentArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -40,8 +41,5 @@ fun DataPack.testEnvironment(
 	fileName: String = "test_environment",
 	environment: TestEnvironment,
 	init: TestEnvironmentFeature.() -> Unit = {},
-): TestEnvironmentArgument {
-	val testEnvironment = TestEnvironmentFeature(fileName, environment).apply(init)
-	testEnvironments += testEnvironment
-	return TestEnvironmentArgument(fileName, testEnvironment.namespace ?: name)
-}
+): TestEnvironmentArgument =
+	register(testEnvironments, TestEnvironmentFeature(fileName, environment).apply(init), TestEnvironmentArgument.Companion::invoke)

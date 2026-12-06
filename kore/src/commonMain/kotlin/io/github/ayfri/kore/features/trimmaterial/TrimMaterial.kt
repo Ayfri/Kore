@@ -8,6 +8,7 @@ import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.arguments.colors.Color
 import io.github.ayfri.kore.generated.arguments.types.TrimColorPaletteArgument
 import io.github.ayfri.kore.generated.arguments.types.TrimMaterialArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.ToStringSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -64,8 +65,5 @@ fun DataPack.trimMaterial(
 	paletteId: TrimColorPaletteArgument,
 	description: ChatComponents = textComponent(),
 	block: TrimMaterial.() -> Unit
-): TrimMaterialArgument {
-	val trimMaterial = TrimMaterial(fileName, description, paletteId).apply(block)
-	trimMaterials += trimMaterial
-	return TrimMaterialArgument(fileName, trimMaterials.last().namespace ?: name)
-}
+): TrimMaterialArgument =
+	register(trimMaterials, TrimMaterial(fileName, description, paletteId).apply(block), TrimMaterialArgument.Companion::invoke)

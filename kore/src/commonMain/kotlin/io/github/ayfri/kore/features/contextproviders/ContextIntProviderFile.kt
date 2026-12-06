@@ -8,6 +8,7 @@ import io.github.ayfri.kore.features.predicates.providers.ContextIntProviderRefe
 import io.github.ayfri.kore.features.predicates.providers.DefaultNumberProviderScope
 import io.github.ayfri.kore.features.predicates.providers.NumberProviderScope
 import io.github.ayfri.kore.generated.arguments.types.ContextIntProviderArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Transient
 
 /**
@@ -49,9 +50,8 @@ fun DataPack.contextIntProvider(
 	fileName: String = "context_int_provider",
 	block: NumberProviderScope.() -> ContextIntProvider,
 ): ContextIntProviderArgument {
-	val file = ContextIntProviderFile(fileName, DefaultNumberProviderScope.block())
-	contextIntProviders += file
-	return ContextIntProviderArgument(fileName, file.namespace ?: name)
+	val contextIntProviderFile = ContextIntProviderFile(fileName, DefaultNumberProviderScope.block())
+	return register(contextIntProviders, contextIntProviderFile, ContextIntProviderArgument.Companion::invoke)
 }
 
 /**

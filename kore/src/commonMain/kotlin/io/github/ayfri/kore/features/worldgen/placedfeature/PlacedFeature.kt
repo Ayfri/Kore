@@ -6,6 +6,7 @@ import io.github.ayfri.kore.features.worldgen.placedfeature.modifiers.PlacementM
 import io.github.ayfri.kore.features.worldgen.placedfeature.modifiers.PlacementModifiersScope
 import io.github.ayfri.kore.generated.arguments.worldgen.types.FeatureArgument
 import io.github.ayfri.kore.generated.arguments.worldgen.types.PlacedFeatureArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -43,8 +44,4 @@ fun DataPack.placedFeature(
 	fileName: String = "placed_feature",
 	feature: FeatureArgument,
 	block: PlacedFeature.() -> Unit,
-): PlacedFeatureArgument {
-	val placedFeature = PlacedFeature(fileName, feature).apply(block)
-	placedFeatures += placedFeature
-	return PlacedFeatureArgument(fileName, placedFeature.namespace ?: name)
-}
+): PlacedFeatureArgument = register(placedFeatures, PlacedFeature(fileName, feature).apply(block), PlacedFeatureArgument.Companion::invoke)

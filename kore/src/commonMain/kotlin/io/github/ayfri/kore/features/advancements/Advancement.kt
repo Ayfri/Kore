@@ -14,6 +14,7 @@ import io.github.ayfri.kore.features.predicates.sub.EntityPredicate
 import io.github.ayfri.kore.generated.arguments.types.AdvancementArgument
 import io.github.ayfri.kore.generated.arguments.types.LootTableArgument
 import io.github.ayfri.kore.generated.arguments.types.RecipeArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.InlinableList
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -67,11 +68,8 @@ data class Advancement(
  *
  * Docs: https://kore.ayfri.com/docs/data-driven/advancements
  */
-fun DataPack.advancement(fileName: String, block: Advancement.() -> Unit = {}): AdvancementArgument {
-	val advancement = Advancement(fileName)
-	advancements += advancement.apply(block)
-	return AdvancementArgument(fileName, advancement.namespace ?: name)
-}
+fun DataPack.advancement(fileName: String, block: Advancement.() -> Unit = {}): AdvancementArgument =
+	register(advancements, Advancement(fileName).apply(block), AdvancementArgument.Companion::invoke)
 
 /**
  * Configure the display of the advancement (icon, title, description, frame, etc.).

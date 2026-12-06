@@ -2,6 +2,8 @@ package io.github.ayfri.kore
 
 import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.commands.say
+import io.github.ayfri.kore.features.advancements.advancement
+import io.github.ayfri.kore.features.predicates.predicate
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.function
 import io.github.ayfri.kore.functions.generatedFunction
@@ -32,6 +34,16 @@ class DataPackTests : FunSpec({
 		dataPack("configured") { configuration.optimization.enabled = true }
 
 		dataPack("untouched") {}.configuration.optimization.enabled assertsIs false
+	}
+
+	test("a resource renamed or moved by its block returns its final id") {
+		dataPack("renamed") {
+			advancement("draft") { fileName = "final" }.asId() assertsIs "renamed:final"
+			predicate("draft") {
+				fileName = "moved"
+				namespace = "other"
+			}.asId() assertsIs "other:moved"
+		}
 	}
 
 	test("generated functions sharing a path with different bodies throw") {

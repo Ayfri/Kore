@@ -3,6 +3,7 @@ package io.github.ayfri.kore.features.worldgen.carver
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.generated.arguments.worldgen.types.CarverArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -63,8 +64,5 @@ fun DataPack.carvers(init: CarversScope.() -> Unit) = carversBuilder.apply(init)
  * Docs: https://kore.ayfri.com/docs/data-driven/worldgen/carvers
  * Minecraft Wiki: https://minecraft.wiki/w/Carver_definition
  */
-fun DataPack.carver(fileName: String = "carver", config: Config, init: Carver.() -> Unit = {}): CarverArgument {
-	val carver = Carver(fileName, config).apply(init)
-	carvers += carver
-	return CarverArgument(carver.fileName, carver.namespace ?: name)
-}
+fun DataPack.carver(fileName: String = "carver", config: Config, init: Carver.() -> Unit = {}): CarverArgument =
+	register(carvers, Carver(fileName, config).apply(init), CarverArgument.Companion::invoke)

@@ -5,6 +5,7 @@ import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.generated.SoundEvents
 import io.github.ayfri.kore.generated.arguments.types.SoundEventArgument
 import io.github.ayfri.kore.generated.arguments.types.WolfSoundVariantArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -76,6 +77,5 @@ fun DataPack.wolfSoundVariant(
 	block: WolfSoundVariant.() -> Unit = {}
 ): WolfSoundVariantArgument {
 	val wolfSoundVariant = WolfSoundVariant(fileName, adultSounds, babySounds).apply(block)
-	wolfSoundVariants += wolfSoundVariant
-	return WolfSoundVariantArgument(fileName, wolfSoundVariant.namespace ?: name)
+	return register(wolfSoundVariants, wolfSoundVariant, WolfSoundVariantArgument.Companion::invoke)
 }

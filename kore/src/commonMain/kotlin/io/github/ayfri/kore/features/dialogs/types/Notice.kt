@@ -9,6 +9,7 @@ import io.github.ayfri.kore.features.dialogs.action.DialogLabelledAction
 import io.github.ayfri.kore.features.dialogs.body.DialogBody
 import io.github.ayfri.kore.features.dialogs.control.DialogControl
 import io.github.ayfri.kore.generated.arguments.types.DialogArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.InlinableList
 import kotlinx.serialization.Serializable
 
@@ -38,11 +39,7 @@ fun DialogContainer.notice(
 	filename: String = "notice",
 	title: ChatComponents,
 	block: Notice.() -> Unit,
-): DialogArgument {
-	val dialog = Dialog(filename, Notice(title).apply(block))
-	dp.dialogs += dialog
-	return DialogArgument(filename, dialog.namespace ?: dp.name)
-}
+): DialogArgument = dp.register(dp.dialogs, Dialog(filename, Notice(title).apply(block)), DialogArgument.Companion::invoke)
 
 /** Create and register a [Notice] dialog to the specified [DataPack].
  *

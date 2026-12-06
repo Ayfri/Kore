@@ -6,6 +6,7 @@ import io.github.ayfri.kore.features.damagetypes.types.DeathMessageType
 import io.github.ayfri.kore.features.damagetypes.types.Effects
 import io.github.ayfri.kore.features.damagetypes.types.Scaling
 import io.github.ayfri.kore.generated.arguments.types.DamageTypeArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -49,11 +50,8 @@ fun DataPack.damageType(
 	messageId: String,
 	scaling: Scaling,
 	init: DamageType.() -> Unit = {},
-): DamageTypeArgument {
-	val damageType = DamageType(fileName, messageId, scaling = scaling).apply(init)
-	damageTypes += damageType
-	return DamageTypeArgument(fileName, damageType.namespace ?: name)
-}
+): DamageTypeArgument =
+	register(damageTypes, DamageType(fileName, messageId, scaling = scaling).apply(init), DamageTypeArgument.Companion::invoke)
 
 /**
  * Create and register a damage type in this [DataPack], with inline parameters.
@@ -71,8 +69,6 @@ fun DataPack.damageType(
 	deathMessageType: DeathMessageType? = null,
 	namespace: String? = null,
 ): DamageTypeArgument {
-	damageTypes += DamageType(fileName, messageId, exhaustion, scaling, effects, deathMessageType).apply {
-		this.namespace = namespace
-	}
-	return DamageTypeArgument(fileName, namespace ?: name)
+	val damageType = DamageType(fileName, messageId, exhaustion, scaling, effects, deathMessageType).apply { this.namespace = namespace }
+	return register(damageTypes, damageType, DamageTypeArgument.Companion::invoke)
 }

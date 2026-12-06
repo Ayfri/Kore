@@ -4,6 +4,7 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.Generator
 import io.github.ayfri.kore.features.worldgen.configuredfeature.configurations.FeatureConfig
 import io.github.ayfri.kore.generated.arguments.worldgen.types.FeatureArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -39,11 +40,7 @@ fun DataPack.configuredFeature(
 	fileName: String = "configured_feature",
 	featureConfig: FeatureConfig,
 	init: ConfiguredFeature.() -> Unit = {},
-): FeatureArgument {
-	val configuredFeature = ConfiguredFeature(fileName, featureConfig).apply(init)
-	configuredFeatures += configuredFeature
-	return FeatureArgument(configuredFeature.fileName, configuredFeature.namespace ?: name)
-}
+): FeatureArgument = register(configuredFeatures, ConfiguredFeature(fileName, featureConfig).apply(init), FeatureArgument.Companion::invoke)
 
 val DataPack.configuredFeaturesBuilder get() = ConfiguredFeatures(this)
 

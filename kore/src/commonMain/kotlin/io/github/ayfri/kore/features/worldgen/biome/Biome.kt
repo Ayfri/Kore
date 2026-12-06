@@ -6,6 +6,7 @@ import io.github.ayfri.kore.features.worldgen.biome.types.*
 import io.github.ayfri.kore.features.worldgen.environmentattributes.EnvironmentAttributesScope
 import io.github.ayfri.kore.generated.arguments.worldgen.CarverOrTagArgument
 import io.github.ayfri.kore.generated.arguments.worldgen.types.BiomeArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.InlinableList
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -44,11 +45,8 @@ data class Biome(
  * JSON format reference: https://minecraft.wiki/w/Biome_definition
  * Docs: https://kore.ayfri.com/docs/data-driven/worldgen
  */
-fun DataPack.biome(fileName: String = "biome", init: Biome.() -> Unit = {}): BiomeArgument {
-	val biome = Biome(fileName).apply(init)
-	biomes += biome
-	return BiomeArgument(fileName, biome.namespace ?: name)
-}
+fun DataPack.biome(fileName: String = "biome", init: Biome.() -> Unit = {}): BiomeArgument =
+	register(biomes, Biome(fileName).apply(init), BiomeArgument.Companion::invoke)
 
 fun Biome.attributes(init: EnvironmentAttributesScope.() -> Unit) {
 	attributes = EnvironmentAttributesScope().apply(init)

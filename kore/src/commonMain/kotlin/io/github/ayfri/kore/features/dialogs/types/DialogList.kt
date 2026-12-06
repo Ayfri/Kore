@@ -11,6 +11,7 @@ import io.github.ayfri.kore.features.dialogs.control.DialogControl
 import io.github.ayfri.kore.generated.arguments.DialogOrTagArgument
 import io.github.ayfri.kore.generated.arguments.tagged.DialogTagArgument
 import io.github.ayfri.kore.generated.arguments.types.DialogArgument
+import io.github.ayfri.kore.register
 import io.github.ayfri.kore.serializers.InlinableList
 import kotlinx.serialization.Serializable
 
@@ -48,11 +49,8 @@ fun DialogContainer.dialogList(
 	filename: String = "list",
 	title: ChatComponents,
 	block: DialogList.() -> Unit,
-): DialogArgument {
-	val dialog = Dialog(filename, DialogList(title, dialogs = emptyList()).apply(block))
-	dp.dialogs += dialog
-	return DialogArgument(filename, dialog.namespace ?: dp.name)
-}
+): DialogArgument =
+	dp.register(dp.dialogs, Dialog(filename, DialogList(title, dialogs = emptyList()).apply(block)), DialogArgument.Companion::invoke)
 
 /** Create and register a [DialogList] dialog to the specified [DataPack].
  *

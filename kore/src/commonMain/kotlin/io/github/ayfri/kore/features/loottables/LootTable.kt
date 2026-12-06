@@ -12,6 +12,7 @@ import io.github.ayfri.kore.features.predicates.providers.constant
 import io.github.ayfri.kore.features.predicates.providers.utils.toUniformProvider
 import io.github.ayfri.kore.generated.arguments.types.ContextKeySetArgument
 import io.github.ayfri.kore.generated.arguments.types.LootTableArgument
+import io.github.ayfri.kore.register
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -44,11 +45,8 @@ data class LootTable(
  * Produces `data/<namespace>/loot_table/<fileName>.json`. Use the DSL to add pools and
  * a table-wide item modifier.
  */
-fun DataPack.lootTable(fileName: String = "loot_table", init: LootTable.() -> Unit = {}): LootTableArgument {
-	val lootTable = LootTable(fileName).apply(init)
-	lootTables += lootTable
-	return LootTableArgument(fileName, lootTable.namespace ?: name)
-}
+fun DataPack.lootTable(fileName: String = "loot_table", init: LootTable.() -> Unit = {}): LootTableArgument =
+	register(lootTables, LootTable(fileName).apply(init), LootTableArgument.Companion::invoke)
 
 /**
  * Define the item modifier applied to the whole loot table, one function written bare and several as a list.
