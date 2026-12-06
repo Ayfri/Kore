@@ -1,5 +1,6 @@
 package io.github.ayfri.kore.helpers.text
 
+import io.github.ayfri.kore.arguments.chatcomponents.ChatComponent
 import io.github.ayfri.kore.arguments.chatcomponents.ChatComponents
 import io.github.ayfri.kore.arguments.chatcomponents.PlainTextComponent
 import io.github.ayfri.kore.arguments.chatcomponents.text
@@ -169,7 +170,7 @@ private fun lineToComponents(line: String, cfg: AnsiRendererConfig): ChatCompone
 	val parsed = parseLine(line)
 	if (parsed.isEmpty()) return textComponent()
 
-	val components = mutableListOf<PlainTextComponent>()
+	val components = mutableListOf<ChatComponent>()
 	var currentStyle = parsed[0].style
 	val buffer = StringBuilder()
 	buffer.append(parsed[0].char)
@@ -186,15 +187,7 @@ private fun lineToComponents(line: String, cfg: AnsiRendererConfig): ChatCompone
 		}
 	}
 	components += buildComponent(buffer.toString(), cfg, currentStyle)
-
-	val first = components.removeFirst()
-	return if (components.isEmpty()) {
-		ChatComponents(first)
-	} else {
-		val result = ChatComponents(first)
-		result.list += components
-		result
-	}
+	return ChatComponents(components)
 }
 
 private fun buildComponent(

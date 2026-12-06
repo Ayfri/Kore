@@ -1,6 +1,7 @@
 package io.github.ayfri.kore.helpers.text
 
 import io.github.ayfri.kore.arguments.actions.OpenUrl
+import io.github.ayfri.kore.arguments.chatcomponents.ChatComponent
 import io.github.ayfri.kore.arguments.chatcomponents.ChatComponents
 import io.github.ayfri.kore.arguments.chatcomponents.PlainTextComponent
 import io.github.ayfri.kore.arguments.chatcomponents.text
@@ -241,20 +242,8 @@ private fun renderLine(line: String, cfg: MarkdownRendererConfig): ChatComponent
 		return componentsToChat(listOf(numComp) + inlineComps)
 	}
 
-	val tokens = tokenize(line)
-	val components = renderInline(tokens, cfg)
-	if (components.isEmpty()) return textComponent()
-	return componentsToChat(components)
+	return componentsToChat(renderInline(tokenize(line), cfg))
 }
 
-private fun componentsToChat(components: List<PlainTextComponent>): ChatComponents {
-	if (components.isEmpty()) return textComponent()
-	val first = components.first()
-	return if (components.size == 1) {
-		ChatComponents(first)
-	} else {
-		val result = ChatComponents(first)
-		result.list += components.drop(1)
-		result
-	}
-}
+private fun componentsToChat(components: List<PlainTextComponent>) =
+	if (components.isEmpty()) textComponent() else ChatComponents(components.toMutableList<ChatComponent>())

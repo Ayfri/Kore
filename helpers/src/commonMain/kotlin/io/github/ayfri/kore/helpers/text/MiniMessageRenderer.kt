@@ -162,10 +162,7 @@ private data class StyleState(
 	var insertion: String? = null,
 	var clickEvent: ClickEvent? = null,
 	var hoverEvent: HoverEvent? = null,
-) {
-	fun copy() =
-		StyleState(color, bold, italic, underlined, strikethrough, obfuscated, font, insertion, clickEvent, hoverEvent)
-}
+)
 
 private sealed interface TagEntry {
 	val name: String
