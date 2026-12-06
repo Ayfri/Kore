@@ -27,10 +27,6 @@ fun testPackMetadataGenerationUsesPackHelpers() = newTest("pack_metadata_generat
 		pack.apply {
 			minFormat = packFormat(95)
 			maxFormat = packFormat(95, 1)
-			@Suppress("DEPRECATION")
-			run {
-				packFormat = packFormat(95)
-			}
 		}
 	}
 
@@ -48,7 +44,7 @@ fun testPackMetadataGenerationUsesPackHelpers() = newTest("pack_metadata_generat
 	content.contains("description = textComponent(\"Imported datapack\")") assertsIs true
 	content.contains("minFormat = packFormat(95)") assertsIs true
 	content.contains("maxFormat = packFormat(95, 1)") assertsIs true
-	content.contains("packFormat = packFormat(95)") assertsIs true
+	content.contains("\tpackFormat =") assertsIs false
 	content.contains("supportedFormats =") assertsIs false
 }
 
@@ -141,11 +137,9 @@ fun testNamespaceRemappingRenamesObject() = newTest("remapping_namespace") {
 	content.contains("data object PublicApi") assertsIs true
 	content.contains("data object PrivateImpl") assertsIs true
 
-	// Default PascalCase-of-namespace names must not appear
 	content.contains("data object InternalNs") assertsIs false
 	content.contains("data object OtherNs") assertsIs false
 
-	// NAMESPACE constants must still hold the original namespace strings
 	val publicApiSection = content.substringAfter("data object PublicApi")
 	publicApiSection.contains("const val NAMESPACE: String = \"internal_ns\"") assertsIs true
 
@@ -190,7 +184,6 @@ fun testObjectNameAndNamespaceRemappingCombined() = newTest("remapping_combined"
 	content.contains("data object NsB") assertsIs false
 	content.contains("data object CombinedRemap") assertsIs false
 
-	// NAMESPACE constants must preserve the original namespace strings
 	val coreFeaturesSection = content.substringAfter("data object CoreFeatures")
 	coreFeaturesSection.contains("const val NAMESPACE: String = \"ns_a\"") assertsIs true
 

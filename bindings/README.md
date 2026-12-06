@@ -22,19 +22,21 @@ For a datapack with a single namespace, resources are generated directly in the 
 package kore.dependencies.mypack
 
 import io.github.ayfri.kore.arguments.Argument
+import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.arguments.types.resources.FunctionArgument
-import io.github.ayfri.kore.generation.AdvancementArgument
+import io.github.ayfri.kore.generated.arguments.types.AdvancementArgument
+import io.github.ayfri.kore.pack.PackSection
+import io.github.ayfri.kore.pack.packFormat
 import kotlinx.serialization.Serializable
 
 data object MyDatapack {
 	const val PATH = "path/to/datapack"
-	const val FORMAT = 81
 	const val NAMESPACE = "mypack"
 
-	val pack = Pack(
-		format = FORMAT,
-		description = textComponent("My Datapack"),
-		supportedFormats = SupportedFormats(minInclusive = 80, maxInclusive = 100)
+	val pack = PackSection(
+		description = textComponent("Imported datapack"),
+		minFormat = packFormat(95),
+		maxFormat = packFormat(95),
 	)
 
 	// Flat enum for non-nested functions
@@ -83,8 +85,7 @@ For datapacks with multiple namespaces, each namespace gets its own nested objec
 ```kotlin
 data object MyDatapack {
 	const val PATH = "..."
-	const val FORMAT = 81
-	val pack = Pack(...)
+	val pack = PackSection(...)
 
 	data object Minecraft {
 		const val NAMESPACE = "minecraft"
