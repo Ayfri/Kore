@@ -20,7 +20,7 @@ fun cooldownTests() = dataPack("cooldown_tests") {
 		cd.ifReady(player) {
 			say("Cooldown ready!")
 		}
-		lines[1].startsWith("execute if score @e[limit=1,name=TestPlayer,type=minecraft:player] attack_cd matches 0 run function cooldown_tests:generated_scopes/cooldown_attack_cd_ready_") assertsIs true
+		lines[1].startsWith("execute unless score @e[limit=1,name=TestPlayer,type=minecraft:player] attack_cd matches 1.. run function cooldown_tests:generated_scopes/cooldown_attack_cd_ready_") assertsIs true
 
 		cd.reset(player)
 		lines[2] assertsIs "scoreboard players set @e[limit=1,name=TestPlayer,type=minecraft:player] attack_cd 0"
@@ -29,7 +29,7 @@ fun cooldownTests() = dataPack("cooldown_tests") {
 
 		val team = entity(limitToOne = false) { team = "red" }
 		cd.ifReady(team) { say("Cooldown ready!") }
-		lines[3].startsWith("execute if entity @e[scores={attack_cd=0},team=red] run function cooldown_tests:generated_scopes/cooldown_attack_cd_ready_") assertsIs true
+		lines[3].startsWith("execute if entity @e[team=red] unless entity @e[scores={attack_cd=1..},team=red] run function cooldown_tests:generated_scopes/cooldown_attack_cd_ready_") assertsIs true
 	}
 
 	generatedFunctions.any { it.name == OopConstants.cooldownInitFunctionName("attack_cd") } assertsIs true

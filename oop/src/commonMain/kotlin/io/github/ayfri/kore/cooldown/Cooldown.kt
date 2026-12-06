@@ -4,7 +4,6 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.DataPackStateKey
 import io.github.ayfri.kore.OopConstants
 import io.github.ayfri.kore.arguments.numbers.TimeNumber
-import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrInt
 import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrIntStart
 import io.github.ayfri.kore.arguments.numbers.ticks
 import io.github.ayfri.kore.arguments.scores.ScoreboardCriteria
@@ -15,7 +14,6 @@ import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.scoreboard.scoreboard
 import io.github.ayfri.kore.entities.Entity
 import io.github.ayfri.kore.entities.hasScore
-import io.github.ayfri.kore.features.tags.functionTag
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.hashedGeneratedFunction
 import io.github.ayfri.kore.functions.load
@@ -32,7 +30,11 @@ data class Cooldown(
 
 /** Exposes helper operations for a registered [Cooldown]. */
 data class CooldownHandle(val cooldown: Cooldown) {
-	/** Runs [block] only when the cooldown is ready, then restarts it automatically. */
+	/**
+	 * Runs [block] only when the cooldown is ready, then restarts it automatically.
+	 * Ready means not counting down, so an entity that never started the cooldown, with no score yet, is ready too.
+	 * For an [entity] matching several entities, the whole group has to be ready.
+	 */
 	context(fn: Function)
 	fun ifReady(entity: Entity, block: Function.() -> Unit) {
 		val generated = fn.datapack.hashedGeneratedFunction(OopConstants.cooldownReadyHandlerPrefix(cooldown.name)) {
@@ -44,14 +46,9 @@ data class CooldownHandle(val cooldown: Cooldown) {
 			}
 		}
 
-		fn.datapack.functionTag(OopConstants.cooldownReadyHandlersTag, namespace = OopConstants.namespace) {
-			this += generated.asId()
-		}
-
 		fn.execute {
-			ifCondition {
-				hasScore(entity, cooldown.name, rangeOrInt(0))
-			}
+			if (!entity.limitToOne) ifCondition { entity(entity.asSelector()) }
+			unlessCondition { hasScore(entity, cooldown.name, rangeOrIntStart(1)) }
 			run { functionCommand(generated) }
 		}
 	}

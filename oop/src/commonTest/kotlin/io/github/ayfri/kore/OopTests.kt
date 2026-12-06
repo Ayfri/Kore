@@ -144,8 +144,17 @@ fun oopTests() = dataPack("oop") {
 			run {
 				player.joinTeam("red")
 			}
-		} assertsIs "execute if score @e[gamemode=survival,limit=1,name=Ayfri,team=red,type=minecraft:player] deathCount matches 2.. run team join red @e[gamemode=survival,limit=1,name=Ayfri,team=,type=minecraft:player]"
+		} assertsIs "execute if score @e[gamemode=survival,limit=1,name=Ayfri,team=red,type=minecraft:player] deathCount matches 2.. run team join red @e[gamemode=survival,limit=1,name=Ayfri,type=minecraft:player]"
 		lines.size assertsIs 1
+	}
+
+	function("switch_team") {
+		val switcher = player("Switcher") { team = "red" }
+		switcher.joinTeam("blue")
+		switcher.leaveAnyTeam()
+		lines[0] assertsIs "team join blue @e[limit=1,name=Switcher,type=minecraft:player]"
+		lines[1] assertsIs "team leave @e[limit=1,name=Switcher,team=blue,type=minecraft:player]"
+		switcher.team assertsIs null
 	}
 
 	function("scoreboard_entity") {

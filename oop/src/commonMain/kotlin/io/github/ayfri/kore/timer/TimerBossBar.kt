@@ -40,16 +40,10 @@ fun TimerWithBossBar.stop(entity: Entity) {
 	bossBar.hide()
 }
 
-/** Runs [block] when the timer completes, then hides the boss bar. */
-context(fn: Function)
-fun TimerWithBossBar.onComplete(entity: Entity, block: Function.() -> Unit) {
-	timer.onComplete(entity) {
-		block()
-		bossBar.hide()
-	}
-}
+/** Runs [block] as and at each entity whose timer reaches 0, see [TimerHandle.onComplete]. The boss bar hides by itself. */
+fun TimerWithBossBar.onComplete(block: Function.() -> Unit) = timer.onComplete(block)
 
-/** Registers a timer and a synchronized boss bar in one call. */
+/** Registers a timer and a boss bar emptying as it counts down, hidden when it completes. */
 fun DataPack.registerTimerWithBossBar(
 	name: String,
 	duration: TimeNumber,
@@ -58,9 +52,10 @@ fun DataPack.registerTimerWithBossBar(
 	val timer = registerTimer(name, duration)
 	val bar = registerBossBar("${name}_bar", this.name) {
 		max = duration.wholeTicks()
-		value = 0
+		value = duration.wholeTicks()
 		bossBarConfig()
 	}
+	timer.onComplete { bar.hide() }
 	tick(OopConstants.timerBarTickFunctionName(name)) {
 		execute {
 			asTarget(allEntities(true) { scores { score(name, rangeOrIntStart(0)) } })

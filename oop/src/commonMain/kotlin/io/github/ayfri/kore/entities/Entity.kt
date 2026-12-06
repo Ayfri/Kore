@@ -45,11 +45,12 @@ open class Entity(
 	/** The selected entity type, if one is constrained on the selector. */
 	open val type = selector.type
 
-	/** The team filter currently applied to this selector. */
+	/** The team filter currently applied to this selector, replacing the earlier ones when set, `null` removing them. */
 	var team: String?
 		get() = selector.team
 		set(value) {
-			selector.team = value
+			selector.clearTeams()
+			if (value != null) selector.team = value
 		}
 
 	/** Builds an `@e` selector mirroring this entity, with optional extra modifications. */
@@ -203,15 +204,12 @@ fun Entity.giveItem(item: ItemArgument, count: Int = 1) = fn.give(asSelector(), 
 /** Adds this entity to the team named [team]. */
 context(fn: Function)
 fun Entity.joinTeam(team: String) = fn.teams {
-	join(team, asSelector {
-		clearTeams()
-		this.team = null
-	})
+	join(team, asSelector { clearTeams() })
 }.also { this.team = team }
 
 /** Adds this entity to an existing [Team] handle. */
 context(fn: Function)
-fun Entity.joinTeam(team: Team) = team.addMembers(asSelector()).also { this.team = team.name }
+fun Entity.joinTeam(team: Team) = team.addMembers(this).also { this.team = team.name }
 
 /** Removes this entity from any current team. */
 context(fn: Function)

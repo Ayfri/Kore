@@ -49,8 +49,8 @@ fun captureTheFlagTest() = dataPack("ctf") {
 	}
 
 	function("setup_teams") {
-		attacker.joinTeam("blue") assertsIs "team join blue @e[limit=1,name=Attacker,team=,type=minecraft:player]"
-		defender.joinTeam("red") assertsIs "team join red @e[limit=1,name=Defender,team=,type=minecraft:player]"
+		attacker.joinTeam("blue") assertsIs "team join blue @e[limit=1,name=Attacker,type=minecraft:player]"
+		defender.joinTeam("red") assertsIs "team join red @e[limit=1,name=Defender,type=minecraft:player]"
 		attacker.setGamemode(Gamemode.SURVIVAL) assertsIs "gamemode survival @e[limit=1,name=Attacker,team=blue,type=minecraft:player]"
 		defender.setGamemode(Gamemode.SURVIVAL) assertsIs "gamemode survival @e[limit=1,name=Defender,team=red,type=minecraft:player]"
 		lines.size assertsIs 4
@@ -61,7 +61,7 @@ fun captureTheFlagTest() = dataPack("ctf") {
 		lines[0] assertsIs "scoreboard players set #game_state kore_state 1"
 
 		gameTimer.start(attacker)
-		lines[1] assertsIs "scoreboard players set @e[limit=1,name=Attacker,team=blue,type=minecraft:player] game_clock 0"
+		lines[1] assertsIs "scoreboard players set @e[limit=1,name=Attacker,team=blue,type=minecraft:player] game_clock 12000"
 
 		bar.setPlayers(attacker) assertsIs "bossbar set ctf:game_bar players @e[limit=1,name=Attacker,team=blue,type=minecraft:player]"
 		bar.show() assertsIs "bossbar set ctf:game_bar visible true"
@@ -86,7 +86,7 @@ fun captureTheFlagTest() = dataPack("ctf") {
 			attacker.giveEffect(MobEffectArgument("speed"), duration = 60, amplifier = 2)
 			sprintCooldown.start(attacker)
 		}
-		lines[0].startsWith("execute if score @e[limit=1,name=Attacker,team=blue,type=minecraft:player] sprint_boost matches 0 run function ctf:generated_scopes/cooldown_sprint_boost_ready_") assertsIs true
+		lines[0].startsWith("execute unless score @e[limit=1,name=Attacker,team=blue,type=minecraft:player] sprint_boost matches 1.. run function ctf:generated_scopes/cooldown_sprint_boost_ready_") assertsIs true
 		lines.size assertsIs 1
 	}
 
@@ -118,7 +118,7 @@ fun captureTheFlagTest() = dataPack("ctf") {
 		lines[0] assertsIs "scoreboard players set #game_state kore_state 3"
 
 		gameTimer.stop(attacker)
-		lines[1] assertsIs "scoreboard players set @e[limit=1,name=Attacker,team=blue,type=minecraft:player] game_clock -1"
+		lines[1] assertsIs "scoreboard players reset @e[limit=1,name=Attacker,team=blue,type=minecraft:player] game_clock"
 
 		bar.hide() assertsIs "bossbar set ctf:game_bar visible false"
 

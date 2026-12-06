@@ -42,7 +42,7 @@ fun kingOfTheHillTest() = dataPack("koth") {
 		lines[0] assertsIs "scoreboard players set #game_state kore_state 1"
 
 		roundTimer.start(player)
-		lines[1] assertsIs "scoreboard players set @e[limit=1,name=Fighter,type=minecraft:player] round_timer 0"
+		lines[1] assertsIs "scoreboard players set @e[limit=1,name=Fighter,type=minecraft:player] round_timer 6000"
 
 		bar.setPlayers(player) assertsIs "bossbar set koth:round_bar players @e[limit=1,name=Fighter,type=minecraft:player]"
 		bar.show() assertsIs "bossbar set koth:round_bar visible true"
@@ -65,7 +65,7 @@ fun kingOfTheHillTest() = dataPack("koth") {
 		lines[0] assertsIs "scoreboard players set #game_state kore_state 2"
 
 		roundTimer.stop(player)
-		lines[1] assertsIs "scoreboard players set @e[limit=1,name=Fighter,type=minecraft:player] round_timer -1"
+		lines[1] assertsIs "scoreboard players reset @e[limit=1,name=Fighter,type=minecraft:player] round_timer"
 
 		bar.hide() assertsIs "bossbar set koth:round_bar visible false"
 		player.sendMessage("Game over!") assertsIs """tellraw @e[limit=1,name=Fighter,type=minecraft:player] "Game over!""""
@@ -83,13 +83,8 @@ fun kingOfTheHillTest() = dataPack("koth") {
 		lines.size assertsIs 1
 	}
 
-	function("round_complete") {
-		roundTimer.onComplete(player) {
-			say("Round over!")
-		}
-		lines[0].startsWith("execute if score @e[limit=1,name=Fighter,type=minecraft:player] round_timer matches 6000 run function koth:generated_scopes/timer_round_timer_complete_") assertsIs true
-		lines.size assertsIs 1
-	}
+	roundTimer.onComplete { say("Round over!") }
+	functions.any { it.name.startsWith(OopConstants.timerCompleteTagName("round_timer")) && it.toString() == "say Round over!" } assertsIs true
 
 	generatedFunctions.any { it.name == OopConstants.timerInitFunctionName("round_timer") } assertsIs true
 	generatedFunctions.any { it.name == OopConstants.timerTickFunctionName("round_timer") } assertsIs true

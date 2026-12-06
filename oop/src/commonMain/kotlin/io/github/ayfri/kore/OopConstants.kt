@@ -10,7 +10,6 @@ data object OopConstants {
 	var changeDimensionEvent = "on_change_dimension"
 	var constantsObjective = "kore_constants"
 	var consumeItemEvent = "on_consume_item"
-	var cooldownReadyHandlersTag = "cooldown_ready_handlers"
 	var dayStartEvent = "on_day_start"
 	var deathEvent = "on_death"
 	var deathDispatcherFunction = "kore_oop_death_dispatcher"
@@ -86,7 +85,6 @@ data object OopConstants {
 	var thunderStopEvent = "on_thunder_stop"
 	var tickEvent = "on_tick"
 	var timeOfDayEvent = "on_time_of_day"
-	var timerCompleteHandlersTag = "timer_complete_handlers"
 	var usedEnderEyeEvent = "on_used_ender_eye"
 	var usedTotemEvent = "on_used_totem"
 	var worldLoadEvent = "on_world_load"
@@ -112,6 +110,7 @@ data object OopConstants {
 	fun stateHandlerPrefix(stateName: String) = "state_${stateName}_handler"
 	fun timerBarTickFunctionName(name: String) = "timer_${name}_bar_tick"
 	fun timerCompleteFunctionPrefix(name: String) = "timer_${name}_complete"
+	fun timerCompleteTagName(name: String) = "timer_${name}_on_complete"
 	fun timerInitFunctionName(name: String) = "timer_${name}_init"
 	fun timerTickFunctionName(name: String) = "timer_${name}_tick"
 	fun worldEventTag(event: String, dimensionId: String?) =

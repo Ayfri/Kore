@@ -149,4 +149,4 @@ fun Team.addMembers(vararg members: ScoreHolderArgument) = members.forEach { fn.
 
 /** Adds entity selectors to this team, clearing their previous team first. */
 context(fn: Function)
-fun Team.addMembers(vararg members: Entity) = addMembers(*members.map { it.asSelector { team = null } }.toTypedArray())
+fun Team.addMembers(vararg members: Entity) = addMembers(*members.map { it.asSelector { clearTeams() } }.toTypedArray())

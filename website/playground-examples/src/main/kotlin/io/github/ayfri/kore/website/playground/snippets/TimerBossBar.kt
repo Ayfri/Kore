@@ -21,9 +21,9 @@ fun playground() = dataPack("boss_round") {
 		color = BossBarColor.GREEN
 		style = BossBarStyle.NOTCHED_20
 	}
+	round.onComplete { say("Round over!") }
 
 	function("start_round") {
 		round.start(player)
-		round.onComplete(player) { say("Round over!") }
 	}
 }

@@ -11,71 +11,63 @@ import io.github.ayfri.kore.arguments.scores.ScoreboardCriteria
 import io.github.ayfri.kore.arguments.scores.score
 import io.github.ayfri.kore.arguments.selector.scores
 import io.github.ayfri.kore.arguments.types.literals.allEntities
+import io.github.ayfri.kore.arguments.types.literals.self
+import io.github.ayfri.kore.arguments.types.resources.tagged.FunctionTagArgument
 import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.scoreboard.scoreboard
 import io.github.ayfri.kore.entities.Entity
-import io.github.ayfri.kore.entities.hasScore
+import io.github.ayfri.kore.events.addHandler
 import io.github.ayfri.kore.features.tags.functionTag
 import io.github.ayfri.kore.functions.Function
-import io.github.ayfri.kore.functions.hashedGeneratedFunction
+import io.github.ayfri.kore.functions.generatedFunction
 import io.github.ayfri.kore.functions.load
 import io.github.ayfri.kore.functions.tick
 import io.github.ayfri.kore.commands.function as functionCommand
 
 private val initializedTimers = DataPackStateKey<MutableSet<String>>("oop.timers")
 
-/** Describes a timer that counts upward until it reaches [duration]. */
+/** Describes a timer counting down from [duration] for each entity it is started on. */
 data class Timer(
 	val duration: TimeNumber = 100.ticks,
 	val name: String,
 )
 
-/** Exposes helper operations for a registered [Timer]. */
-data class TimerHandle(val timer: Timer) {
-	/** Runs [block] once [entity] reaches the configured timer duration, then stops the timer. */
-	context(fn: Function)
-	fun onComplete(entity: Entity, block: Function.() -> Unit) {
-		val generated = fn.datapack.hashedGeneratedFunction(OopConstants.timerCompleteFunctionPrefix(timer.name)) {
-			block()
-			scoreboard {
-				players {
-					set(entity.asSelector(), timer.name, -1)
-				}
-			}
-		}
-
-		fn.datapack.functionTag(OopConstants.timerCompleteHandlersTag, namespace = OopConstants.namespace) {
-			this += generated.asId()
-		}
-
-		fn.execute {
-			ifCondition {
-				hasScore(entity, timer.name, rangeOrInt(timer.duration.wholeTicks()))
-			}
-			run { functionCommand(generated) }
-		}
+/** Exposes the operations of a registered [Timer]. */
+class TimerHandle internal constructor(val timer: Timer, private val datapack: DataPack) {
+	/**
+	 * Runs [block] as and at each entity whose timer reaches 0. The timer is already cleared when [block] runs, so it can
+	 * [start] it again.
+	 */
+	fun onComplete(block: Function.() -> Unit) {
+		val tagName = OopConstants.timerCompleteTagName(timer.name)
+		datapack.addHandler(tagName, datapack.name, tagName, block)
 	}
 
-	/** Starts counting this timer from `0` for [entity]. */
+	/** Starts counting down from [duration] for [entity], restarting it when it already runs. */
 	context(fn: Function)
-	fun start(entity: Entity) = fn.scoreboard {
+	fun start(entity: Entity, duration: TimeNumber = timer.duration) = fn.scoreboard {
 		players {
-			set(entity.asSelector(), timer.name, 0)
+			set(entity.asSelector(), timer.name, duration.wholeTicks())
 		}
 	}
 
-	/** Stops this timer for [entity] by setting its score to `-1`. */
+	/** Stops this timer for [entity] without running the [onComplete] handlers. */
 	context(fn: Function)
 	fun stop(entity: Entity) = fn.scoreboard {
 		players {
-			set(entity.asSelector(), timer.name, -1)
+			reset(entity.asSelector(), timer.name)
 		}
 	}
 }
 
-/** Registers a timer and its init/tick plumbing once per datapack. */
-fun DataPack.registerTimer(timer: Timer): TimerHandle {
+/**
+ * Registers a timer: its objective, and a tick function counting each running timer down and calling the [onComplete][TimerHandle.onComplete]
+ * handlers of the ones reaching 0. [block] registers handlers right away.
+ */
+fun DataPack.registerTimer(timer: Timer, block: TimerHandle.() -> Unit = {}): TimerHandle {
 	if (state(initializedTimers) { mutableSetOf() }.add(timer.name)) {
+		val completeTag = FunctionTagArgument(OopConstants.timerCompleteTagName(timer.name), name)
+		functionTag(completeTag.name)
 
 		load(OopConstants.timerInitFunctionName(timer.name)) {
 			scoreboard {
@@ -85,22 +77,28 @@ fun DataPack.registerTimer(timer: Timer): TimerHandle {
 			}
 		}
 
+		val complete = generatedFunction(OopConstants.timerCompleteFunctionPrefix(timer.name)) {
+			scoreboard.players.reset(self(), timer.name)
+			functionCommand(completeTag)
+		}
+
 		tick(OopConstants.timerTickFunctionName(timer.name)) {
 			scoreboard {
 				players {
-					add(allEntities {
-						scores {
-							score(timer.name, rangeOrIntStart(0))
-						}
-					}, timer.name, 1)
+					remove(allEntities { scores { score(timer.name, rangeOrIntStart(1)) } }, timer.name, 1)
 				}
+			}
+			execute {
+				asTarget(allEntities { scores { score(timer.name, rangeOrInt(0)) } })
+				at(self())
+				run { functionCommand(complete) }
 			}
 		}
 	}
 
-	return TimerHandle(timer)
+	return TimerHandle(timer, this).apply(block)
 }
 
-/** Creates and registers a timer from a name and duration. */
-fun DataPack.registerTimer(name: String, duration: TimeNumber = 100.ticks) =
-	registerTimer(Timer(name = name, duration = duration))
+/** Creates and registers a timer from a name and duration, see [registerTimer]. */
+fun DataPack.registerTimer(name: String, duration: TimeNumber = 100.ticks, block: TimerHandle.() -> Unit = {}) =
+	registerTimer(Timer(name = name, duration = duration), block)
