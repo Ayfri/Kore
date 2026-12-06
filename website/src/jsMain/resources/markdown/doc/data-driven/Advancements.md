@@ -5,7 +5,7 @@ nav-title: Advancements
 description: Create Minecraft advancements in Kotlin with triggers, criteria, requirements, rewards for functions, loot and recipes, and display settings.
 keywords: minecraft advancements, datapack advancements, advancement triggers, using_item trigger, inventory_changed, minecraft achievement, kore advancements, custom advancements, advancement criteria, advancement rewards
 date-created: 2024-01-08
-date-modified: 2026-11-11
+date-modified: 2026-12-06
 routeOverride: /docs/data-driven/advancements
 ---
 
@@ -259,70 +259,8 @@ For a complete guide on predicates, see the [Predicates](/docs/data-driven/predi
 
 ## Triggers
 
-Triggers are the events that activate criteria. Kore supports all vanilla triggers:
-
-| Trigger                        | Description                               |
-|--------------------------------|-------------------------------------------|
-| `allayDropItemOnBlock`         | Allay drops an item on a block            |
-| `anyBlockUse`                  | Player uses any block                     |
-| `avoidVibration`               | Player avoids a vibration while sneaking  |
-| `beeNestDestroyed`             | Player breaks a bee nest/beehive          |
-| `bredAnimals`                  | Player breeds two animals                 |
-| `brewedPotion`                 | Player takes item from brewing stand      |
-| `changedDimension`             | Player travels between dimensions         |
-| `channeledLightning`           | Player uses Channeling enchantment        |
-| `constructBeacon`              | Beacon structure is updated               |
-| `consumeItem`                  | Player consumes an item                   |
-| `crafterRecipeCrafted`         | Crafter crafts a recipe                   |
-| `curedZombieVillager`          | Player cures a zombie villager            |
-| `defaultBlockUse`              | Player uses a block (default interaction) |
-| `effectsChanged`               | Player's effects change                   |
-| `enchantedItem`                | Player enchants an item                   |
-| `enterBlock`                   | Player enters a block                     |
-| `entityHurtPlayer`             | Entity hurts the player                   |
-| `entityKilledPlayer`           | Entity kills the player                   |
-| `fallAfterExplosion`           | Player falls after an explosion           |
-| `fallFromHeight`               | Player falls from a height                |
-| `filledBucket`                 | Player fills a bucket                     |
-| `fishingRodHooked`             | Player hooks something with fishing rod   |
-| `heroOfTheVillage`             | Player becomes Hero of the Village        |
-| `impossible`                   | Never triggers (manual grant only)        |
-| `inventoryChanged`             | Player's inventory changes                |
-| `itemDurabilityChanged`        | Item durability changes                   |
-| `itemUsedOnBlock`              | Player uses item on a block               |
-| `killedByArrow`                | Player kills entities with arrows         |
-| `killMobNearSculkCatalyst`     | Kill a mob near sculk catalyst            |
-| `levitation`                   | Player has Levitation effect              |
-| `lightningStrike`              | Lightning strikes near player             |
-| `location`                     | Player is at a specific location          |
-| `netherTravel`                 | Player travels via Nether                 |
-| `placedBlock`                  | Player places a block                     |
-| `playerGeneratesContainerLoot` | Player generates container loot           |
-| `playerHurtEntity`             | Player hurts an entity                    |
-| `playerInteractedWithEntity`   | Player interacts with entity              |
-| `playerKilledEntity`           | Player kills an entity                    |
-| `playerShearedEquipment`       | Player shears equipment from entity       |
-| `recipeCrafted`                | Player crafts a recipe                    |
-| `recipeUnlocked`               | Player unlocks a recipe                   |
-| `rideEntityInLava`             | Player rides entity in lava               |
-| `shotCrossbow`                 | Player shoots a crossbow                  |
-| `sleptInBed`                   | Player sleeps in bed                      |
-| `slideDownBlock`               | Player slides down a block                |
-| `spearMobs`                    | Player spears mobs                        |
-| `startedRiding`                | Player starts riding                      |
-| `summonedEntity`               | Player summons an entity                  |
-| `tameAnimal`                   | Player tames an animal                    |
-| `targetHit`                    | Player hits a target block                |
-| `thrownItemPickedUpByEntity`   | Entity picks up thrown item               |
-| `thrownItemPickedUpByPlayer`   | Player picks up thrown item               |
-| `tick`                         | Every game tick (use for auto-grant)      |
-| `usedEnderEye`                 | Player uses Eye of Ender                  |
-| `usedTotem`                    | Player uses Totem of Undying              |
-| `usingItem`                    | Player is using an item                   |
-| `villagerTrade`                | Player trades with villager               |
-| `voluntaryExile`               | Player gets Bad Omen                      |
-
-For detailed trigger documentation, see the [Triggers](/docs/data-driven/advancements/triggers) page.
+Triggers are the events that activate criteria. Kore supports every vanilla trigger, listed with what fires each one on
+the [Triggers](/docs/data-driven/advancements/triggers) page.
 
 ### Trigger Examples
 
@@ -547,118 +485,6 @@ function("player_advancements") {
 | `FROM`    | Advancement and all its children           |
 | `THROUGH` | Advancement, all parents, and all children |
 | `UNTIL`   | Advancement and all its parents            |
-
-## Complete Example
-
-Here's a comprehensive example demonstrating multiple features:
-
-```kotlin
-dataPack("adventure_pack") {
-	// Create a custom tab
-	val customRoot = advancement("custom/root") {
-		display(Items.COMPASS, "Custom Adventures", "Begin your custom journey") {
-			frame = AdvancementFrameType.TASK
-			background = Textures.Gui.Advancements.Backgrounds.ADVENTURE
-		}
-		criteria {
-			tick("start")
-		}
-	}
-
-	// Child advancement with multiple criteria
-	advancement("custom/explorer") {
-		parent = customRoot
-		display(Items.MAP, "Explorer", "Visit multiple biomes") {
-			frame = AdvancementFrameType.GOAL
-			showToast = true
-			announceToChat = true
-		}
-
-		criteria {
-			location("visit_forest") {
-				condition { locationCheck { biomes(Biomes.FOREST) } }
-			}
-			location("visit_desert") {
-				condition { locationCheck { biomes(Biomes.DESERT) } }
-			}
-			location("visit_ocean") {
-				condition { locationCheck { biomes(Biomes.OCEAN) } }
-			}
-		}
-
-		// Any two biomes complete the advancement
-		requirements(
-			listOf("visit_forest", "visit_desert"),
-			listOf("visit_forest", "visit_ocean"),
-			listOf("visit_desert", "visit_ocean")
-		)
-
-		rewards {
-			experience = 50
-		}
-	}
-
-	// Challenge advancement
-	advancement("custom/master") {
-		parent = customRoot
-		display(Items.NETHERITE_SWORD, "Master Adventurer", "Complete the ultimate challenge") {
-			icon(Items.NETHERITE_SWORD) {
-				enchantments {
-					enchantment(Enchantments.SHARPNESS, 5)
-				}
-			}
-			frame = AdvancementFrameType.CHALLENGE
-			hidden = true
-		}
-
-		criteria {
-			playerKilledEntity("kill_dragon") {
-				entity {
-					conditionEntity {
-						entityType(EntityTypes.ENDER_DRAGON)
-					}
-				}
-			}
-			playerKilledEntity("kill_wither") {
-				entity {
-					conditionEntity {
-						entityType(EntityTypes.WITHER)
-					}
-				}
-			}
-		}
-
-		rewards {
-			experience = 1000
-			function("master_reward") {
-				title(self(), TitleLocation.TITLE, textComponent("MASTER ADVENTURER", Color.GOLD))
-			}
-		}
-	}
-}
-```
-
-## Best Practices
-
-### 1. Logical Progression
-
-Structure advancements to guide players naturally, even though completion order is flexible.
-
-### 2. Meaningful Rewards
-
-Match reward value to advancement difficulty - challenging advancements should have worthwhile rewards.
-
-### 3. Clear Descriptions
-
-Write descriptions that clearly explain what players need to do.
-
-### 4. Use Hidden Sparingly
-
-Reserve hidden advancements for genuine surprises or easter eggs.
-
-### 5. Test Criteria
-
-Verify criteria trigger correctly in-game before releasing your data pack.
 
 ## See Also
 
