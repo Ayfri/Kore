@@ -267,8 +267,14 @@ already has an effect).
 
 ## Ordering matters
 
-Subcommands apply in the order you call them, exactly like vanilla. `asTarget` then `at` is different from `at` then
-`asTarget`. Keep `run` last - anything after a `run` in the same block replaces the previous run.
+Subcommands apply in the order you call them, exactly like vanilla: each one changes the executor, position, rotation or
+dimension of what follows, and `as` and `at` fork the chain once per entity. Below, `as @p` picks Alex, the player
+nearest to the zombie, because `at @s` moved the position there first. Load another pitfall or edit the chain: select a
+step to see its contexts on the map and in the table, move or remove it, or add a subcommand after it.
+
+{{{ .components.doc.ExecuteContextTracer }}}
+
+Keep `run` last - anything after a `run` in the same block replaces the previous run.
 
 ## See also
 
