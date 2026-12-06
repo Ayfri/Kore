@@ -4,7 +4,10 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.DataPackStateKey
 import io.github.ayfri.kore.OopConstants
 import io.github.ayfri.kore.arguments.CONTENTS
+import io.github.ayfri.kore.arguments.components.ComponentsScope
 import io.github.ayfri.kore.arguments.components.buildPartial
+import io.github.ayfri.kore.arguments.components.item.ConsumeAnimation
+import io.github.ayfri.kore.arguments.components.item.consumable
 import io.github.ayfri.kore.arguments.components.predicate
 import io.github.ayfri.kore.arguments.types.ResourceLocationArgument
 import io.github.ayfri.kore.arguments.types.literals.allEntities
@@ -37,6 +40,7 @@ import io.github.ayfri.kore.functions.generatedFunctionName
 import io.github.ayfri.kore.functions.tick
 import io.github.ayfri.kore.generated.EntityTypes
 import io.github.ayfri.kore.generated.Items
+import io.github.ayfri.kore.generated.SoundEvents
 import io.github.ayfri.kore.generated.arguments.types.AdvancementArgument
 import io.github.ayfri.kore.generated.arguments.types.RecipeArgument
 import io.github.ayfri.kore.utils.nbt
@@ -55,7 +59,10 @@ import io.github.ayfri.kore.generated.arguments.types.LootTableArgument
 import io.github.ayfri.kore.utils.nbtListOf
 import net.benwoodworth.knbt.NbtByte
 
-private val deathHandleFunctions = DataPackStateKey<MutableMap<String, Function>>("oop.deathDispatch")
+/** About 11 days of holding right click, far below the game's `Int` tick limit. */
+private const val RIGHT_CLICK_SECONDS = 1_000_000f
+
+private val deathHandleFunctions =DataPackStateKey<MutableMap<String, Function>>("oop.deathDispatch")
 private val trackedDeaths = DataPackStateKey<MutableSet<String>>("oop.trackedDeaths")
 private val registeredHandlers = DataPackStateKey<MutableMap<String, FunctionArgument>>("oop.handlers")
 
@@ -361,6 +368,17 @@ fun Player.onRecipeCrafted(recipe: RecipeArgument, block: Function.(Player) -> U
 	}
 }
 
+/**
+ * Makes an item usable for [onRightClick]: a `consumable` that never finishes, with no animation, sound or particles.
+ * Like eating, it slows the player down while they hold right click.
+ */
+fun ComponentsScope.rightClickable() =
+	consumable(RIGHT_CLICK_SECONDS, ConsumeAnimation.NONE, SoundEvents.INTENTIONALLY_EMPTY, hasConsumeParticles = false)
+
+/**
+ * Runs [block] every tick while this player holds right click with [item]. The game only reports items used over time
+ * (food, bow, shield...), so give the item [rightClickable] first: `Items.STICK { rightClickable() }`.
+ */
 context(dp: DataPack)
 fun Player.onRightClick(item: ItemArgument, block: Function.(Player) -> Unit) {
 	val self = this

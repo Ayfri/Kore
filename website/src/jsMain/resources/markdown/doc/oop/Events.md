@@ -85,6 +85,16 @@ player.onRightClick(Items.STICK) { say("Right click with stick!") }
 player.onUsedTotem { say("Cheated death!") }
 ```
 
+The game only reports right clicks with items used over time (food, bow, shield...), so `onRightClick` needs the item
+built with `rightClickable()`, a `consumable` that never finishes. It runs every tick while the button is held, and
+slows the player down like eating does:
+
+```kotlin
+function("give_wand") {
+	give(player.asSelector(), Items.STICK { rightClickable() })
+}
+```
+
 Available player events (alphabetical):
 
 | Function               | Trigger                               |
@@ -109,7 +119,7 @@ Available player events (alphabetical):
 | `onKilledByArrow`      | Get killed by an arrow                |
 | `onPlaceBlock`         | Place a block                         |
 | `onRecipeCrafted`      | Craft a recipe                        |
-| `onRightClick(item)`   | Right-click while holding an item     |
+| `onRightClick(item)`   | Hold right click with a `rightClickable()` item |
 | `onShotCrossbow`       | Shoot a crossbow                      |
 | `onSleptInBed`         | Sleep in a bed                        |
 | `onStartRiding`        | Start riding an entity                |

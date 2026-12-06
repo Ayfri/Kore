@@ -94,6 +94,11 @@ class EventsTests : FunSpec({
 		eventsTests()
 	}
 
+	test("rightClickable makes an item a consumable that never finishes") {
+		Items.STICK { rightClickable() }.asString() assertsIs
+			"""minecraft:stick[consumable={consume_seconds:1000000.0f,animation:none,sound:"minecraft:intentionally_empty",has_consume_particles:0b}]"""
+	}
+
 	test("each crafted recipe gets its own advancement and handlers") {
 		dataPack("recipe_tests") {
 			val player = player("TestPlayer")
