@@ -352,7 +352,6 @@ Remaining hardcoded special recipes with no configurable ingredients:
 ```kotlin
 recipes {
 	craftingSpecial("repair", CraftingSpecialRepairItem)
-	craftingSpecial("shulker_color", CraftingSpecialShulkerBoxColoring)
 }
 ```
 

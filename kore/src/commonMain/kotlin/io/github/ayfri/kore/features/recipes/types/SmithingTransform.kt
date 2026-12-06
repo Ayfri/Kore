@@ -21,12 +21,12 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class SmithingTransform(
-	/** The smithing template item(s) required in the template slot. */
-	var template: InlinableList<ItemOrTagArgument> = emptyList(),
+	/** The smithing template item(s) required in the template slot, the slot staying empty when `null`. */
+	var template: InlinableList<ItemOrTagArgument>? = null,
 	/** The item(s) to be upgraded. */
 	var base: InlinableList<ItemOrTagArgument> = emptyList(),
-	/** The upgrade material(s) consumed alongside the base item. */
-	var addition: InlinableList<ItemOrTagArgument> = emptyList(),
+	/** The upgrade material(s) consumed alongside the base item, the slot staying empty when `null`. */
+	var addition: InlinableList<ItemOrTagArgument>? = null,
 	override var result: CraftingResult,
 	var showNotification: Boolean? = null,
 ) : Recipe(), ResultedRecipe {

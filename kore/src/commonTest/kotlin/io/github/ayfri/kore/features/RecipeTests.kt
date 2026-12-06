@@ -486,6 +486,18 @@ private fun DataPack.allRecipeTypesTests() {
 		}
 	""".trimIndent()
 
+	recipesBuilder.smithingTransform("test_smithing_transform_base_only") {
+		base(Items.DIAMOND_SWORD)
+		result(Items.NETHERITE_SWORD)
+	}
+	recipes.last() assertsIs """
+		{
+			"type": "minecraft:smithing_transform",
+			"base": "minecraft:diamond_sword",
+			"result": "minecraft:netherite_sword"
+		}
+	""".trimIndent()
+
 	recipesBuilder.smithingTrim("test_smithing_trim") {
 		template(Items.DIAMOND_BLOCK)
 		base(Items.DIAMOND_SWORD)

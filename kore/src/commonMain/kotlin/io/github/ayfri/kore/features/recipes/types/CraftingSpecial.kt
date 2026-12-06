@@ -9,7 +9,7 @@ import kotlinx.serialization.Transient
 /**
  * Hardcoded crafting table recipe using built-in game logic that cannot be expressed as data.
  *
- * Pass one of the predefined constants (e.g. [CraftingSpecialBannerDuplicate]) or supply a raw [name].
+ * Pass one of the predefined constants (e.g. [CraftingSpecialRepairItem]) or supply a raw [name].
  * Produces `data/<namespace>/recipe/<fileName>.json`.
  *
  * Docs: https://kore.ayfri.com/docs/data-driven/recipes
@@ -29,9 +29,6 @@ data class CraftingSpecial(
 
 /** Repairs items by combining two damaged items of the same type. */
 val CraftingSpecialRepairItem = CraftingSpecial("repairitem")
-
-/** Recolours a shulker box with a dye. */
-val CraftingSpecialShulkerBoxColoring = CraftingSpecial("shulkerboxcoloring")
 
 /**
  * Adds a `crafting_special_<craftingTypeName>` recipe to the data pack using a raw type name string.
