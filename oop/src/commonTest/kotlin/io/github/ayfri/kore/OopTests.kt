@@ -60,7 +60,7 @@ fun oopTests() = dataPack("oop") {
 					bold = true
 				})
 			}
-		} assertsIs """execute at @e[gamemode=survival,limit=1,name=Ayfri,team=red,type=minecraft:player] run summon minecraft:item 0.0 0.0 0.0 {CustomName:{text:"MY ITEM",bold:1b,color:red},CustomNameVisible:1b,Item:{id:"minecraft:diamond_sword"}}"""
+		} assertsIs """execute at @e[gamemode=survival,limit=1,name=Ayfri,team=red,type=minecraft:player] run summon minecraft:item ~ ~ ~ {CustomName:{text:"MY ITEM",bold:1b,color:red},CustomNameVisible:1b,Item:{id:"minecraft:diamond_sword"}}"""
 		lines.size assertsIs 1
 	}
 
@@ -68,7 +68,7 @@ fun oopTests() = dataPack("oop") {
 		val item = itemStack(Items.DIAMOND_SWORD) {
 			damage(10)
 		}
-		item.summon() assertsIs """summon minecraft:item 0.0 0.0 0.0 {Item:{id:"minecraft:diamond_sword",components:{damage:10}}}"""
+		item.summon() assertsIs """summon minecraft:item ~ ~ ~ {Item:{id:"minecraft:diamond_sword",components:{damage:10}}}"""
 		lines.size assertsIs 1
 	}
 
@@ -79,12 +79,12 @@ fun oopTests() = dataPack("oop") {
 		item.summon {
 			showcase = true
 			tags = listOf("display")
-		} assertsIs """summon minecraft:item 0.0 0.0 0.0 {CustomName:{text:Shop,color:gold},CustomNameVisible:1b,Invulnerable:1b,NoGravity:1b,Tags:[display],Age:-32768s,PickupDelay:32767s,Item:{id:"minecraft:diamond_sword",components:{custom_name:{text:Shop,color:gold}}}}"""
+		} assertsIs """summon minecraft:item ~ ~ ~ {CustomName:{text:Shop,color:gold},CustomNameVisible:1b,Invulnerable:1b,NoGravity:1b,Tags:[display],Age:-32768s,PickupDelay:32767s,Item:{id:"minecraft:diamond_sword",components:{custom_name:{text:Shop,color:gold}}}}"""
 		lines.size assertsIs 1
 	}
 
 	function("summon_item_entity_invulnerable_time") {
-		itemStack(Items.DIAMOND_SWORD).summon { invulnerableTime = 60 } assertsIs """summon minecraft:item 0.0 0.0 0.0 {invulnerable_time:60,Item:{id:"minecraft:diamond_sword"}}"""
+		itemStack(Items.DIAMOND_SWORD).summon { invulnerableTime = 60 } assertsIs """summon minecraft:item ~ ~ ~ {invulnerable_time:60,Item:{id:"minecraft:diamond_sword"}}"""
 		lines.size assertsIs 1
 	}
 
@@ -98,7 +98,7 @@ fun oopTests() = dataPack("oop") {
 			pickupDelay = 20
 			rotation(90f, 0f)
 			thrower = uuid("00000000-0000-0000-0000-000000000002")
-		} assertsIs """summon minecraft:item 0.0 0.0 0.0 {Glowing:1b,Motion:[0.0d,0.6d,0.0d],Rotation:[90.0f,0.0f],Age:10s,Health:5s,Owner:[I;0,0,0,1],PickupDelay:20s,Thrower:[I;0,0,0,2],Item:{id:"minecraft:diamond_sword"}}"""
+		} assertsIs """summon minecraft:item ~ ~ ~ {Glowing:1b,Motion:[0.0d,0.6d,0.0d],Rotation:[90.0f,0.0f],Age:10s,Health:5s,Owner:[I;0,0,0,1],PickupDelay:20s,Thrower:[I;0,0,0,2],Item:{id:"minecraft:diamond_sword"}}"""
 		lines.size assertsIs 1
 	}
 

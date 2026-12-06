@@ -5,7 +5,7 @@ import io.github.ayfri.kore.arguments.colors.Color
 import io.github.ayfri.kore.arguments.components.Components
 import io.github.ayfri.kore.arguments.components.item.CustomNameComponent
 import io.github.ayfri.kore.arguments.maths.Vec3
-import io.github.ayfri.kore.arguments.maths.coordinate
+import io.github.ayfri.kore.arguments.maths.vec3
 import io.github.ayfri.kore.commands.summon
 import io.github.ayfri.kore.data.item.ItemStack
 import io.github.ayfri.kore.entities.summon.ItemEntitySummonData
@@ -33,7 +33,7 @@ fun ItemStack.toNbt(components: Components? = this.components) = nbt {
 }
 
 /**
- * Summons this stack as a `minecraft:item` entity. The `Item` compound uses the post-1.20.5 shape (`id`, optional
+ * Summons this stack as a `minecraft:item` entity at [position], `~ ~ ~` by default. The `Item` compound uses the post-1.20.5 shape (`id`, optional
  * `count`, optional `components` as NBT compound). Entity-only tags are written on the root compound, not inside
  * `Item`.
  *
@@ -43,7 +43,7 @@ fun ItemStack.toNbt(components: Components? = this.components) = nbt {
  */
 context(fn: Function)
 fun ItemStack.summon(
-	position: Vec3 = coordinate(),
+	position: Vec3 = vec3(),
 	extraEntityNbt: (NbtCompoundBuilder.() -> Unit)? = null,
 	configure: ItemEntitySummonData.() -> Unit = {},
 ) = fn.summon(EntityTypes.ITEM, position) {
@@ -74,7 +74,7 @@ fun ItemStack.summon(
 	visible: Boolean = true,
 	extraEntityNbt: (NbtCompoundBuilder.() -> Unit)? = null
 ) =
-	summon(coordinate(), extraEntityNbt) {
+	summon(vec3(), extraEntityNbt) {
 		this.customName = customName
 		customNameVisible = visible
 	}
@@ -86,7 +86,7 @@ fun ItemStack.summon(
 	visible: Boolean = true,
 	extraEntityNbt: (NbtCompoundBuilder.() -> Unit)? = null
 ) =
-	summon(coordinate(), extraEntityNbt) {
+	summon(vec3(), extraEntityNbt) {
 		customName(text, color)
 		customNameVisible = visible
 	}
