@@ -22,9 +22,9 @@ blocks and react to slot events.
 > [!FOOTPRINT]
 > - **Objectives:** `_inventory_manager_<pack>_click_listener_<n>`, one per manager.
 > - **Storage:** none.
-> - **Entities:** none on an entity container. A block container gets one `minecraft:marker` tagged `_inventory_manager_<pack>_click_listener_<n>_marker`, killed and summoned again on each load.
+> - **Entities:** none on an entity container. A block container gets one `minecraft:marker` tagged `_inventory_manager_<pack>_click_listener_<n>_marker`, killed and summoned again on each load. While a listener's item is out of its slot, the entity or marker carries the tag `_inventory_manager_<pack>_click_listener_<n>_<listener>_taken`.
 > - **Forceloaded chunks:** none.
-> - **Every tick:** `tick_inventory_manager_<n>` checks each listener's slot, plus what `onTick` adds: `clearAllItemsNotInSlot()` tests the 36 inventory slots and the offhand.
+> - **Every tick:** `tick_inventory_manager_<n>` starts tracking the entities the container selects that have no score yet, then checks each listener's slot on every tracked entity, plus what `onTick` adds: `clearAllItemsNotInSlot()` tests the 36 inventory slots and the offhand.
 > - **Load and files:** `load_inventory_manager_<n>` creates the objective, and each handler gets its own `when_taken_event_<hash>` / `during_taken_event_<hash>` function.
 
 ## Quick start
@@ -95,8 +95,9 @@ inventoryManager(chestPos) {
 - `inventoryManager(container)` - Create a manager for any `ContainerArgument` (`EntityArgument` or `Vec3`). Internally
   uses [`/item`](https://minecraft.wiki/w/Commands/item) to place items in slots.
 - `slotEvent(slot, expectedItem) { … }` - Register handlers for a single slot.
-    - `onTake { … }` - Fires once when the slot transitions from expected item to something else.
-    - `duringTake { … }` - Fires every tick while the slot is not holding the expected item; useful to enforce state.
+    - `onTake { … }` - Fires once each time the expected item leaves the slot, and again only after it came back.
+    - `duringTake { … }` - Fires every tick while the slot is not holding the expected item, right after `onTake` on the
+      first one; useful to enforce state. When it puts the item back, the next take fires `onTake` again.
     - `onTick { … }` - Runs every tick regardless of state; convenient for housekeeping.
   - Helpers inside the scope:
       - `setItemInSlot()` - Put back the expected item into the slot.
@@ -109,7 +110,9 @@ inventoryManager(chestPos) {
   container. `slot` is any [slot selection](/docs/data-driven/slot-sources#in-commands): one slot, a range like `HOTBAR`
   or a slot source. `fill` and `clear` write every selected slot, `replace` only the first one.
 
-Internally, Inventory Manager relies on a scoreboard objective and a tiny helper marker entity (for non-entity containers) to detect state transitions. Names are auto-namespaced and numbered in the order managers generate their listeners within the datapack, so the same pack always produces the same names.
+Internally, an entity container tracks every entity its selector picked once through a scoreboard objective, so a
+player joining later is tracked from their first tick, and a block container keeps a tiny marker entity. Each slot's
+taken state is a tag on the tracked entity or the marker. Names are auto-namespaced and numbered in the order managers generate their listeners within the datapack, so the same pack always produces the same names.
 
 ## Removing detectors
 

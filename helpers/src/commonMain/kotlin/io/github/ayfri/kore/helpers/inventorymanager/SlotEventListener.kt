@@ -27,8 +27,9 @@ import io.github.ayfri.kore.utils.nbt
 import io.github.ayfri.kore.utils.set
 
 enum class SlotEventType {
+	/** Every tick while the slot doesn't hold the listener's item. */
 	DURING_TAKEN,
-	ONCE_TAKEN,
+	/** Once each time the item leaves the slot, again only after it came back. */
 	WHEN_TAKEN,
 }
 
@@ -75,9 +76,6 @@ data class SlotEventListener(
 		events.add(SlotEvent(dp.hashedGeneratedFunction("${type.name.lowercase()}_event", block = block), type))
 
 	context(dp: DataPack)
-	fun onceTaken(block: Function.() -> Unit) = event(SlotEventType.ONCE_TAKEN, block)
-
-	context(dp: DataPack)
 	fun onTake(block: Function.() -> Unit) = event(SlotEventType.WHEN_TAKEN, block)
 
 	context(fn: Function)
@@ -102,11 +100,8 @@ data class SlotEventListener(
 
 		is Vec3 -> fn.data(fromContainer) {
 			val itemNbt = ",components:{custom_data:$randomTagNbt}"
-			repeat(CONTAINER.endInclusive - 1) { index ->
-				if (fromContainer == container && index == slot.asIndex()) return@repeat
-				remove("Items[{Slot:${index}b$itemNbt}]")
-			}
-			remove("Items[{Slot:${CONTAINER.endInclusive}b$itemNbt}]")
+			(0..CONTAINER.endInclusive).filter { fromContainer != container || it != slot.asIndex() }
+				.map { remove("Items[{Slot:${it}b$itemNbt}]") }.last()
 		}
 
 		else -> error("Unsupported container type: $fromContainer")

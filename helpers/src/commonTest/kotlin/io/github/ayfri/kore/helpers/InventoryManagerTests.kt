@@ -144,19 +144,67 @@ class InventoryManagerTests : FunSpec({
 			}
 
 			val score = "_inventory_manager_helpers_tests_click_listener_0"
-			val marker = "@e[limit=1,tag=${score}_marker,type=minecraft:marker]"
+			val markerTag = "@e[limit=1,tag=${score}_marker"
+			val marker = "$markerTag,type=minecraft:marker]"
+			val taken = "${score}_0_taken"
+			val item = "*[custom_data~{slot_event_listener:\"73162f9e\"}]"
 			generatedFunctions.first { it.name.endsWith("load_inventory_manager_0") }.lines shouldBe listOf(
 				"scoreboard objectives add $score dummy",
 				"kill @e[tag=${score}_marker,type=minecraft:marker]",
 				"summon minecraft:marker ~ ~ ~ {Tags:[${score}_marker,inventory_manager]}",
-				"scoreboard players set $marker $score 0",
 			)
-			val tickFunction = generatedFunctions.first { it.name.endsWith("tick_inventory_manager_0") }
-			val tick = tickFunction.lines
-			tick.first() shouldBe
-				"execute as @e[type=minecraft:item] if items entity @s contents *[custom_data~{slot_event_listener:\"73162f9e\"}] run kill @s"
-			tick.last() shouldBe
-				"execute if score $marker $score matches 0 unless items block 0 -59 0 container.0 *[custom_data~{slot_event_listener:\"73162f9e\"}] run function helpers_tests:generated_scopes/${tickFunction.name}_96d32be4"
+			val tick = generatedFunctions.first { it.name.endsWith("tick_inventory_manager_0") }.lines
+			val takeFunction = tick[1].substringAfter("run function ")
+			tick shouldBe listOf(
+				"execute as @e[type=minecraft:item] if items entity @s contents $item run kill @s",
+				"execute if entity $markerTag,tag=!$taken,type=minecraft:marker] unless items block 0 -59 0 container.0 $item run function $takeFunction",
+				"execute if entity $markerTag,tag=$taken,type=minecraft:marker] if items block 0 -59 0 container.0 $item run tag $marker remove $taken",
+			)
+			generatedFunctions.first { it.asId() == takeFunction }.lines shouldBe listOf(
+				"tag $marker add $taken",
+				"function helpers_tests:taken",
+			)
+		}
+	}
+
+	test("entity containers track an entity from its first tick and fire onTake once per take") {
+		dataPack("helpers_tests") {
+			inventoryManager(nearestPlayer()) {
+				slotEvent(HOTBAR[0], Items.NETHER_STAR) {
+					onTake(FunctionArgument("taken", "helpers_tests"))
+					duringTake(FunctionArgument("during", "helpers_tests"))
+				}
+			}
+
+			val score = "_inventory_manager_helpers_tests_click_listener_0"
+			val taken = "${score}_0_taken"
+			val item = "*[custom_data~{slot_event_listener:\"1ec09d\"}]"
+			generatedFunctions.first { it.name.endsWith("load_inventory_manager_0") }.lines shouldBe listOf("scoreboard objectives add $score dummy")
+			val tick = generatedFunctions.first { it.name.endsWith("tick_inventory_manager_0") }.lines
+			val takeFunction = tick[1].substringAfter("run function ")
+			tick shouldBe listOf(
+				"execute as @p unless score @s $score = @s $score run scoreboard players set @s $score 0",
+				"execute as @e[scores={$score=0},tag=!$taken] unless items entity @s hotbar.0 $item run function $takeFunction",
+				"execute as @e[scores={$score=0}] unless items entity @s hotbar.0 $item run function helpers_tests:during",
+				"execute as @e[scores={$score=0},tag=$taken] if items entity @s hotbar.0 $item run tag @s remove $taken",
+			)
+			generatedFunctions.first { it.asId() == takeFunction }.lines shouldBe listOf(
+				"tag @s add $taken",
+				"function helpers_tests:taken",
+			)
+		}
+	}
+
+	test("clearAllItemsNotInSlot on a block container clears every other container slot") {
+		dataPack("helpers_tests") {
+			inventoryManager(vec3(0, -59, 0)) {
+				slotEvent(CONTAINER[0], Items.DIAMOND_SWORD) {
+					onTick { clearAllItemsNotInSlot() }
+				}
+			}
+
+			generatedFunctions.first { it.name.endsWith("tick_inventory_manager_0") }.lines
+				.map { it.substringAfter("Items[{Slot:").substringBefore("b,") } shouldBe (1..53).map { "$it" }
 		}
 	}
 
@@ -183,8 +231,7 @@ class InventoryManagerTests : FunSpec({
 				val playerInv = inventoryManager(nearestPlayer())
 				playerInv.slotEvent(HOTBAR[0], Items.NETHER_STAR) {
 					onTake { say("taken") }
-					onceTaken { say("once") }
-					duringTake { setItemInSlot() }
+						duringTake { setItemInSlot() }
 					event(SlotEventType.WHEN_TAKEN) { say("event") }
 				}
 				playerInv.generateSlotsListeners()

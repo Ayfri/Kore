@@ -4,13 +4,13 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.DataPackStateKey
 import io.github.ayfri.kore.arguments.CONTAINER
 import io.github.ayfri.kore.arguments.SlotsArgument
+import io.github.ayfri.kore.arguments.enums.Relation
 import io.github.ayfri.kore.arguments.maths.Vec3
 import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrInt
 import io.github.ayfri.kore.arguments.scores.score
 import io.github.ayfri.kore.arguments.selector.scores
 import io.github.ayfri.kore.arguments.types.ContainerArgument
 import io.github.ayfri.kore.arguments.types.EntityArgument
-import io.github.ayfri.kore.arguments.types.ScoreHolderArgument
 import io.github.ayfri.kore.arguments.types.literals.allEntities
 import io.github.ayfri.kore.arguments.types.literals.self
 import io.github.ayfri.kore.arguments.types.resources.BlockArgument
@@ -142,76 +142,59 @@ private fun InventoryManager<*>.writeSlotsListeners() {
 	val scoreName = getScoreName(dp)
 	val entityTag = "${scoreName}_marker"
 
-	val marker = allEntities(true) {
-		type = EntityTypes.MARKER
-		tag = entityTag
+	/** The tracked entities, or the block's marker, which hold the taken state of each slot as a tag, filtered by [tagFilter]. */
+	fun holders(tagFilter: String? = null) = allEntities(container !is EntityArgument) {
+		if (container is EntityArgument) scores { score(scoreName, rangeOrInt(0)) }
+		else {
+			type = EntityTypes.MARKER
+			tag = entityTag
+		}
+		if (tagFilter != null) tag = tagFilter
 	}
+	val stateHolder = if (container is EntityArgument) self() else holders()
 
 	dp.load("load_inventory_manager_$id") {
 		scoreboard.objectives.add(scoreName)
-		if (container is EntityArgument) scoreboard.players.set(container as ScoreHolderArgument, scoreName, 0)
-		else {
-			kill(allEntities {
-				type = EntityTypes.MARKER
-				tag = entityTag
-			})
-			summon(EntityTypes.MARKER) {
-				this["Tags"] = nbtListOf(entityTag, InventoryManager.INVENTORY_MANAGER_ENTITY_TAG)
-			}
-			scoreboard.players.set(marker, scoreName, 0)
+		if (container is EntityArgument) return@load
+		kill(allEntities {
+			type = EntityTypes.MARKER
+			tag = entityTag
+		})
+		summon(EntityTypes.MARKER) {
+			this["Tags"] = nbtListOf(entityTag, InventoryManager.INVENTORY_MANAGER_ENTITY_TAG)
 		}
 	}
 
 	dp.tick("tick_inventory_manager_$id") {
-		slotsListeners.forEach { slotListener ->
+		if (container is EntityArgument) execute {
+			asTarget(container)
+			unlessCondition { score(self(), scoreName, self(), scoreName, Relation.EQUAL_TO) }
+			run { scoreboard.players.set(self(), scoreName, 0) }
+		}
+
+		slotsListeners.forEachIndexed { index, slotListener ->
 			slotListener.onTick?.let(::apply)
 			slotListener.onTickFunction?.let { function(it) }
 
-			val inSlot = slotListener.taggedItemPredicate
+			val takenTag = "${scoreName}_${index}_taken"
 			val slotSource = if (container is EntityArgument) self() else container
-			val scoreBoardSelector = if (container is EntityArgument) self() else marker
+			val takes = slotListener.events.filter { it.type == SlotEventType.WHEN_TAKEN }
+			val durings = slotListener.events.filter { it.type == SlotEventType.DURING_TAKEN }
 
-			slotListener.events.sortedBy {
-				when (it.type) {
-					SlotEventType.DURING_TAKEN -> 0
-					SlotEventType.ONCE_TAKEN -> 1
-					SlotEventType.WHEN_TAKEN -> 2
-				}
-			}.forEach slotListenersLoop@{ (function, type) ->
-				if (type == SlotEventType.WHEN_TAKEN && slotListener.events.any { it.type == SlotEventType.DURING_TAKEN }) {
-					execute {
-						if (container is EntityArgument) asTarget(allEntities { scores { score(scoreName) greaterThanOrEqualTo 1 } })
-						ifCondition {
-							if (container !is EntityArgument) score(scoreBoardSelector, scoreName) equalTo 1
-							items(slotSource, slotListener.slot, inSlot)
-						}
-
-						run {
-							scoreboard.players.set(scoreBoardSelector, scoreName, 0)
-						}
-					}
-					return@slotListenersLoop
-				}
-
-				execute {
-					if (container is EntityArgument) asTarget(allEntities { scores { score(scoreName, rangeOrInt(0)) } })
-					else ifCondition { score(scoreBoardSelector, scoreName) equalTo 0 }
-					unlessCondition { items(slotSource, slotListener.slot, inSlot) }
-
-					run {
-						if (type == SlotEventType.WHEN_TAKEN) scoreboard.players.set(scoreBoardSelector, scoreName, 1)
-						if (type == SlotEventType.DURING_TAKEN) {
-							slotListener.events.filter { it.type == SlotEventType.WHEN_TAKEN }
-								.forEachIndexed { index, whenTakenEvent ->
-									if (index == 0) scoreboard.players.set(scoreBoardSelector, scoreName, 1)
-									function(whenTakenEvent.function)
-								}
-						}
-
-						function(function)
-					}
-				}
+			fun whenSlot(filled: Boolean, tagFilter: String?, block: Function.() -> Unit) = execute {
+				if (container is EntityArgument) asTarget(holders(tagFilter)) else ifCondition { entity(holders(tagFilter)) }
+				if (filled) ifCondition { items(slotSource, slotListener.slot, slotListener.taggedItemPredicate) }
+				else unlessCondition { items(slotSource, slotListener.slot, slotListener.taggedItemPredicate) }
+				run(block)
 			}
+
+			/** Re-arming last lets a `duringTake` putting the item back re-arm `onTake` within the same tick. */
+			if (takes.isNotEmpty()) whenSlot(false, "!$takenTag") {
+				tag(stateHolder) { add(takenTag) }
+				takes.forEach { function(it.function) }
+			}
+			if (durings.isNotEmpty()) whenSlot(false, null) { durings.forEach { function(it.function) } }
+			if (takes.isNotEmpty()) whenSlot(true, takenTag) { tag(stateHolder) { remove(takenTag) } }
 		}
 	}
 }

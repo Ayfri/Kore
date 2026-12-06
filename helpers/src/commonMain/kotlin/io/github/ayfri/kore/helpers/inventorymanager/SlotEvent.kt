@@ -14,11 +14,6 @@ fun SlotEventListener.duringTake(block: Function.() -> Unit) = with(fn.datapack)
 fun SlotEventListener.duringTake(function: FunctionArgument) = event(SlotEventType.DURING_TAKEN, function)
 
 context(fn: Function)
-fun SlotEventListener.onceTaken(block: Function.() -> Unit) = with(fn.datapack) { onceTaken(block) }
-
-fun SlotEventListener.onceTaken(function: FunctionArgument) = event(SlotEventType.ONCE_TAKEN, function)
-
-context(fn: Function)
 fun SlotEventListener.onTake(block: Function.() -> Unit) = with(fn.datapack) { onTake(block) }
 
 fun SlotEventListener.onTake(function: FunctionArgument) = event(SlotEventType.WHEN_TAKEN, function)
