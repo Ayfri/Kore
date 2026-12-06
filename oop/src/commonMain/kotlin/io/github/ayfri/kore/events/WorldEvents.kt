@@ -24,6 +24,9 @@ import io.github.ayfri.kore.generated.arguments.types.DimensionArgument
 import io.github.ayfri.kore.world.World
 import io.github.ayfri.kore.commands.function as functionCommand
 
+/** The `time_check` value counts every tick since the world started, so the day-cycle checks take it modulo one day. */
+private const val DAY_TICKS = 24000
+
 private val worldStateInitialized = DataPackStateKey<Unit>("oop.worldState")
 private val initializedWorldDispatchers = DataPackStateKey<MutableSet<String>>("oop.worldDispatchers")
 
@@ -111,7 +114,7 @@ context(dp: DataPack)
 fun World.onDayStart(block: Function.() -> Unit) =
 	dp.registerWorldEvent(
 		OopConstants.dayStartEvent, dimension, intoLoad = false, needsState = true, block,
-		edgeDispatcher(rising = true, dimension) { timeCheck(WorldClocks.OVERWORLD, 0..11999) })
+		edgeDispatcher(rising = true, dimension) { timeCheck(WorldClocks.OVERWORLD, 0..11999, DAY_TICKS) })
 
 /**
  * Runs [block] every [period] ticks, backed by a scoreboard counter so it is unaffected by the day/night cycle being frozen.
@@ -120,7 +123,7 @@ fun World.onDayStart(block: Function.() -> Unit) =
 context(dp: DataPack)
 fun World.onInterval(period: TimeNumber, block: Function.() -> Unit) =
 	dp.registerWorldEvent(
-		OopConstants.intervalEvent,
+		"${OopConstants.intervalEvent}_${period.wholeTicks()}",
 		dimension,
 		intoLoad = false,
 		needsState = true,
@@ -164,7 +167,7 @@ context(dp: DataPack)
 fun World.onNightStart(block: Function.() -> Unit) =
 	dp.registerWorldEvent(
 		OopConstants.nightStartEvent, dimension, intoLoad = false, needsState = true, block,
-		edgeDispatcher(rising = true, dimension) { timeCheck(WorldClocks.OVERWORLD, 13000..23999) })
+		edgeDispatcher(rising = true, dimension) { timeCheck(WorldClocks.OVERWORLD, 13000..23999, DAY_TICKS) })
 
 /** Runs [block] the tick it turns noon (`daytime` reaches `6000`), scoped to this world's dimension when set. */
 context(dp: DataPack)
@@ -214,21 +217,11 @@ fun World.onTick(block: Function.() -> Unit) =
 /**
  * Runs [block] the tick `daytime` reaches [time] (`0..23999`, e.g. `6000` noon, `18000` midnight).
  *
- * Fires once per day under a normal cycle; a `/time set` that skips past [time] will skip that day.
- * Scoped to this world's dimension when set.
+ * Fires once per day under a normal cycle, and once when the cycle stops on [time]; a `/time set` that skips past
+ * [time] will skip that day. Scoped to this world's dimension when set.
  */
 context(dp: DataPack)
 fun World.onTimeOfDay(time: Int, block: Function.() -> Unit) =
 	dp.registerWorldEvent(
-		"${OopConstants.timeOfDayEvent}_$time",
-		dimension,
-		intoLoad = false,
-		needsState = false,
-		block
-	) { handlers, _ ->
-		execute {
-			ifCondition { predicate { timeCheck(WorldClocks.OVERWORLD, time) } }
-			dimension?.let { inDimension(it) }
-			run { functionCommand(handlers) }
-		}
-	}
+		"${OopConstants.timeOfDayEvent}_$time", dimension, intoLoad = false, needsState = true, block,
+		edgeDispatcher(rising = true, dimension) { timeCheck(WorldClocks.OVERWORLD, time, DAY_TICKS) })

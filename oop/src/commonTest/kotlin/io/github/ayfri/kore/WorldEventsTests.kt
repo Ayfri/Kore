@@ -16,6 +16,7 @@ fun worldEventsTests() = dataPack("world_events_tests") {
 	function("test_world_events") {
 		world.onDayStart { say("Day started!") }
 		world.onInterval(100.ticks) { say("Every 5 seconds!") }
+		world.onInterval(20.ticks) { say("Every second!") }
 		world.onLoad { say("World loaded!") }
 		world.onMidnight { say("Midnight!") }
 		world.onNightStart { say("Night started!") }
@@ -32,7 +33,7 @@ fun worldEventsTests() = dataPack("world_events_tests") {
 	}
 
 	val expectedEvents = listOf(
-		"on_day_start", "on_interval", "on_night_start", "on_rain_start", "on_rain_stop",
+		"on_day_start", "on_interval_20", "on_interval_100", "on_night_start", "on_rain_start", "on_rain_stop",
 		"on_thunder_start", "on_thunder_stop", "on_time_of_day_1000", "on_time_of_day_6000",
 		"on_time_of_day_18000", "on_world_load", "on_world_tick",
 	)
@@ -43,6 +44,9 @@ fun worldEventsTests() = dataPack("world_events_tests") {
 	}
 
 	generatedFunctions.any { it.name == OopConstants.worldStateInitFunction } assertsIs true
+	for (event in listOf("on_day_start", "on_night_start", "on_time_of_day_1000", "on_time_of_day_6000")) {
+		generatedFunctions.single { it.name == OopConstants.dispatchFunctionName(event) }.toString().contains("period:24000") assertsIs true
+	}
 
 	val netherTickTag = OopConstants.worldEventTag(OopConstants.worldTickEvent, Dimensions.THE_NETHER.asId())
 	generatedFunctions.any { it.name == OopConstants.dispatchFunctionName(netherTickTag) } assertsIs true

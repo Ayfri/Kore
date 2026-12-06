@@ -356,7 +356,7 @@ fun Player.onPlaceBlock(block: Function.(Player) -> Unit) {
 context(dp: DataPack)
 fun Player.onRecipeCrafted(recipe: RecipeArgument, block: Function.(Player) -> Unit) {
 	val self = this
-	dp.advancementEvent(dp.name, OopConstants.recipeCraftedEvent, { block(self) }) {
+	dp.advancementEventForItem(dp.name, OopConstants.recipeCraftedEvent, recipe.name.lowercase(), { block(self) }) {
 		recipeCrafted("recipe_crafted", recipe)
 	}
 }

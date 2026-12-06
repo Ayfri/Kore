@@ -9,6 +9,7 @@ import io.github.ayfri.kore.exportAsStrings
 import io.github.ayfri.kore.functions.function
 import io.github.ayfri.kore.generated.EntityTypes
 import io.github.ayfri.kore.generated.Items
+import io.github.ayfri.kore.generated.Recipes
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 
@@ -91,6 +92,19 @@ fun eventsTests() = dataPack("events_tests") {
 class EventsTests : FunSpec({
 	test("events") {
 		eventsTests()
+	}
+
+	test("each crafted recipe gets its own advancement and handlers") {
+		dataPack("recipe_tests") {
+			val player = player("TestPlayer")
+			player.onRecipeCrafted(Recipes.BREAD) { say("bread") }
+			player.onRecipeCrafted(Recipes.CAKE) { say("cake") }
+
+			advancements.map { it.fileName }.sorted() assertsIs listOf(
+				OopConstants.advancementNameForItem(OopConstants.recipeCraftedEvent, "bread"),
+				OopConstants.advancementNameForItem(OopConstants.recipeCraftedEvent, "cake"),
+			)
+		}
 	}
 
 	test("death events track their entities and run only their own handlers") {
