@@ -3,8 +3,12 @@ package io.github.ayfri.kore.entities.summon
 import io.github.ayfri.kore.arguments.chatcomponents.ChatComponents
 import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.arguments.colors.Color
+import io.github.ayfri.kore.arguments.maths.Vec3
 import io.github.ayfri.kore.arguments.numbers.TimeNumber
 import io.github.ayfri.kore.arguments.types.literals.UUIDArgument
+import io.github.ayfri.kore.commands.summon
+import io.github.ayfri.kore.entities.UUIDEntity
+import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.generated.EntityTypes
 import io.github.ayfri.kore.generated.arguments.types.EntityTypeArgument
 import io.github.ayfri.kore.serializers.JsonSerialName
@@ -214,6 +218,21 @@ fun EntitySummonData.passenger(passenger: EntitySummonData) {
 fun EntitySummonData.rotation(yaw: Float, pitch: Float) {
 	rotation = listOf(yaw, pitch)
 }
+
+/**
+ * Summons the entity at [position] with [uuid] in its NBT, so a [UUIDEntity] of [uuid] targets this instance alone.
+ * [data] is the NBT written before the UUID, [toNbt] by default.
+ *
+ * ```
+ * textDisplay { text("Boss") }.summon(vec3(0, 64, 0), datapack.entityUUID("boss_label"))
+ * // summon minecraft:text_display 0 64 0 {text:"Boss",UUID:[I;...]}
+ * ```
+ */
+context(fn: Function)
+fun EntitySummonData.summon(position: Vec3, uuid: UUIDArgument, data: NbtCompound = toNbt()) = fn.summon(entityType, position, nbt {
+	data.forEach { (key, value) -> this[key] = value }
+	this["UUID"] = uuid.toNBTIntArray()
+})
 
 /**
  * Adds scoreboard tags to the entity, keeping the ones already set.

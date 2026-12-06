@@ -1,13 +1,20 @@
 package io.github.ayfri.kore
 
 import io.github.ayfri.kore.arguments.colors.Color
+import io.github.ayfri.kore.arguments.maths.vec3
 import io.github.ayfri.kore.arguments.numbers.seconds
 import io.github.ayfri.kore.arguments.numbers.ticks
+import io.github.ayfri.kore.arguments.types.literals.UUIDArgument
 import io.github.ayfri.kore.assertions.assertsIs
+import io.github.ayfri.kore.entities.UUIDEntity
+import io.github.ayfri.kore.entities.kill
 import io.github.ayfri.kore.entities.summon.*
+import io.github.ayfri.kore.functions.function
+import io.github.ayfri.kore.generated.EntityTypes
 import io.github.ayfri.kore.teams.team
 import io.github.ayfri.kore.utils.set
 import io.kotest.core.spec.style.FunSpec
+import kotlin.uuid.Uuid
 
 private fun summonData(block: ItemEntitySummonData.() -> Unit) = ItemEntitySummonData().apply(block).toNbt().toString()
 
@@ -48,5 +55,16 @@ class EntitySummonDataTests : FunSpec({
 
 	test("fire stops at the largest short") {
 		summonData { onFire(100000.ticks) } assertsIs "{Fire:32767s}"
+	}
+
+	test("summoning with a UUID writes it last, and a UUID entity targets that instance") {
+		dataPack("summon_tests") {
+			function("summon_with_uuid") {
+				val uuid = UUIDArgument(Uuid.parse("00000000-0000-0000-0000-000000000001"))
+				ItemEntitySummonData().apply { glowing = true }.summon(vec3(0, 64, 0), uuid) assertsIs
+					"summon minecraft:item 0 64 0 {Glowing:1b,UUID:[I;0,0,0,1]}"
+				UUIDEntity(uuid, EntityTypes.ITEM).kill() assertsIs "kill @e[limit=1,nbt={UUID:[I;0,0,0,1]},type=minecraft:item]"
+			}
+		}
 	}
 })

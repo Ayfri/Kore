@@ -4,16 +4,14 @@ import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.DataPackStateKey
 import io.github.ayfri.kore.arguments.maths.Vec3
 import io.github.ayfri.kore.arguments.types.literals.entityUUID
-import io.github.ayfri.kore.commands.summon
 import io.github.ayfri.kore.entities.Entity
 import io.github.ayfri.kore.entities.InteractionEntity
+import io.github.ayfri.kore.entities.summon.summon
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.helpers.HelpersConstants
 import io.github.ayfri.kore.helpers.interactions.utils.ClickKind
 import io.github.ayfri.kore.helpers.interactions.utils.generateClick
 import io.github.ayfri.kore.helpers.npcs.NpcDsl
-import io.github.ayfri.kore.utils.nbt
-import io.github.ayfri.kore.utils.set
 
 private val declaredInteractions = DataPackStateKey<MutableSet<String>>("helpers.interactions")
 private val validName = Regex("[a-z0-9_]+")
@@ -102,10 +100,7 @@ fun Interaction.summon(position: Vec3): InteractionEntity {
 	val baseNbt = toNbt()
 	tags = ownTags
 	val uuid = fn.datapack.entityUUID("interaction:$baseNbt:${position.asString()}")
-	fn.summon(entityType, position, nbt {
-		baseNbt.forEach { (key, value) -> this[key] = value }
-		this["UUID"] = uuid.toNBTIntArray()
-	})
+	summon(position, uuid, baseNbt)
 	return InteractionEntity(uuid)
 }
 

@@ -6,11 +6,11 @@ import io.github.ayfri.kore.arguments.types.literals.UUIDArgument
 import io.github.ayfri.kore.arguments.types.literals.entityUUID
 import io.github.ayfri.kore.commands.Command
 import io.github.ayfri.kore.commands.data
-import io.github.ayfri.kore.commands.summon
 import io.github.ayfri.kore.entities.Entity
 import io.github.ayfri.kore.entities.display.BlockDisplayEntity
 import io.github.ayfri.kore.entities.display.ItemDisplayEntity
 import io.github.ayfri.kore.entities.display.TextDisplayEntity
+import io.github.ayfri.kore.entities.summon.summon
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.helpers.displays.entities.BlockDisplay
 import io.github.ayfri.kore.helpers.displays.entities.DisplayEntity
@@ -68,10 +68,7 @@ data class DisplayEntityInterpolable(val entity: DisplayEntity, var lastPosition
 	fun summon(position: Vec3 = lastPosition) {
 		if (isSummoned) error("Entity already summoned")
 
-		fn.summon(entity.entityType, position, nbt {
-			entity.toNbt().forEach { (key, value) -> this[key] = value }
-			this["UUID"] = selector.toNBTIntArray()
-		})
+		entity.summon(position, selector)
 		lastPosition = position
 		isSummoned = true
 	}

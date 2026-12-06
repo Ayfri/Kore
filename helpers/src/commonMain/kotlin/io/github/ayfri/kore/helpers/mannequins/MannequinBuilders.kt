@@ -6,14 +6,12 @@ import io.github.ayfri.kore.arguments.components.item.TextureProfile
 import io.github.ayfri.kore.arguments.maths.Vec3
 import io.github.ayfri.kore.arguments.types.literals.UUIDArgument
 import io.github.ayfri.kore.arguments.types.literals.entityUUID
-import io.github.ayfri.kore.commands.summon
 import io.github.ayfri.kore.data.item.ItemStack
 import io.github.ayfri.kore.entities.MannequinEntity
+import io.github.ayfri.kore.entities.summon.summon
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.generated.arguments.types.PlayerSkinTextureArgument
 import io.github.ayfri.kore.serializers.splitNamespacedId
-import io.github.ayfri.kore.utils.nbt
-import io.github.ayfri.kore.utils.set
 import kotlin.uuid.Uuid
 
 /**
@@ -77,10 +75,7 @@ context(fn: Function)
 fun Mannequin.summon(position: Vec3): MannequinEntity {
 	val baseNbt = toNbt()
 	val uuid = fn.datapack.entityUUID("mannequin:$baseNbt:${position.asString()}")
-	fn.summon(entityType, position, nbt {
-		baseNbt.forEach { (key, value) -> this[key] = value }
-		this["UUID"] = uuid.toNBTIntArray()
-	})
+	summon(position, uuid, baseNbt)
 	return MannequinEntity(uuid)
 }
 
