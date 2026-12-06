@@ -6,11 +6,10 @@ import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.spawner.SpawnerHandle
 import io.github.ayfri.kore.timer.TimerHandle
 
+/** Switches to [stateName] only when [cooldown] is ready for [entity], then restarts it, so the transition can't be spammed. */
 context(fn: Function)
-fun GameStateManager.transitionWithCooldown(stateName: String, cooldown: CooldownHandle, entity: Entity) {
-	transitionTo(stateName)
-	cooldown.start(entity)
-}
+fun GameStateManager.transitionWithCooldown(stateName: String, cooldown: CooldownHandle, entity: Entity) =
+	cooldown.ifReady(entity) { transitionTo(stateName) }
 
 context(fn: Function)
 fun GameStateManager.whenStateSpawn(stateName: String, spawner: SpawnerHandle, count: Int = 1) {

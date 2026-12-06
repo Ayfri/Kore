@@ -76,15 +76,19 @@ function("game_loop") {
 Helper functions integrate states with other OOP systems:
 
 ```kotlin
-// only switches state if the cooldown has expired, so the transition cannot be spammed
+// only switches state if the cooldown has expired, then restarts it, so the transition cannot be spammed
 states.transitionWithCooldown("playing", cooldown, player)
 
-// runs the spawner every time the game enters this state
+// runs the spawner when this line runs while the game is in this state
 states.whenStateSpawn("playing", zombieSpawner, count = 3)
 
-// starts the timer on entering this state
+// starts the timer when this line runs while the game is in this state
 states.whenStateStartTimer("playing", timer, player)
 ```
+
+`whenStateSpawn` and `whenStateStartTimer` are a `whenState` check, not an "on enter" event: they act each time the
+function holding them runs in that state. Called from a tick function, they spawn every tick and keep restarting the
+timer, so call them once, from the function doing the transition.
 
 ## Best practices
 
