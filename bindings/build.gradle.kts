@@ -1,6 +1,7 @@
 plugins {
 	kotlin("multiplatform")
 	kotlin("plugin.serialization")
+	/** No processor of its own: the Kotest plugin requires KSP to discover the JS specs. */
 	id("com.google.devtools.ksp")
 	alias(libs.plugins.kotest)
 	id("kotest-conventions")
@@ -11,10 +12,6 @@ plugins {
 metadata {
 	name = "Kore Bindings"
 	description = "Imports existing Minecraft datapacks and generates type-safe Kotlin bindings."
-}
-
-repositories {
-	mavenCentral()
 }
 
 kotlin {

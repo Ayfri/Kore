@@ -5,10 +5,6 @@ plugins {
 	id("kotlin-conventions")
 }
 
-repositories {
-	mavenCentral()
-}
-
 dependencies {
 	implementation(libs.ktor.client.core)
 	implementation(libs.ktor.client.cio)

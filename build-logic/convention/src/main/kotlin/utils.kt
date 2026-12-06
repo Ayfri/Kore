@@ -1,9 +1,31 @@
 import com.google.devtools.ksp.gradle.KspAATask
 import org.gradle.api.Project
+import org.gradle.api.Task
 import org.gradle.api.provider.Property
+import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.project
 import org.gradle.kotlin.dsl.withType
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import java.io.File
 import java.security.MessageDigest
+
+/** The tasks reading the common sources of a module: every compilation, KSP run and sources jar. */
+fun Task.readsCommonSources() =
+	name.startsWith("compileKotlin") || name == "compileCommonMainKotlinMetadata" || name.startsWith("ksp") ||
+		name.contains("SourcesJar", ignoreCase = true)
+
+/**
+ * Runs the `kore-ksp` processors on the common sources. KSP doesn't register its common metadata output as a source dir, unlike its
+ * per-target output, and that folder isn't a tracked task output, so every task reading the common sources waits for the KSP task.
+ */
+fun Project.koreKsp() {
+	val kspTask = "kspCommonMainKotlinMetadata"
+	extensions.configure<KotlinMultiplatformExtension> {
+		sourceSets.named("commonMain") { kotlin.srcDir(layout.buildDirectory.dir("generated/ksp/metadata/commonMain/kotlin")) }
+	}
+	dependencies.add("kspCommonMainMetadata", dependencies.project(":kore-ksp"))
+	tasks.matching { it.name != kspTask && it.readsCommonSources() }.configureEach { dependsOn(kspTask) }
+}
 
 /** A package, an annotation, the supertypes closing a constructor or a class-like declaration: the lines a class hierarchy is read from. */
 private val declarationLine = Regex("""^\s*(?:package\s|@|\)\s*:)|(?:^|\s)(?:class|interface|object|typealias)\s+[\w`]""")

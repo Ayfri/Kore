@@ -4,10 +4,6 @@ plugins {
 	id("kotlin-conventions")
 }
 
-repositories {
-	mavenCentral()
-}
-
 dependencies {
 	implementation(project(":helpers"))
 	implementation(project(":kore"))

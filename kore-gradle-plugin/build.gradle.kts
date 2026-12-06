@@ -15,10 +15,6 @@ metadata {
 	description = "Builds a Kore datapack, links it into Minecraft worlds and reloads a running server."
 }
 
-repositories {
-	mavenCentral()
-}
-
 kotlin {
 	jvmToolchain(25)
 

@@ -1,6 +1,7 @@
 plugins {
 	kotlin("multiplatform")
 	kotlin("plugin.serialization")
+	/** No processor of its own: the Kotest plugin requires KSP to discover the JS specs. */
 	id("com.google.devtools.ksp")
 	alias(libs.plugins.kotest)
 	id("kotest-conventions")
@@ -11,10 +12,6 @@ plugins {
 metadata {
 	name = "OOP"
 	description = "An OOP form of Kore, experimental and not complete."
-}
-
-repositories {
-	mavenCentral()
 }
 
 kotlin {
@@ -28,7 +25,6 @@ kotlin {
 	sourceSets {
 		commonMain.dependencies {
 			api(project(":kore"))
-			implementation(libs.kotlinx.io)
 			implementation(libs.kotlinx.serialization)
 		}
 

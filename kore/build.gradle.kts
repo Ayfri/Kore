@@ -13,9 +13,7 @@ metadata {
 	description = "A Kotlin DSL to create Minecraft datapacks."
 }
 
-repositories {
-	mavenCentral()
-}
+koreKsp()
 
 /**
  * The shared test helpers live in `:common-tests`, which depends on this module: used as a dependency, it puts this module's
@@ -51,8 +49,6 @@ kotlin {
 				api(libs.kotlinx.io)
 				api(libs.kotlinx.serialization)
 			}
-			// KSP doesn't expose common-metadata output as a source dir automatically, unlike per-target KSP.
-			kotlin.srcDir(layout.buildDirectory.dir("generated/ksp/metadata/commonMain/kotlin"))
 		}
 
 		jvmMain.dependencies {
@@ -76,28 +72,7 @@ kotlin {
 	}
 }
 
-dependencies {
-	add("kspCommonMainMetadata", project(":kore-ksp"))
-}
-
 // Generated MC enums/registries: `generateSources` is cacheable and keyed on `minecraft.version`, so it only reruns on a bump.
-tasks.matching {
-	it.name.startsWith("compileKotlin") ||
-		it.name == "compileCommonMainKotlinMetadata" ||
-		it.name.startsWith("ksp") ||
-		it.name.contains("SourcesJar", ignoreCase = true)
-}.configureEach {
+tasks.matching { it.readsCommonSources() }.configureEach {
 	dependsOn(":generation:generateSources")
-}
-
-// The common-metadata srcDir above isn't a tracked task output, so consumers must depend on the KSP task filling it.
-// Per-target `ksp*` tasks (e.g. `kspKotlinJvm`) also resolve commonMain's Kotlin sources, so they need the same dependency.
-tasks.matching {
-	it.name != "kspCommonMainKotlinMetadata" &&
-		(it.name.startsWith("compileKotlin") ||
-			it.name == "compileCommonMainKotlinMetadata" ||
-			it.name.startsWith("ksp") ||
-			it.name.contains("SourcesJar", ignoreCase = true))
-}.configureEach {
-	dependsOn("kspCommonMainKotlinMetadata")
 }
