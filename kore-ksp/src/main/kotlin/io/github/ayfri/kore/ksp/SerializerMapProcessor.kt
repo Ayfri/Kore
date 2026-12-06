@@ -108,7 +108,7 @@ class SerializerMapProcessor(
 			.toTypedArray()
 
 		val file = codeGenerator.createNewFile(
-			Dependencies(false, *dependencySources),
+			Dependencies(true, *dependencySources),
 			packageName,
 			"${simpleName}SerializerMap",
 			"kt",
