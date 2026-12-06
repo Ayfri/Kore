@@ -48,9 +48,7 @@ class Quaternion(x: Float = 0f, y: Float = 0f, z: Float = 0f, w: Float = 1f) {
 
 	fun toAxisAngle() = AxisAngle(this)
 
-	fun toRotationMatrix() = Matrix().apply {
-		matrix.set(quaternion)
-	}
+	fun toRotationMatrix() = Matrix.fromQuaternion(this)
 
 	override fun equals(other: Any?): Boolean {
 		if (this === other) return true

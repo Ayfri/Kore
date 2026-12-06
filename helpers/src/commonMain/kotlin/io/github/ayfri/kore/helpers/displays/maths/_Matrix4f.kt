@@ -1,8 +1,8 @@
 package io.github.ayfri.kore.helpers.displays.maths
 
+import io.github.ayfri.kore.arguments.maths.Vec3f
 import io.github.ayfri.kore.helpers.displays.maths.internal.Matrix3f
 import io.github.ayfri.kore.helpers.displays.maths.internal.Quaternionf
-import io.github.ayfri.kore.helpers.displays.maths.internal.Vector3f
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
@@ -98,7 +98,7 @@ private fun qrGivensQuaternion(x: Float, y: Float): GivensPair {
 	return GivensPair.normalize(sin, cos)
 }
 
-fun Matrix3f.svdDecompose(): Triple<Quaternionf, Vector3f, Quaternionf> {
+fun Matrix3f.svdDecompose(): Triple<Quaternionf, Vec3f, Quaternionf> {
 	val workingMatrix1 = Matrix3f(this)
 	workingMatrix1.transpose()
 	workingMatrix1.mul(this)
@@ -145,6 +145,6 @@ fun Matrix3f.svdDecompose(): Triple<Quaternionf, Vector3f, Quaternionf> {
 	quaternion2.mul(quaternion6)
 	workingMatrix6.transpose().mul(workingMatrix5)
 
-	val vector = Vector3f(workingMatrix6.m00, workingMatrix6.m11, workingMatrix6.m22)
+	val vector = Vec3f(workingMatrix6.m00, workingMatrix6.m11, workingMatrix6.m22)
 	return Triple(quaternion2, vector, quaternion1.conjugate())
 }

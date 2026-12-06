@@ -5,7 +5,6 @@ import io.github.ayfri.kore.helpers.displays.MatrixBuilder
 import io.github.ayfri.kore.helpers.displays.RotationBuilder
 import io.github.ayfri.kore.helpers.displays.entities.DisplayEntity
 import io.github.ayfri.kore.helpers.displays.maths.internal.Matrix3f
-import io.github.ayfri.kore.helpers.maths.Vec3f
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -46,7 +45,7 @@ data class Transformation(
 	fun decompose(): Transformation {
 		val affine = matrix?.copy()?.affine() ?: return this
 		val (left, scale, right) = Matrix3f(affine.matrix).svdDecompose()
-		return Transformation(affine.getTranslation(), Quaternion(left), Vec3f(scale), Quaternion(right))
+		return Transformation(affine.getTranslation(), Quaternion(left), scale, Quaternion(right))
 	}
 
 	/** Returns the transformation [t] of the way from this one to [other], `0` being this one and `1` being [other]. */

@@ -2,7 +2,6 @@ package io.github.ayfri.kore.helpers.displays.maths
 
 import io.github.ayfri.kore.arguments.maths.Vec3f
 import io.github.ayfri.kore.helpers.displays.maths.internal.Matrix3f
-import io.github.ayfri.kore.helpers.maths.Vec3f
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
@@ -24,7 +23,7 @@ class TransformationRoundTripTests : FunSpec({
 		return Transformation(
 			translation = translation,
 			leftRotation = Quaternion(left),
-			scale = Vec3f(scale),
+			scale = scale,
 			rightRotation = Quaternion(right),
 		)
 	}
