@@ -16,6 +16,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 internal const val PACK_MCMETA = "pack.mcmeta"
 
@@ -167,6 +168,9 @@ internal fun parseJson(content: String): ParsedJson {
 		ParsedJson(null, failure)
 	}
 }
+
+/** The content of this JSON string, `null` for anything else. */
+internal fun JsonElement?.string() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
 
 private val Exception.reason get() = message.orEmpty().lineSequence().first().ifEmpty { this::class.simpleName.orEmpty() }
 

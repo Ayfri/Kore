@@ -19,7 +19,6 @@ internal class CommandTree(parserIds: List<String>, parts: Array<String>) {
 	private val props: Array<Map<String, String>>
 	private val redirects: IntArray
 
-	/** The number of nodes. */
 	val size: Int
 
 	init {
@@ -36,13 +35,11 @@ internal class CommandTree(parserIds: List<String>, parts: Array<String>) {
 		size = records.size
 	}
 
-	/** The commands by name. */
 	val commands by lazy { children[ROOT].associateBy { names[it] } }
 
 	/** Whether what follows [node] is a whole command: at the root, and after `execute run` and `return run`. */
 	fun isBeforeCommand(node: Int) = node == ROOT || redirects[node] == ROOT
 
-	/** Whether a command may end on [node]. */
 	fun isExecutable(node: Int) = executable[node]
 
 	fun isLiteral(node: Int) = literals[node]

@@ -1,7 +1,5 @@
 package io.github.ayfri.kore.validation.checks
 
-import io.github.ayfri.kore.DataPack
-import io.github.ayfri.kore.generated.DEFAULT_PACK_FORMAT
 import io.github.ayfri.kore.validation.Diagnostic
 import io.github.ayfri.kore.validation.PackCheck
 import io.github.ayfri.kore.validation.PackIndex
@@ -29,10 +27,7 @@ data object OutdatedShapeCheck : PackCheck {
 	override val defaultSeverity = Severity.ERROR
 	override val id = "outdated-shape"
 
-	override fun check(index: PackIndex): List<Diagnostic> {
-		val formats = index.packMcMeta?.let(::supportedDataFormats)
-		if (formats != null && DataPack.DEFAULT_PACK_FORMAT.major !in formats) return emptyList()
-
-		return index.outdatedShapes.map { (message, location) -> Diagnostic(this, location, message) }.distinct()
-	}
+	override fun check(index: PackIndex) =
+		if (index.otherVersionFormats != null) emptyList()
+		else index.outdatedShapes.map { (message, location) -> Diagnostic(this, location, message) }.distinct()
 }

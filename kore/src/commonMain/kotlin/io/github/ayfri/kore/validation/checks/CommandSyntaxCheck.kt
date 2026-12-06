@@ -36,21 +36,6 @@ private fun SyntaxFailure.message(): String {
 	return "column $column: expected $alternatives, found $actual$advice"
 }
 
-/** The report about a pack made for other versions of the game, `null` when its [packMcMeta] may be for the targeted one. */
-private fun CommandSyntaxCheck.otherVersionDiagnostic(packMcMeta: String): Diagnostic? {
-	val formats = supportedDataFormats(packMcMeta) ?: return null
-	val current = DataPack.DEFAULT_PACK_FORMAT.major
-	if (current in formats) return null
-
-	return Diagnostic(
-		this,
-		DiagnosticLocation(PACK_MCMETA, ResourceKinds.ROOT_FILE),
-		"declares data formats ${formats.first}-${formats.last}, which don't include $current (Minecraft $MINECRAFT_VERSION), " +
-			"so the command syntax isn't checked",
-		Severity.INFO,
-	)
-}
-
 /**
  * Reports a command the command tree of the game can't read, which makes the game drop the whole function when it loads, and a
  * function whose last line is continued with `\`. The column counts in the line with its continuations joined and its indent
@@ -73,7 +58,11 @@ data object CommandSyntaxCheck : PackCheck {
 	override val id = "command-syntax"
 
 	override fun check(index: PackIndex): List<Diagnostic> {
-		index.packMcMeta?.let { otherVersionDiagnostic(it) }?.let { return listOf(it) }
+		index.otherVersionFormats?.let { formats ->
+			val message = "declares data formats ${formats.first}-${formats.last}, which don't include ${DataPack.DEFAULT_PACK_FORMAT.major} " +
+				"(Minecraft $MINECRAFT_VERSION), so the command syntax isn't checked"
+			return listOf(Diagnostic(this, DiagnosticLocation(PACK_MCMETA, ResourceKinds.ROOT_FILE), message, Severity.INFO))
+		}
 
 		return index.functionLines.mapNotNull { (function, line, parsed) ->
 			val isContinuedAtEnd = line === function.logicalLines.last() && function.isContinuedAtEnd()

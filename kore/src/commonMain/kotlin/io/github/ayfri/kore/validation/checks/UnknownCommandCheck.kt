@@ -1,7 +1,5 @@
 package io.github.ayfri.kore.validation.checks
 
-import io.github.ayfri.kore.DataPack
-import io.github.ayfri.kore.generated.DEFAULT_PACK_FORMAT
 import io.github.ayfri.kore.generated.MINECRAFT_VERSION
 import io.github.ayfri.kore.validation.Diagnostic
 import io.github.ayfri.kore.validation.DiagnosticLocation
@@ -27,14 +25,9 @@ data object UnknownCommandCheck : PackCheck {
 	override val defaultSeverity = Severity.OFF
 	override val id = "unknown-command"
 
-	override fun check(index: PackIndex): List<Diagnostic> {
-		val formats = index.packMcMeta?.let(::supportedDataFormats)
-		if (formats != null && DataPack.DEFAULT_PACK_FORMAT.major !in formats) return emptyList()
-
-		return index.functionLines.mapNotNull { (function, line, parsed) ->
-			val failure = parsed.failure?.takeIf { it.isUnknownCommand } ?: return@mapNotNull null
-			val message = "column ${failure.column}: unknown command `${failure.found}` in Minecraft $MINECRAFT_VERSION${failure.hint}"
-			Diagnostic(this, DiagnosticLocation(function.id, ResourceKinds.FUNCTION, line.number), message)
-		}
+	override fun check(index: PackIndex) = if (index.otherVersionFormats != null) emptyList() else index.functionLines.mapNotNull { (function, line, parsed) ->
+		val failure = parsed.failure?.takeIf { it.isUnknownCommand } ?: return@mapNotNull null
+		val message = "column ${failure.column}: unknown command `${failure.found}` in Minecraft $MINECRAFT_VERSION${failure.hint}"
+		Diagnostic(this, DiagnosticLocation(function.id, ResourceKinds.FUNCTION, line.number), message)
 	}
 }

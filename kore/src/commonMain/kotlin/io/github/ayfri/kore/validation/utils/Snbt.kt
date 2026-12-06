@@ -41,9 +41,10 @@ internal fun snbtCompounds(text: String): List<SnbtCompound> {
 	while (index < text.length) {
 		when (val char = text[index]) {
 			'"', '\'' -> {
-				val end = closingQuote(text, index) ?: break
-				frames.lastOrNull()?.value = unescape(text.substring(index + 1, end))
-				index = end
+				val reader = CommandReader(text).apply { cursor = index + 1 }
+				if (!reader.skipQuoted(char)) break
+				frames.lastOrNull()?.value = unescape(text.substring(index + 1, reader.cursor - 1))
+				index = reader.cursor - 1
 			}
 
 			'{', '[' -> {
@@ -78,19 +79,6 @@ internal fun snbtCompounds(text: String): List<SnbtCompound> {
 	}
 
 	return compounds
-}
-
-private fun closingQuote(text: String, open: Int): Int? {
-	var index = open + 1
-	while (index < text.length) {
-		when (text[index]) {
-			'\\' -> index++
-			text[open] -> return index
-		}
-		index++
-	}
-
-	return null
 }
 
 /** The text of a quoted string, `null` for an escape such as `\n` or `A` that this doesn't decode. */

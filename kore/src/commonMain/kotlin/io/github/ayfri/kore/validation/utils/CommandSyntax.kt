@@ -130,7 +130,6 @@ internal class CommandSyntax(private val tree: CommandTree) {
 			return true
 		}
 
-		/** Records that [node] was expected at [position]. */
 		private fun failNode(position: Int, node: Int) {
 			if (isRecording && fail(position, label(node)) && tree.isLiteral(node)) literals += tree.name(node)
 		}

@@ -43,6 +43,5 @@ internal object VanillaIds {
 		).mapValues { (_, paths) -> paths.split(' ').toSet() }
 	}
 
-	/** The paths of the game for [kind]. */
 	operator fun get(kind: String) = byKind.getValue(kind)
 }

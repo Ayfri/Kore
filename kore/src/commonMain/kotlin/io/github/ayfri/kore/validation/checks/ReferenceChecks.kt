@@ -5,6 +5,8 @@ import io.github.ayfri.kore.validation.PackCheck
 import io.github.ayfri.kore.validation.PackIndex
 import io.github.ayfri.kore.validation.ResourceKinds
 import io.github.ayfri.kore.validation.Severity
+import io.github.ayfri.kore.validation.utils.kindLabel
+import io.github.ayfri.kore.validation.utils.shownId
 import io.github.ayfri.kore.validation.utils.undefinedHint
 
 /**
@@ -32,10 +34,7 @@ data object UndefinedReferenceCheck : PackCheck {
 	override fun check(index: PackIndex) = index.references.filter { (reference, _) -> reference.isRequired && index.isMissing(reference.kind, reference.id) }
 		.map { (reference, location) ->
 			val (_, id, kind) = reference
-			val isTag = kind.startsWith("tags/")
-			val label = kind.removePrefix("tags/").replace('_', ' ') + if (isTag) " tag" else ""
-			val shown = if (isTag) "#$id" else id
-			val use = if (kind == ResourceKinds.FUNCTION) "calls `$shown`" else "uses the $label `$shown`"
+			val use = if (kind == ResourceKinds.FUNCTION) "calls `$id`" else "uses the ${kindLabel(kind)} `${shownId(kind, id)}`"
 			Diagnostic(this, location, "$use, which the pack never defines${index.undefinedHint(kind, id)}")
 		}.distinct()
 }

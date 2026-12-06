@@ -1,7 +1,5 @@
 package io.github.ayfri.kore.validation.checks
 
-import io.github.ayfri.kore.DataPack
-import io.github.ayfri.kore.generated.DEFAULT_PACK_FORMAT
 import io.github.ayfri.kore.generated.MINECRAFT_VERSION
 import io.github.ayfri.kore.validation.Diagnostic
 import io.github.ayfri.kore.validation.PackCheck
@@ -9,6 +7,9 @@ import io.github.ayfri.kore.validation.PackIndex
 import io.github.ayfri.kore.validation.Severity
 import io.github.ayfri.kore.validation.utils.VanillaIds
 import io.github.ayfri.kore.validation.utils.didYouMean
+import io.github.ayfri.kore.validation.utils.isTag
+import io.github.ayfri.kore.validation.utils.kindLabel
+import io.github.ayfri.kore.validation.utils.shownId
 
 /**
  * A `minecraft:` id, or one without a namespace, that the game doesn't have, where only a block, an item, an entity type or a mob
@@ -33,21 +34,16 @@ data object UnknownVanillaIdCheck : PackCheck {
 	override val id = "unknown-vanilla-id"
 
 	override fun check(index: PackIndex): List<Diagnostic> {
-		val formats = index.packMcMeta?.let(::supportedDataFormats)
-		if (formats != null && DataPack.DEFAULT_PACK_FORMAT.major !in formats) return emptyList()
-
+		if (index.otherVersionFormats != null) return emptyList()
 		val candidates = mutableMapOf<String, List<String>>()
 
 		return index.registryIds.mapNotNull { (id, location) ->
-			val isTag = id.kind.startsWith("tags/")
-			val shown = "${if (isTag) "#" else ""}minecraft:${id.path}"
-			if (id.path in VanillaIds[id.kind] || isTag && index.isDefined(id.kind, "minecraft:${id.path}")) return@mapNotNull null
+			val fullId = "minecraft:${id.path}"
+			if (id.path in VanillaIds[id.kind] || isTag(id.kind) && index.isDefined(id.kind, fullId)) return@mapNotNull null
 
-			val hint = didYouMean(shown, candidates.getOrPut(id.kind) {
-				VanillaIds[id.kind].map { "${if (isTag) "#" else ""}minecraft:$it" }
-			})
-			val label = id.kind.removePrefix("tags/").replace('_', ' ') + if (isTag) " tag" else ""
-			Diagnostic(this, location, "uses the $label `$shown`, which doesn't exist in Minecraft $MINECRAFT_VERSION$hint")
+			val shown = shownId(id.kind, fullId)
+			val hint = didYouMean(shown, candidates.getOrPut(id.kind) { VanillaIds[id.kind].map { shownId(id.kind, "minecraft:$it") } })
+			Diagnostic(this, location, "uses the ${kindLabel(id.kind)} `$shown`, which doesn't exist in Minecraft $MINECRAFT_VERSION$hint")
 		}
 	}
 }

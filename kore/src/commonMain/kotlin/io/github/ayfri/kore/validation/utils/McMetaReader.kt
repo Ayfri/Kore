@@ -50,11 +50,30 @@ internal fun readRange(element: JsonElement): IntRange? {
 /** The value of [key], a `null` one counting as absent like in the game. */
 internal fun JsonObject.field(key: String) = get(key)?.takeUnless { it is JsonNull }
 
+internal fun JsonObject.minFormat() = field("min_format")?.let { readFormat(it, 0) }
+
+internal fun JsonObject.maxFormat() = field("max_format")?.let { readFormat(it, Int.MAX_VALUE) }
+
+/**
+ * The majors of the data formats the `pack.mcmeta` [content] declares, from its `min_format` and `max_format`, else its
+ * `supported_formats`, else its `pack_format`. `null` when they can't be read.
+ * ```
+ * supportedDataFormats("""{"pack":{"pack_format":48,"supported_formats":[48,81]}}""") // 48..81
+ * ```
+ */
+internal fun supportedDataFormats(content: String): IntRange? {
+	val section = (parsePackMcMeta(content).json as? JsonObject)?.get("pack") as? JsonObject ?: return null
+	val min = section.minFormat()
+	val max = section.maxFormat()
+	if (min != null && max != null) return (min.major..max.major).takeUnless { it.isEmpty() }
+	return (section.field("supported_formats") ?: section.field("pack_format"))?.let(::readRange)
+}
+
 /** An entry of `overlays.entries`, [min], [max] and [formats] being `null` when missing or unreadable. */
 internal class Overlay(private val json: JsonObject) {
-	val directory = (json.field("directory") as? JsonPrimitive)?.takeIf { it.isString }?.content
-	val min = json.field("min_format")?.let { readFormat(it, 0) }
-	val max = json.field("max_format")?.let { readFormat(it, Int.MAX_VALUE) }
+	val directory = json.field("directory").string()
+	val min = json.minFormat()
+	val max = json.maxFormat()
 	val formats = json.field("formats")?.let(::readRange)
 
 	/**

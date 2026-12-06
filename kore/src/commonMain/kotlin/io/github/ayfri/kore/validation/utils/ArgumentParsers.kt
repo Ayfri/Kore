@@ -2,7 +2,6 @@ package io.github.ayfri.kore.validation.utils
 
 import kotlin.math.roundToInt
 
-/** Reads one argument of a command. */
 internal fun interface ArgumentParser {
 	/**
 	 * Moves [reader] past the argument and returns `null`, else returns what was expected, the cursor being on what is wrong.
@@ -28,26 +27,30 @@ private fun parseInteger(text: String) = text.toIntOrNull()?.toDouble()
 /* Going through the bits rounds to a float on JavaScript too, where `toFloat()` keeps the precision of a double. */
 private fun toFloatPrecision(value: Double) = Float.fromBits(value.toFloat().toRawBits()).toDouble()
 
-private fun number(expected: String, parse: (String) -> Double?, round: (Double) -> Double = { it }) = ArgumentParser { reader, props ->
+/** A parser that puts the cursor back where the argument starts when it can't read it. */
+private fun rewinding(read: (CommandReader, Map<String, String>) -> String?) = ArgumentParser { reader, props ->
 	val start = reader.cursor
+	read(reader, props)?.also { reader.cursor = start }
+}
+
+private fun number(expected: String, parse: (String) -> Double?, round: (Double) -> Double = { it }) = rewinding { reader, props ->
 	val value = parse(reader.readNumber())?.let(round)
 	val min = props["min"]
 	val max = props["max"]
 
-	val error = when {
+	when {
 		value == null -> expected
 		min != null && value < round(min.toDouble()) -> "$expected of at least $min"
 		max != null && value > round(max.toDouble()) -> "$expected of at most $max"
 		else -> null
 	}
-	if (error != null) reader.cursor = start
-	error
 }
 
-private val bool = ArgumentParser { reader, _ ->
-	val start = reader.cursor
-	val value = reader.readString()
-	if (value == "true" || value == "false") null else "a boolean".also { reader.cursor = start }
+private val bool = rewinding { reader, _ ->
+	when (reader.readString()) {
+		"false", "true" -> null
+		else -> "a boolean"
+	}
 }
 
 /* The game takes an empty word too, the name of an objective or a team only being looked up when the command runs. */
@@ -56,17 +59,17 @@ private val word = ArgumentParser { reader, _ ->
 	null
 }
 
+private val rest = ArgumentParser { reader, _ ->
+	reader.cursor = reader.string.length
+	null
+}
+
 private val string = ArgumentParser { reader, props ->
 	when (props["type"]) {
-		"greedy" -> null.also { reader.cursor = reader.string.length }
+		"greedy" -> rest.read(reader, props)
 		"phrase" -> if (reader.readString() == null) "a valid quoted string" else null
 		else -> word.read(reader, props)
 	}
-}
-
-private val message = ArgumentParser { reader, _ ->
-	reader.cursor = reader.string.length
-	null
 }
 
 private fun CommandReader.readBalancedData(countsParentheses: Boolean = true) =
@@ -77,13 +80,11 @@ private fun CommandReader.readBalancedData(countsParentheses: Boolean = true) =
  * [requiresBalance] is set, else it takes the rest of the line. Extra spaces before it pass, the SNBT grammar of the game
  * skipping them in front of a text component or a tag.
  */
-private fun token(requiresBalance: Boolean = false, countsParentheses: Boolean = true) = ArgumentParser { reader, _ ->
+private fun token(requiresBalance: Boolean = false, countsParentheses: Boolean = true) = ArgumentParser { reader, props ->
 	reader.skipWhitespace()
 	if (!reader.canRead()) return@ArgumentParser "an argument"
 	val error = reader.readBalancedData(countsParentheses)
-	if (error == null || requiresBalance) return@ArgumentParser error
-	reader.cursor = reader.string.length
-	null
+	if (error == null || requiresBalance) error else rest.read(reader, props)
 }
 
 private val anyToken = token()
@@ -109,15 +110,14 @@ private fun Char.isIdentifierChar() = this in '0'..'9' || this in 'a'..'z' || th
  * An id like `a:b/c`, with a leading `#` for a tag when [allowsTag] is set. Whether it exists isn't checked. The game reads
  * an empty one as `minecraft:`.
  */
-private fun identifier(allowsTag: Boolean = false) = ArgumentParser { reader, _ ->
-	val start = reader.cursor
+private fun identifier(allowsTag: Boolean = false) = rewinding { reader, _ ->
 	if (allowsTag && reader.isAt('#')) reader.skip()
 	val id = reader.readWhile { it.isIdentifierChar() }
 	val separator = id.indexOf(':')
 	val namespace = id.take(separator.coerceAtLeast(0))
 	val isValid = namespace != ".." && '/' !in namespace && ':' !in id.substring(separator + 1)
 
-	if (isValid && (!reader.canRead() || reader.peek() == ' ')) null else "an id".also { reader.cursor = start }
+	if (isValid && (!reader.canRead() || reader.peek() == ' ')) null else "an id"
 }
 
 /** A bound of a range, which ends before the `..` separating it from the other one. */
@@ -128,8 +128,7 @@ private fun CommandReader.readBound(): String {
 }
 
 /** A range like `1`, `1..`, `..5` or `1..5`. */
-private fun range(expected: String, parse: (String) -> Double?) = ArgumentParser { reader, _ ->
-	val start = reader.cursor
+private fun range(expected: String, parse: (String) -> Double?) = rewinding { reader, _ ->
 	val min = reader.readBound()
 	val isRange = reader.string.startsWith("..", reader.cursor)
 	if (isRange) reader.cursor += 2
@@ -137,44 +136,36 @@ private fun range(expected: String, parse: (String) -> Double?) = ArgumentParser
 
 	val low = parse(min)
 	val high = parse(max)
-	val error = when {
+	when {
 		min.isEmpty() && max.isEmpty() -> expected
 		min.isNotEmpty() && low == null || max.isNotEmpty() && high == null -> expected
 		low != null && high != null && low > high -> "$expected with its minimum first"
 		else -> null
 	}
-	if (error != null) reader.cursor = start
-	error
 }
 
 /* A time is a float followed by its unit, and its bound applies to the ticks it rounds to. */
-private val time = ArgumentParser { reader, props ->
-	val start = reader.cursor
+private val time = rewinding { reader, props ->
 	val value = parseDecimal(reader.readNumber())?.let(::toFloatPrecision)
 	val unit = timeUnits[reader.readUnquotedString()]
 	val min = props["min"]?.toInt()
 
-	val error = when {
+	when {
 		value == null -> "a time"
 		unit == null -> "a time in `d`, `s` or `t`"
 		min != null && toFloatPrecision(value * unit).toFloat().roundToInt() < min -> "a time of $min or more ticks"
 		else -> null
 	}
-	if (error != null) reader.cursor = start
-	error
 }
 
 /** A word among fixed ones, [readWord] telling where it ends. */
-private fun choice(expected: String, values: Set<String>, readWord: CommandReader.() -> String) = ArgumentParser { reader, _ ->
-	val start = reader.cursor
-	if (reader.readWord() in values) null else expected.also { reader.cursor = start }
-}
+private fun choice(expected: String, values: Set<String>, readWord: CommandReader.() -> String) =
+	rewinding { reader, _ -> if (reader.readWord() in values) null else expected }
 
 /* Any of `x`, `y` and `z`, once each. */
-private val swizzle = ArgumentParser { reader, _ ->
-	val start = reader.cursor
+private val swizzle = rewinding { reader, _ ->
 	val axes = reader.readUntilSpace()
-	if (axes.all { it in "xyz" } && axes.toSet().size == axes.length) null else "axes among `x`, `y` and `z`".also { reader.cursor = start }
+	if (axes.all { it in "xyz" } && axes.toSet().size == axes.length) null else "axes among `x`, `y` and `z`"
 }
 
 /** The options the game takes once, and the ones taking a positive value once, then only negated ones (`team=!a,team=!b`) or, for `type`, tags. */
@@ -217,25 +208,16 @@ private fun CommandReader.readSelector(isSingle: Boolean, isPlayersOnly: Boolean
 	val repeated = options.groupBy({ it.first }, { it.second }).entries.firstOrNull { (key, values) ->
 		values.size > 1 && (key in onceOptions || key in invertableOptions && values.any { !it.startsWith('!') && !(key == "type" && it.startsWith('#')) })
 	}?.key
-	if (repeated != null) {
-		cursor = start
-		return "no second `$repeated` option"
-	}
-
 	/* `@a` and `@e` select everything without a `limit`, the others one entity unless a `limit` raises it. */
 	val maxResults = options.firstOrNull { it.first == "limit" }?.second?.toIntOrNull() ?: if (type == 'a' || type == 'e') Int.MAX_VALUE else 1
-	if (isSingle && maxResults > 1) {
-		cursor = start
-		return "a single entity (`limit=1`)"
-	}
-
 	val selectsPlayers = type in "aprs" || options.any { (key, value) -> key in playerOptions || key == "type" && value.removePrefix("minecraft:") == "player" }
-	if (isPlayersOnly && !selectsPlayers) {
-		cursor = start
-		return "a selector of players only (`@a`, `@p`, `@r`, `@s` or `type=player`)"
-	}
 
-	return null
+	return when {
+		repeated != null -> "no second `$repeated` option"
+		isSingle && maxResults > 1 -> "a single entity (`limit=1`)"
+		isPlayersOnly && !selectsPlayers -> "a selector of players only (`@a`, `@p`, `@r`, `@s` or `type=player`)"
+		else -> null
+	}?.also { cursor = start }
 }
 
 private val entity = ArgumentParser { reader, props ->
@@ -314,7 +296,7 @@ private val parsers = mapOf(
 	"minecraft:loot_modifier" to idOrData,
 	"minecraft:loot_predicate" to idOrData,
 	"minecraft:loot_table" to idOrData,
-	"minecraft:message" to message,
+	"minecraft:message" to rest,
 	"minecraft:nbt_compound_tag" to compoundTag,
 	"minecraft:nbt_path" to token(requiresBalance = true, countsParentheses = false),
 	"minecraft:nbt_tag" to structured,

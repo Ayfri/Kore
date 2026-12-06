@@ -1,14 +1,15 @@
 package io.github.ayfri.kore.validation
 
+import io.github.ayfri.kore.DataPack
+import io.github.ayfri.kore.generated.DEFAULT_PACK_FORMAT
 import io.github.ayfri.kore.utils.LogicalLine
 import io.github.ayfri.kore.utils.logicalLines
 import io.github.ayfri.kore.validation.utils.CommandSyntax
 import io.github.ayfri.kore.validation.utils.CommandTree
 import io.github.ayfri.kore.validation.utils.ParsedLine
-import io.github.ayfri.kore.validation.utils.Reference
-import io.github.ayfri.kore.validation.utils.RegistryId
 import io.github.ayfri.kore.validation.utils.ResourceScanner
-import io.github.ayfri.kore.validation.utils.Symbol
+import io.github.ayfri.kore.validation.utils.isTag
+import io.github.ayfri.kore.validation.utils.supportedDataFormats
 import kotlinx.serialization.json.JsonElement
 
 /**
@@ -90,7 +91,6 @@ class PackIndex internal constructor(
 	/** The JSON files the game can't read as they are, with what is wrong. */
 	internal val invalidJson: List<Pair<DiagnosticLocation, String>>,
 ) {
-	/** The [functions] by id. */
 	internal val functionsById: Map<String, ValidatedFunction> = functions.associateBy { it.id }
 
 	/**
@@ -99,7 +99,7 @@ class PackIndex internal constructor(
 	 * usual way to hook into its namespace. Overlays don't count either.
 	 */
 	internal val ownNamespaces: Set<String> by lazy {
-		val namespaces = definedIds.filterKeys { !it.startsWith("tags/") }.values.flatMapTo(mutableSetOf()) { ids ->
+		val namespaces = definedIds.filterKeys { !isTag(it) }.values.flatMapTo(mutableSetOf()) { ids ->
 			ids.map { it.substringBefore(':', "minecraft") }
 		}
 		namespaces - "minecraft" - externalNamespaces
@@ -119,25 +119,25 @@ class PackIndex internal constructor(
 			resources.map { DiagnosticLocation(it.id, it.kind) to ResourceScanner.scan(it, syntax::parse) }
 	}
 
+	private fun <T> located(select: (ParsedLine) -> List<T>) = uses.flatMap { (location, parsed) -> select(parsed).map { it to location } }
+
 	/** Every id the [functions], then the [resources], call or use, once per place writing it. */
-	internal val references: List<Pair<Reference, DiagnosticLocation>> by lazy {
-		uses.flatMap { (location, parsed) -> parsed.references.map { it to location } }.distinct()
-	}
+	internal val references by lazy { located(ParsedLine::references).distinct() }
 
 	/** What the [functions], then the commands of the [resources], write in a shape the targeted version no longer reads. */
-	internal val outdatedShapes: List<Pair<String, DiagnosticLocation>> by lazy {
-		uses.flatMap { (location, parsed) -> parsed.outdatedShapes.map { it to location } }
-	}
+	internal val outdatedShapes by lazy { located(ParsedLine::outdatedShapes) }
 
 	/** Every id of the game the [functions], then the [resources], name where only a block, an item, an entity type or a mob effect can be. */
-	internal val registryIds: List<Pair<RegistryId, DiagnosticLocation>> by lazy {
-		uses.flatMap { (location, parsed) -> parsed.registryIds.map { it to location } }.distinct()
-	}
+	internal val registryIds by lazy { located(ParsedLine::registryIds).distinct() }
 
 	/** The objectives, teams and bossbars the [functions], then the [resources], create or use, with where they are written. */
-	internal val symbols: List<Pair<Symbol, DiagnosticLocation>> by lazy {
-		uses.flatMap { (location, parsed) -> parsed.symbols.map { it to location } }
-	}
+	internal val symbols by lazy { located(ParsedLine::symbols) }
+
+	/**
+	 * The data formats the `pack.mcmeta` declares when they don't include the targeted one, `null` otherwise: the checks reading
+	 * commands for the targeted version then report nothing.
+	 */
+	internal val otherVersionFormats by lazy { packMcMeta?.let(::supportedDataFormats)?.takeIf { DataPack.DEFAULT_PACK_FORMAT.major !in it } }
 
 	/** Whether the pack, one of its overlays or a known pack defines the [id] (without the `#` of a tag) in the data folder [kind]. */
 	fun isDefined(kind: String, id: String) = id in definedIds[kind].orEmpty() || id in otherIds[kind].orEmpty()

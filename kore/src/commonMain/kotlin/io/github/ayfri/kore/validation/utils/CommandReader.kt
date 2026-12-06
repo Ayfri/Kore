@@ -1,12 +1,14 @@
 package io.github.ayfri.kore.validation.utils
 
+/** Whether this character can be part of an unquoted Brigadier string. */
+internal fun Char.isUnquotedChar() = this in '0'..'9' || this in 'A'..'Z' || this in 'a'..'z' || this in "_.+-"
+
 /** A cursor over a command, reading it like Brigadier's `StringReader`. */
 internal class CommandReader(val string: String) {
 	var cursor = 0
 
 	fun canRead() = cursor < string.length
 
-	/** Whether the next character is [char]. */
 	fun isAt(char: Char) = canRead() && string[cursor] == char
 
 	fun isAtQuote() = isAt('"') || isAt('\'')
@@ -42,7 +44,7 @@ internal class CommandReader(val string: String) {
 	/** A quoted string when it starts with a quote, else an unquoted one. `null` for a quoted string that can't be read. */
 	fun readString() = if (isAtQuote()) readQuotedString() else readUnquotedString()
 
-	fun readUnquotedString() = readWhile { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' || it == '_' || it == '-' || it == '.' || it == '+' }
+	fun readUnquotedString() = readWhile { it.isUnquotedChar() }
 
 	fun readUntilSpace() = readWhile { it != ' ' }
 
@@ -86,7 +88,8 @@ internal class CommandReader(val string: String) {
 		readWhile { it.isWhitespace() }
 	}
 
-	private fun skipQuoted(quote: Char): Boolean {
+	/** Moves past the closing [quote] of a string whose opening one was just read, returns `false` when it never closes. */
+	fun skipQuoted(quote: Char): Boolean {
 		while (canRead()) {
 			when (read()) {
 				'\\' -> cursor++

@@ -40,30 +40,25 @@ internal object ResourceScanner {
 		val symbols = mutableListOf<Symbol>()
 
 		/** Reports [element] when it is an ID, or each of its elements that is one when it is a list, `#` ones being [tagKind] tags. */
-		fun ids(kind: String, element: JsonElement?, tagKind: String? = null, isRequired: Boolean = true) {
-			(element as? JsonArray ?: listOfNotNull(element)).mapNotNull { it.string() }.forEach {
-				if (tagKind != null && it.startsWith('#')) references += Reference(null, it.drop(1), tagKind, isRequired)
-				else if (namespacedIdToken.matches(it)) references += Reference(null, it, kind, isRequired)
-			}
+		fun ids(kind: String, element: JsonElement?, tagKind: String? = null, isRequired: Boolean = true) = strings(element).forEach {
+			if (tagKind != null && it.startsWith('#')) references += Reference(null, it.drop(1), tagKind, isRequired)
+			else if (namespacedIdToken.matches(it)) references += Reference(null, it, kind, isRequired)
 		}
 
 		val registryIds = mutableListOf<RegistryId>()
 
 		/** Reports [element], or each of its elements when it is a list, as an id of the registry [kind]. */
-		fun registry(kind: String, element: JsonElement?) {
-			(element as? JsonArray ?: listOfNotNull(element)).mapNotNull { it.string() }.forEach { word ->
-				registryId(kind, word)?.let { registryIds += it }
-			}
-		}
+		fun registry(kind: String, element: JsonElement?) = strings(element).forEach { word -> registryId(kind, word)?.let { registryIds += it } }
 
 		val root = resource.json as? JsonObject
 		val rewards = root?.get("rewards") as? JsonObject
 
-		tagRegistries[resource.kind]?.let { kind ->
-			(root?.get("values") as? JsonArray)?.forEach { value ->
-				val entry = value as? JsonObject
-				if ((entry?.get("required") as? JsonPrimitive)?.content != "false") registry(kind, entry?.get("id") ?: value)
-			}
+		if (isTag(resource.kind)) (root?.get("values") as? JsonArray)?.forEach { value ->
+			val entry = value as? JsonObject
+			val id = entry?.get("id") ?: value
+			val isRequired = (entry?.get("required") as? JsonPrimitive)?.content != "false"
+			if (resource.kind == ResourceKinds.FUNCTION_TAG) ids(ResourceKinds.FUNCTION, id, ResourceKinds.FUNCTION_TAG, isRequired)
+			tagRegistries[resource.kind]?.let { if (isRequired) registry(it, id) }
 		}
 
 		if (resource.kind == ResourceKinds.RECIPE && root?.get("type").string()?.removePrefix("minecraft:")?.contains(':') == false) {
@@ -72,19 +67,11 @@ internal object ResourceScanner {
 			(root?.get("key") as? JsonObject)?.values?.forEach { registry("item", it) }
 		}
 
-		when (resource.kind) {
-			ResourceKinds.ADVANCEMENT -> {
-				ids(ResourceKinds.ADVANCEMENT, root?.get("parent"))
-				ids(ResourceKinds.FUNCTION, rewards?.get("function"))
-				ids(ResourceKinds.LOOT_TABLE, rewards?.get("loot"))
-				ids(ResourceKinds.RECIPE, rewards?.get("recipes"))
-			}
-
-			ResourceKinds.FUNCTION_TAG -> (root?.get("values") as? JsonArray)?.forEach { value ->
-				val entry = value as? JsonObject
-				val isRequired = (entry?.get("required") as? JsonPrimitive)?.content != "false"
-				ids(ResourceKinds.FUNCTION, entry?.get("id") ?: value, ResourceKinds.FUNCTION_TAG, isRequired)
-			}
+		if (resource.kind == ResourceKinds.ADVANCEMENT) {
+			ids(ResourceKinds.ADVANCEMENT, root?.get("parent"))
+			ids(ResourceKinds.FUNCTION, rewards?.get("function"))
+			ids(ResourceKinds.LOOT_TABLE, rewards?.get("loot"))
+			ids(ResourceKinds.RECIPE, rewards?.get("recipes"))
 		}
 
 		walk(resource.json) { json ->
@@ -154,5 +141,6 @@ internal object ResourceScanner {
 		}
 	}
 
-	private fun JsonElement?.string() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
+	/** The strings of [element], itself or the elements of a list. */
+	private fun strings(element: JsonElement?) = (element as? JsonArray ?: listOfNotNull(element)).mapNotNull { it.string() }
 }

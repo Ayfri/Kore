@@ -5,6 +5,14 @@ import kotlin.math.abs
 
 private const val MAX_EDITS = 2
 
+internal fun isTag(kind: String) = kind.startsWith("tags/")
+
+/** How a message names the data folder [kind], e.g. `loot table` or `block tag`. */
+internal fun kindLabel(kind: String) = kind.removePrefix("tags/").replace('_', ' ') + if (isTag(kind)) " tag" else ""
+
+/** The [id] of the data folder [kind] as a command writes it, with a `#` for a tag. */
+internal fun shownId(kind: String, id: String) = if (isTag(kind)) "#$id" else id
+
 /**
  * What the message about the missing [id] (without the `#` of a tag) of the data folder [kind] ends with: where its file is when it
  * sits in a folder the game no longer reads, else the closest of the defined ids that may be the one meant, nothing without any.
@@ -34,8 +42,7 @@ internal fun PackIndex.undefinedHint(kind: String, id: String): String {
 		(candidate to edits).takeIf { isMoved || edits <= MAX_EDITS }
 	}.minWithOrNull(compareBy({ it.second }, { it.first }))?.first ?: return ""
 
-	val prefix = if (kind.startsWith("tags/")) "#" else ""
-	return ", did you mean `$prefix$closest`?"
+	return ", did you mean `${shownId(kind, closest)}`?"
 }
 
 /**

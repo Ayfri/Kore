@@ -51,7 +51,7 @@ internal class ParsedLine(
 private val declarations = mapOf("bossbar add" to SymbolKind.BOSSBAR, "objectives add" to SymbolKind.OBJECTIVE, "team add" to SymbolKind.TEAM)
 
 /** Whether [name] is made of the characters of an unquoted word, so a quoted name, a macro variable or `*` is never taken for one. */
-private fun isName(name: String) = name.isNotEmpty() && name.all { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' || it in "_.+-" }
+private fun isName(name: String) = name.isNotEmpty() && name.all { it.isUnquotedChar() }
 
 private val registryKinds = mapOf("minecraft:advancement" to ResourceKinds.ADVANCEMENT, "minecraft:recipe" to ResourceKinds.RECIPE)
 

@@ -9,6 +9,8 @@ import io.github.ayfri.kore.validation.Severity
 import io.github.ayfri.kore.validation.utils.LAST_OLD_FORMAT
 import io.github.ayfri.kore.validation.utils.PACK_MCMETA
 import io.github.ayfri.kore.validation.utils.field
+import io.github.ayfri.kore.validation.utils.maxFormat
+import io.github.ayfri.kore.validation.utils.minFormat
 import io.github.ayfri.kore.validation.utils.parsePackMcMeta
 import io.github.ayfri.kore.validation.utils.readFormat
 import io.github.ayfri.kore.validation.utils.readRange
@@ -16,21 +18,6 @@ import kotlinx.serialization.json.JsonObject
 
 private const val IGNORED = "the game ignores the whole pack"
 private const val INCOMPATIBLE = "the game can't read the format of the pack and treats it as incompatible"
-
-/**
- * The majors of the data formats the `pack.mcmeta` [content] declares, from its `min_format` and `max_format`, else its
- * `supported_formats`, else its `pack_format`. `null` when they can't be read.
- * ```
- * supportedDataFormats("""{"pack":{"pack_format":48,"supported_formats":[48,81]}}""") // 48..81
- * ```
- */
-internal fun supportedDataFormats(content: String): IntRange? {
-	val section = (parsePackMcMeta(content).json as? JsonObject)?.get("pack") as? JsonObject ?: return null
-	val min = section.field("min_format")?.let { readFormat(it, 0) }
-	val max = section.field("max_format")?.let { readFormat(it, Int.MAX_VALUE) }
-	if (min != null && max != null) return (min.major..max.major).takeUnless { it.isEmpty() }
-	return (section.field("supported_formats") ?: section.field("pack_format"))?.let(::readRange)
-}
 
 /**
  * What is wrong with `min_format` and `max_format` in the `pack` [section], for a pack declaring a format above [LAST_OLD_FORMAT] or
@@ -41,8 +28,8 @@ private fun formatProblems(section: JsonObject): List<String> {
 		listOfNotNull(section.field("supported_formats")?.let(::readRange)?.last)
 	if (declared.isNotEmpty() && declared.all { it <= LAST_OLD_FORMAT }) return emptyList()
 
-	val min = section.field("min_format")?.let { readFormat(it, 0) }
-	val max = section.field("max_format")?.let { readFormat(it, Int.MAX_VALUE) }
+	val min = section.minFormat()
+	val max = section.maxFormat()
 
 	return buildList {
 		listOf("min_format" to min, "max_format" to max).forEach { (key, format) ->
