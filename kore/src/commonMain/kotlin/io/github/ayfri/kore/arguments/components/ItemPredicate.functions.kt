@@ -211,32 +211,14 @@ fun ItemPredicate.buildPartial(name: String, nbtBuilder: NbtCompoundBuilder.() -
 	this["~$name"] = nbt(nbtBuilder)
 }
 
-/**
- * Alias for [isPresent] - check if a component exists on an item.
- * Both `*[component]` and `*[component~{}]` are equivalent in Minecraft,
- * so this serializes as `*[component]` for brevity.
- *
- * Example:
- * ```kotlin
- * itemPredicate {
- *   existsPartial(ItemComponentTypes.INSTRUMENT)
- * }
- * ```
- * Will be serialized as: `*[instrument]`
- */
+@Deprecated(
+	"Use `isPresent`, `*[component~{}]` checks the same as `*[component]`. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("isPresent(component)"),
+)
 fun ItemPredicate.existsPartial(component: ItemComponentTypes) = isPresent(component)
 
-/**
- * Alias for [isPresent] - check if a component exists on an item.
- * Both `*[component]` and `*[component~{}]` are equivalent in Minecraft,
- * so this serializes as `*[component]` for brevity.
- *
- * Example:
- * ```kotlin
- * itemPredicate {
- *   existsPartial("instrument")
- * }
- * ```
- * Will be serialized as: `*[instrument]`
- */
+@Deprecated(
+	"Use `isPresent`, `*[component~{}]` checks the same as `*[component]`. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("isPresent(name)"),
+)
 fun ItemPredicate.existsPartial(name: String) = isPresent(name)

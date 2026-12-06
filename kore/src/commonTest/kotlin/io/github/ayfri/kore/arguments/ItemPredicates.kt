@@ -116,12 +116,6 @@ fun itemPredicatesTests() {
 	}
 	existenceTest.toString() assertsIs """*[instrument]"""
 
-	// Test existence check with existsPartial (alias for isPresent, outputs *[component])
-	val existsPartialTest = itemPredicate {
-		existsPartial(ItemComponentTypes.INSTRUMENT)
-	}
-	existsPartialTest.toString() assertsIs """*[instrument]"""
-
 	// Test multiple existence checks
 	val multipleExistenceTest = itemPredicate {
 		isPresent(ItemComponentTypes.INSTRUMENT, ItemComponentTypes.DAMAGE)
