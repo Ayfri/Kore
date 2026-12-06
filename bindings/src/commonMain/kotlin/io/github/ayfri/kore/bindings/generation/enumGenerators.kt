@@ -147,117 +147,17 @@ fun generateFunctionsEnumTree(
 	packageName: String,
 	datapackObjectName: String,
 	namespace: String,
-): KtTypeSpec {
-	val selfRef = KtRef(packageName, "$datapackObjectName.Functions")
-	val sealedInterface = MutableTypeNode(
-		kind = KtTypeKind.INTERFACE,
-		name = "Functions",
-		modifiers = setOf(KtModifier.SEALED),
-		superinterfaces = listOf(functionArgumentRef),
-	)
-	val functionPaths = functions.map { it.id.substringAfter(":") }
-	sealedInterface.properties += createNamespaceProperty(namespace, useGetter = true)
-	sealedInterface.properties += createNameProperty()
-	sealedInterface.properties += createFunctionDirectoryProperty()
-
-	// Allocate directory names before function names so a directory keeps the concise name when
-	// `foo.mcfunction` and `foo/...` coexist. The function then becomes `FooFunction`.
-	val directories = buildSet {
-		functionPaths.forEach { path ->
-			val segments = path.split(separator)
-			for (index in 1 until segments.size) add(segments.take(index).joinToString(separator))
-		}
-	}
-	val scopeAllocators = mutableMapOf<String, KotlinNameAllocator>()
-	fun scopeAllocator(path: String) = scopeAllocators.getOrPut(path) { KotlinNameAllocator() }
-	fun parentPath(path: String) = path.substringBeforeLast(separator, "")
-
-	val directoryNames = mutableMapOf<String, String>()
-	directories.sortedWith(compareBy<String>({ it.count { char -> char.toString() == separator } }, { it })).forEach { path ->
-		val preferredName = path.substringAfterLast(separator).kotlinTypeName()
-		directoryNames[path] = scopeAllocator(parentPath(path)).allocate(preferredName, "Group")
-	}
-
-	val functionNames = mutableMapOf<String, String>()
-	functions.sortedBy(Function::id).forEach { function ->
-		val path = function.id.substringAfter(":")
-		val parent = parentPath(path)
-		val isTopLevel = parent.isEmpty()
-		val preferredName = if (isTopLevel) {
-			path.kotlinTypeName()
-		} else {
-			path.substringAfterLast(separator).kotlinEnumName()
-		}
-		val collisionSuffix = if (isTopLevel) "Function" else "_FUNCTION"
-		functionNames[function.id] = scopeAllocator(parent).allocate(preferredName, collisionSuffix)
-	}
-
-	data class FunctionEnumGroup(
-		val node: MutableTypeNode,
-		val entries: MutableList<Pair<String, String>> = mutableListOf(),
-	)
-
-	val rootFunctions = mutableListOf<KtTypeSpec>()
-	val functionGroups = mutableMapOf<String, FunctionEnumGroup>()
-	functions.forEach { function ->
-		val path = function.id.substringAfter(":")
-		val parent = parentPath(path)
-		val kotlinName = functionNames.getValue(function.id)
-
-		if (parent.isEmpty()) {
-			rootFunctions += KtTypeSpec(
-				kind = KtTypeKind.OBJECT,
-				name = kotlinName,
-				modifiers = setOf(KtModifier.DATA),
-				superinterfaces = listOf(selfRef),
-				functions = listOf(
-					KtFunSpec(
-						name = "asId",
-						modifiers = setOf(KtModifier.OVERRIDE),
-						returnType = stringRef,
-						statements = listOf("return \"\$NAMESPACE:$path\""),
-					)
-				),
-			)
-		} else {
-			val group = functionGroups.getOrPut(parent) {
-				FunctionEnumGroup(
-					MutableTypeNode(
-						kind = KtTypeKind.ENUM,
-						name = directoryNames.getValue(parent),
-						annotations = listOf(createSerializableAnnotation()),
-						superinterfaces = listOf(selfRef),
-					)
-				)
-			}
-			group.node.enumConstants += kotlinName
-			group.entries += kotlinName to path
-		}
-	}
-	functionGroups.values.forEach { group -> group.node.functions += createMappedAsIdFunction(group.entries) }
-
-	// A directory with direct functions is an enum; a directory used only for nesting is a plain
-	// container object and must not pretend to be a callable function itself.
-	val directoryNodes = directories.associateWithTo(mutableMapOf()) { path ->
-		functionGroups[path]?.node ?: MutableTypeNode(
-			kind = KtTypeKind.OBJECT,
-			name = directoryNames.getValue(path),
-			modifiers = setOf(KtModifier.DATA),
-		)
-	}
-	directories.sortedWith(compareByDescending<String> { it.count { char -> char.toString() == separator } }.thenBy { it })
-		.forEach { path ->
-			val parent = parentPath(path)
-			if (parent.isNotEmpty()) directoryNodes.getValue(parent).nestedTypes += directoryNodes.getValue(path).build()
-		}
-
-	directories.filter { parentPath(it).isEmpty() }.sorted().forEach { path ->
-		sealedInterface.nestedTypes += directoryNodes.getValue(path).build()
-	}
-	sealedInterface.nestedTypes += rootFunctions
-
-	return sealedInterface.build()
-}
+): KtTypeSpec = MutableTypeNode(
+	kind = KtTypeKind.INTERFACE,
+	name = "Functions",
+	modifiers = setOf(KtModifier.SEALED),
+	superinterfaces = listOf(functionArgumentRef),
+).apply {
+	properties += createNamespaceProperty(namespace, useGetter = true)
+	properties += createNameProperty()
+	properties += createFunctionDirectoryProperty()
+	addEnumTree(functions.map(Function::id), separator, "Function", listOf(KtRef(packageName, "$datapackObjectName.Functions")))
+}.build()
 
 /**
  * Generates a nested enum tree for resources with subdirectories.
@@ -269,111 +169,16 @@ fun generateResourceEnumTree(
 	packageName: String,
 	datapackObjectName: String,
 	namespace: String,
-): KtTypeSpec {
-	val supertypeRef = typeInfo.argument
-	val selfRef = KtRef(packageName, "$datapackObjectName.${typeInfo.pluralName}")
-
-	val sealedInterface = MutableTypeNode(
-		kind = KtTypeKind.INTERFACE,
-		name = typeInfo.pluralName,
-		modifiers = setOf(KtModifier.SEALED),
-		superinterfaces = listOf(supertypeRef),
-	)
-	val resourcePaths = resources.map { it.id.substringAfter(":") }
-	sealedInterface.properties += createNamespaceProperty(namespace, useGetter = true)
-	sealedInterface.properties += createNameProperty()
-
-	val directories = buildSet {
-		resourcePaths.forEach { path ->
-			val segments = path.split(separator)
-			for (index in 1 until segments.size) add(segments.take(index).joinToString(separator))
-		}
-	}
-	val scopeAllocators = mutableMapOf<String, KotlinNameAllocator>()
-	fun scopeAllocator(path: String) = scopeAllocators.getOrPut(path) { KotlinNameAllocator() }
-	fun parentPath(path: String) = path.substringBeforeLast(separator, "")
-
-	val directoryNames = mutableMapOf<String, String>()
-	directories.sortedWith(compareBy<String>({ it.count { char -> char.toString() == separator } }, { it })).forEach { path ->
-		val preferredName = path.substringAfterLast(separator).kotlinTypeName()
-		directoryNames[path] = scopeAllocator(parentPath(path)).allocate(preferredName, "Group")
-	}
-
-	val resourceNames = mutableMapOf<String, String>()
-	resources.sortedBy(Resource::id).forEach { resource ->
-		val path = resource.id.substringAfter(":")
-		val parent = parentPath(path)
-		val isTopLevel = parent.isEmpty()
-		val preferredName = if (isTopLevel) path.kotlinTypeName() else path.substringAfterLast(separator).kotlinEnumName()
-		val collisionSuffix = if (isTopLevel) "Resource" else "_RESOURCE"
-		resourceNames[resource.id] = scopeAllocator(parent).allocate(preferredName, collisionSuffix)
-	}
-
-	data class ResourceEnumGroup(
-		val node: MutableTypeNode,
-		val entries: MutableList<Pair<String, String>> = mutableListOf(),
-	)
-
-	val rootResources = mutableListOf<KtTypeSpec>()
-	val resourceGroups = mutableMapOf<String, ResourceEnumGroup>()
-	resources.forEach { resource ->
-		val path = resource.id.substringAfter(":")
-		val parent = parentPath(path)
-		val kotlinName = resourceNames.getValue(resource.id)
-
-		if (parent.isEmpty()) {
-			rootResources += KtTypeSpec(
-				kind = KtTypeKind.OBJECT,
-				name = kotlinName,
-				modifiers = setOf(KtModifier.DATA),
-				superinterfaces = listOf(selfRef),
-				functions = listOf(
-					KtFunSpec(
-						name = "asId",
-						modifiers = setOf(KtModifier.OVERRIDE),
-						returnType = stringRef,
-						statements = listOf("return \"\$NAMESPACE:$path\""),
-					)
-				),
-			)
-		} else {
-			val group = resourceGroups.getOrPut(parent) {
-				ResourceEnumGroup(
-					MutableTypeNode(
-						kind = KtTypeKind.ENUM,
-						name = directoryNames.getValue(parent),
-						annotations = listOf(createSerializableAnnotation()),
-						superinterfaces = listOf(selfRef),
-					)
-				)
-			}
-			group.node.enumConstants += kotlinName
-			group.entries += kotlinName to path
-		}
-	}
-	resourceGroups.values.forEach { group -> group.node.functions += createMappedAsIdFunction(group.entries) }
-
-	// A directory with direct resources is an enum; one used only for nesting stays a plain, non-implementing container.
-	val directoryNodes = directories.associateWithTo(mutableMapOf()) { path ->
-		resourceGroups[path]?.node ?: MutableTypeNode(
-			kind = KtTypeKind.OBJECT,
-			name = directoryNames.getValue(path),
-			modifiers = setOf(KtModifier.DATA),
-		)
-	}
-	directories.sortedWith(compareByDescending<String> { it.count { char -> char.toString() == separator } }.thenBy { it })
-		.forEach { path ->
-			val parent = parentPath(path)
-			if (parent.isNotEmpty()) directoryNodes.getValue(parent).nestedTypes += directoryNodes.getValue(path).build()
-		}
-
-	directories.filter { parentPath(it).isEmpty() }.sorted().forEach { path ->
-		sealedInterface.nestedTypes += directoryNodes.getValue(path).build()
-	}
-	sealedInterface.nestedTypes += rootResources
-
-	return sealedInterface.build()
-}
+): KtTypeSpec = MutableTypeNode(
+	kind = KtTypeKind.INTERFACE,
+	name = typeInfo.pluralName,
+	modifiers = setOf(KtModifier.SEALED),
+	superinterfaces = listOf(typeInfo.argument),
+).apply {
+	properties += createNamespaceProperty(namespace, useGetter = true)
+	properties += createNameProperty()
+	addEnumTree(resources.map(Resource::id), separator, "Resource", listOf(KtRef(packageName, "$datapackObjectName.${typeInfo.pluralName}")))
+}.build()
 
 /**
  * Generates a Worldgen object containing all worldgen resource enums.
@@ -463,8 +268,7 @@ private fun generateTagEnum(
 		)
 		categoryInterface.properties += createNamespaceProperty("", useGetter = true)
 
-		// Build nested enums
-		buildNestedTagEnums(categoryInterface, resources, tagArgumentInterface)
+		categoryInterface.addEnumTree(resources.map(Resource::id), "/", "Tag", buildSupertypes(tagArgumentInterface), tag = true)
 
 		categoryInterface.build()
 	} else {
@@ -518,62 +322,52 @@ private fun getTagArgumentInterface(category: String, isWorldgen: Boolean): Stri
 }
 
 /**
- * Builds nested tag enums for tags with subdirectories and adds them to the parent interface.
+ * Adds the directory tree of [ids] to this type. A directory holding entries is an enum of them, one only used for nesting a plain
+ * `data object`, and a top-level entry its own `data object`, all implementing [supertypes]. Directories are named first, so when `foo`
+ * and `foo/...` coexist the directory keeps `Foo` and the entry gets [entryKind] as suffix (`FooFunction`, `BAR_FUNCTION` when nested).
+ * A [tag] entry doesn't implement its category interface, so it carries its own `namespace` and `name` and its id starts with `#`.
  */
-private fun buildNestedTagEnums(
-	parentBuilder: MutableTypeNode,
-	resources: List<Resource>,
-	tagArgumentInterface: String?,
-) {
-	val separator = "/"
-	val resourcePaths = resources.map { it.id.substringAfter(":") }
+private fun MutableTypeNode.addEnumTree(ids: List<String>, separator: String, entryKind: String, supertypes: List<KtRef>, tag: Boolean = false) {
 	fun parentPath(path: String) = path.substringBeforeLast(separator, "")
+	fun depth(path: String) = path.count { it.toString() == separator }
+	val idPrefix = if (tag) "#" else ""
+	val paths = ids.associateWith { it.substringAfter(":") }
 
 	val directories = buildSet {
-		resourcePaths.forEach { path ->
+		paths.values.forEach { path ->
 			val segments = path.split(separator)
 			for (index in 1 until segments.size) add(segments.take(index).joinToString(separator))
 		}
 	}
 	val scopeAllocators = mutableMapOf<String, KotlinNameAllocator>()
-	fun scopeAllocator(path: String) = scopeAllocators.getOrPut(path) { KotlinNameAllocator() }
+	fun allocate(parent: String, name: String, suffix: String) = scopeAllocators.getOrPut(parent) { KotlinNameAllocator() }.allocate(name, suffix)
 
-	val directoryNames = mutableMapOf<String, String>()
-	directories.sortedWith(compareBy<String>({ it.count { char -> char == '/' } }, { it })).forEach { path ->
-		val preferredName = path.substringAfterLast(separator).kotlinTypeName()
-		directoryNames[path] = scopeAllocator(parentPath(path)).allocate(preferredName, "Group")
+	val directoryNames = directories.sortedWith(compareBy({ depth(it) }, { it })).associateWith { path ->
+		allocate(parentPath(path), path.substringAfterLast(separator).kotlinTypeName(), "Group")
+	}
+	val entryNames = ids.sorted().associateWith { id ->
+		val path = paths.getValue(id)
+		when (val parent = parentPath(path)) {
+			"" -> allocate(parent, path.kotlinTypeName(), entryKind)
+			else -> allocate(parent, path.substringAfterLast(separator).kotlinEnumName(), "_${entryKind.uppercase()}")
+		}
 	}
 
-	val tagNames = mutableMapOf<String, String>()
-	resources.sortedBy(Resource::id).forEach { resource ->
-		val path = resource.id.substringAfter(":")
+	class Group(val node: MutableTypeNode, val entries: MutableList<Pair<String, String>> = mutableListOf())
+
+	val rootEntries = mutableListOf<KtTypeSpec>()
+	val groups = mutableMapOf<String, Group>()
+	ids.forEach { id ->
+		val path = paths.getValue(id)
 		val parent = parentPath(path)
-		val isTopLevel = parent.isEmpty()
-		val preferredName = if (isTopLevel) path.kotlinTypeName() else path.substringAfterLast(separator).kotlinEnumName()
-		val collisionSuffix = if (isTopLevel) "Tag" else "_TAG"
-		tagNames[resource.id] = scopeAllocator(parent).allocate(preferredName, collisionSuffix)
-	}
-
-	data class TagEnumGroup(
-		val node: MutableTypeNode,
-		val entries: MutableList<Pair<String, String>> = mutableListOf(),
-	)
-
-	val rootTags = mutableListOf<KtTypeSpec>()
-	val tagGroups = mutableMapOf<String, TagEnumGroup>()
-	resources.forEach { resource ->
-		val path = resource.id.substringAfter(":")
-		val parent = parentPath(path)
-		val kotlinName = tagNames.getValue(resource.id)
-
+		val name = entryNames.getValue(id)
 		if (parent.isEmpty()) {
-			// Self-contained: it doesn't implement the category sealed interface, so it can't inherit `name`/`namespace`.
-			rootTags += KtTypeSpec(
+			rootEntries += KtTypeSpec(
 				kind = KtTypeKind.OBJECT,
-				name = kotlinName,
+				name = name,
 				modifiers = setOf(KtModifier.DATA),
-				superinterfaces = buildSupertypes(tagArgumentInterface),
-				properties = listOf(
+				superinterfaces = supertypes,
+				properties = if (tag) listOf(
 					KtPropertySpec(name = "namespace", type = stringRef, modifiers = setOf(KtModifier.OVERRIDE), initializer = "NAMESPACE"),
 					KtPropertySpec(
 						name = "name",
@@ -581,52 +375,42 @@ private fun buildNestedTagEnums(
 						modifiers = setOf(KtModifier.OVERRIDE),
 						initializer = kotlinStringLiteral(path.substringAfterLast(separator)),
 					),
-				),
+				) else emptyList(),
 				functions = listOf(
 					KtFunSpec(
 						name = "asId",
 						modifiers = setOf(KtModifier.OVERRIDE),
 						returnType = stringRef,
-						statements = listOf("return \"#\$NAMESPACE:$path\""),
+						statements = listOf("return \"$idPrefix\$NAMESPACE:$path\""),
 					)
 				),
 			)
 		} else {
-			val group = tagGroups.getOrPut(parent) {
-				TagEnumGroup(
+			val group = groups.getOrPut(parent) {
+				Group(
 					MutableTypeNode(
 						kind = KtTypeKind.ENUM,
 						name = directoryNames.getValue(parent),
 						annotations = listOf(createSerializableAnnotation()),
-						superinterfaces = buildSupertypes(tagArgumentInterface),
-					).apply {
-						properties += createNamespaceProperty("")
-					}
+						superinterfaces = supertypes,
+					).apply { if (tag) properties += createNamespaceProperty("") }
 				)
 			}
-			group.node.enumConstants += kotlinName
-			group.entries += kotlinName to path
+			group.node.enumConstants += name
+			group.entries += name to path
 		}
 	}
-	tagGroups.values.forEach { group -> group.node.functions += createMappedAsIdFunction(group.entries, idPrefix = "#") }
+	groups.values.forEach { group -> group.node.functions += createMappedAsIdFunction(group.entries, idPrefix) }
 
-	// A directory with direct tags is an enum; one used only for nesting stays a plain, non-implementing container.
-	val directoryNodes = directories.associateWithTo(mutableMapOf()) { path ->
-		tagGroups[path]?.node ?: MutableTypeNode(
-			kind = KtTypeKind.OBJECT,
-			name = directoryNames.getValue(path),
-			modifiers = setOf(KtModifier.DATA),
-		)
+	val directoryNodes = directories.associateWith { path ->
+		groups[path]?.node ?: MutableTypeNode(kind = KtTypeKind.OBJECT, name = directoryNames.getValue(path), modifiers = setOf(KtModifier.DATA))
 	}
-	directories.sortedWith(compareByDescending<String> { it.count { char -> char == '/' } }.thenBy { it }).forEach { path ->
+	directories.sortedWith(compareByDescending<String> { depth(it) }.thenBy { it }).forEach { path ->
 		val parent = parentPath(path)
 		if (parent.isNotEmpty()) directoryNodes.getValue(parent).nestedTypes += directoryNodes.getValue(path).build()
 	}
-
-	directories.filter { parentPath(it).isEmpty() }.sorted().forEach { path ->
-		parentBuilder.nestedTypes += directoryNodes.getValue(path).build()
-	}
-	parentBuilder.nestedTypes += rootTags
+	directories.filter { parentPath(it).isEmpty() }.sorted().forEach { nestedTypes += directoryNodes.getValue(it).build() }
+	nestedTypes += rootEntries
 }
 
 /**
