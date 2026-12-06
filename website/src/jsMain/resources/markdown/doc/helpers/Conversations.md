@@ -133,12 +133,19 @@ conversation("offer") {
 }
 ```
 
-A choice has two styles, both setting the same `trigger` objective, `trigger <pack>.conversation.<name>.choice set <n>`,
-which any player can run, so the rest of the mechanism is shared. The options are numbered in order across the whole
-conversation, each choice's options together: two choices of two options give 1 and 2 to the first and 3 and 4 to the
-second, and a choice nested in an option comes after the choice holding it. So an old chat option scrolled up can't pick an option of
-a later choice. The game disables a trigger after each use, so when such a stale option is clicked, the tick function
-re-enables the trigger and sets it back to 0 (`conversation_<name>_reenable`), and the options of the pending choice keep working.
+Both choice styles run `trigger <pack>.conversation.<name>.choice set <n>`, which any player can use. `<n>` numbers the
+options across the whole conversation, so an old chat option scrolled up can't pick an option of a later choice:
+
+| Choice                            | Option | `<n>` |
+|-----------------------------------|--------|-------|
+| first, "Take the bread?"          | Yes    | 1     |
+|                                   | No     | 2     |
+| second                            | first  | 3     |
+|                                   | second | 4     |
+| nested in an option of the second | first  | 5     |
+
+The game disables a trigger after each use: when a stale option is clicked, the tick function
+(`conversation_<name>_reenable`) enables it again and sets it back to 0, so the options of the pending choice keep working.
 
 | Style                          | Shows                                        |
 |--------------------------------|----------------------------------------------|

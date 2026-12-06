@@ -663,12 +663,17 @@ final position.
 | `surfaceRelativeThresholdFilter(...)` | Filters on the distance to the surface              | `glow_lichen`, `OCEAN_FLOOR_WG` with `maxInclusive = -13`                 |
 | `surfaceWaterDepthFilter(maxDepth)`   | Drops positions under deeper water than `maxDepth`  | `dark_forest_vegetation`, `0`                                             |
 
-`count`, `countOnEveryLayer`, `cuboid`, `heightRange`, `randomChance` and `rarityFilter` have no default, the value is required. `count`,
-`countOnEveryLayer` and `cuboid` take int providers or plain `Int`s (`count(10)` is `count(constant(10))`), `heightRange` takes a height
-provider or a bare vertical anchor (`heightRange(absolute(32))`), `randomChance` a `Float` from `0` to `1` and `rarityFilter` a positive `Int`; `cuboid` also takes optional `includeEdges` and
-`includeInterior` booleans, both `true` in the game when left out; see [Height & Number Providers](/docs/data-driven/worldgen/providers) for the distributions available. `offset` takes either plain `Int`s for its axes or int providers for them, `0` when left out, and a mix of both wraps the plain ones in `constant(...)`:
-`offset(x = 1)` moves every position the same way, `offset(y = uniform(-2, 2))` scatters it, `offset(x = constant(1), y = uniform(-2, 2))` does both. `randomlySelected { }` takes a block of at least one modifier, built with
-the same builders as the placed feature itself, and picks one of them at random for each position:
+What each modifier takes, the [providers](/docs/data-driven/worldgen/providers) page listing the distributions:
+
+- `count`, `countOnEveryLayer`, `cuboid`, `heightRange`, `randomChance` and `rarityFilter` have no default.
+- `count`, `countOnEveryLayer` and `cuboid`: int providers or plain `Int`s, `count(10)` being `count(constant(10))`.
+  `cuboid` also takes `includeEdges` and `includeInterior`, both `true` in the game when left out.
+- `heightRange`: a height provider or a bare vertical anchor, `heightRange(absolute(32))`.
+- `randomChance`: a `Float` from `0` to `1`. `rarityFilter`: a positive `Int`.
+- `offset`: a plain `Int` or an int provider per axis, `0` when left out. `offset(x = 1)` moves every position the same
+  way, `offset(y = uniform(-2, 2))` scatters it.
+- `randomlySelected { }`: at least one modifier, built with the same builders as the placed feature, one of them picked
+  at random for each position:
 
 ```kotlin
 placedFeature("shifted_acacia", Features.ACACIA) {
