@@ -16,10 +16,12 @@ import io.github.ayfri.kore.arguments.types.resources.tagged.FunctionTagArgument
 import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.scoreboard.scoreboard
 import io.github.ayfri.kore.entities.Entity
+import io.github.ayfri.kore.entities.hasScore
 import io.github.ayfri.kore.events.addHandler
 import io.github.ayfri.kore.features.tags.functionTag
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.generatedFunction
+import io.github.ayfri.kore.functions.hashedGeneratedFunction
 import io.github.ayfri.kore.functions.load
 import io.github.ayfri.kore.functions.tick
 import io.github.ayfri.kore.commands.function as functionCommand
@@ -43,6 +45,28 @@ class TimerHandle internal constructor(val timer: Timer, private val datapack: D
 		datapack.addHandler(tagName, datapack.name, tagName, block)
 	}
 
+	/**
+	 * Runs [block] only when this timer isn't running for [entity], then starts it, which makes the timer a cooldown.
+	 * An entity that never started it is ready too. For an [entity] matching several entities, the whole group has to be ready.
+	 *
+	 * ```kotlin
+	 * dash.ifReady(player) { say("Dash!") }  // usable again once the timer completed or was stopped
+	 * ```
+	 */
+	context(fn: Function)
+	fun ifReady(entity: Entity, block: Function.() -> Unit) {
+		val generated = fn.datapack.hashedGeneratedFunction(OopConstants.timerReadyHandlerPrefix(timer.name)) {
+			block()
+			start(entity)
+		}
+
+		fn.execute {
+			if (!entity.limitToOne) ifCondition { entity(entity.asSelector()) }
+			unlessCondition { hasScore(entity, timer.name, rangeOrIntStart(1)) }
+			run { functionCommand(generated) }
+		}
+	}
+
 	/** Starts counting down from [duration] for [entity], restarting it when it already runs. */
 	context(fn: Function)
 	fun start(entity: Entity, duration: TimeNumber = timer.duration) = fn.scoreboard {
@@ -51,7 +75,7 @@ class TimerHandle internal constructor(val timer: Timer, private val datapack: D
 		}
 	}
 
-	/** Stops this timer for [entity] without running the [onComplete] handlers. */
+	/** Stops this timer for [entity] without running the [onComplete] handlers, so [ifReady] runs again right away. */
 	context(fn: Function)
 	fun stop(entity: Entity) = fn.scoreboard {
 		players {

@@ -1,103 +1,67 @@
+@file:Suppress("DEPRECATION")
+
 package io.github.ayfri.kore.cooldown
 
 import io.github.ayfri.kore.DataPack
-import io.github.ayfri.kore.DataPackStateKey
-import io.github.ayfri.kore.OopConstants
 import io.github.ayfri.kore.arguments.numbers.TimeNumber
-import io.github.ayfri.kore.arguments.numbers.ranges.rangeOrIntStart
 import io.github.ayfri.kore.arguments.numbers.ticks
-import io.github.ayfri.kore.arguments.scores.ScoreboardCriteria
-import io.github.ayfri.kore.arguments.scores.score
-import io.github.ayfri.kore.arguments.selector.scores
-import io.github.ayfri.kore.arguments.types.literals.allEntities
-import io.github.ayfri.kore.commands.execute.execute
-import io.github.ayfri.kore.commands.scoreboard.scoreboard
 import io.github.ayfri.kore.entities.Entity
-import io.github.ayfri.kore.entities.hasScore
 import io.github.ayfri.kore.functions.Function
-import io.github.ayfri.kore.functions.hashedGeneratedFunction
-import io.github.ayfri.kore.functions.load
-import io.github.ayfri.kore.functions.tick
-import io.github.ayfri.kore.commands.function as functionCommand
-
-private val initializedCooldowns = DataPackStateKey<MutableSet<String>>("oop.cooldowns")
+import io.github.ayfri.kore.timer.Timer
+import io.github.ayfri.kore.timer.TimerHandle
+import io.github.ayfri.kore.timer.registerTimer
 
 /** Describes a scoreboard-backed cooldown identified by [name] and measured with [duration]. */
+@Deprecated(
+	"A cooldown is a timer. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("Timer(duration, name)", "io.github.ayfri.kore.timer.Timer"),
+)
 data class Cooldown(
 	val duration: TimeNumber = 20.ticks,
 	val name: String,
 )
 
-/** Exposes helper operations for a registered [Cooldown]. */
+/** Exposes helper operations for a registered [Cooldown], each one forwarding to its [TimerHandle]. */
+@Deprecated(
+	"A cooldown is a timer. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("TimerHandle", "io.github.ayfri.kore.timer.TimerHandle"),
+)
 data class CooldownHandle(val cooldown: Cooldown) {
-	/**
-	 * Runs [block] only when the cooldown is ready, then restarts it automatically.
-	 * Ready means not counting down, so an entity that never started the cooldown, with no score yet, is ready too.
-	 * For an [entity] matching several entities, the whole group has to be ready.
-	 */
 	context(fn: Function)
-	fun ifReady(entity: Entity, block: Function.() -> Unit) {
-		val generated = fn.datapack.hashedGeneratedFunction(OopConstants.cooldownReadyHandlerPrefix(cooldown.name)) {
-			block()
-			scoreboard {
-				players {
-					set(entity.asSelector(), cooldown.name, cooldown.duration.wholeTicks())
-				}
-			}
-		}
+	private fun timer() = TimerHandle(Timer(cooldown.duration, cooldown.name), fn.datapack)
 
-		fn.execute {
-			if (!entity.limitToOne) ifCondition { entity(entity.asSelector()) }
-			unlessCondition { hasScore(entity, cooldown.name, rangeOrIntStart(1)) }
-			run { functionCommand(generated) }
-		}
-	}
-
-	/** Forces the cooldown score back to `0` for [entity]. */
+	@Deprecated(
+		"Register the cooldown with `registerTimer`, this call stays the same on the timer handle. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	)
 	context(fn: Function)
-	fun reset(entity: Entity) = fn.scoreboard {
-		players {
-			set(entity.asSelector(), cooldown.name, 0)
-		}
-	}
+	fun ifReady(entity: Entity, block: Function.() -> Unit) = timer().ifReady(entity, block)
 
-	/** Starts the cooldown immediately for [entity]. */
+	@Deprecated(
+		"A cooldown is a timer, stopping it makes it ready. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+		ReplaceWith("stop(entity)"),
+	)
 	context(fn: Function)
-	fun start(entity: Entity) = fn.scoreboard {
-		players {
-			set(entity.asSelector(), cooldown.name, cooldown.duration.wholeTicks())
-		}
-	}
+	fun reset(entity: Entity) = timer().stop(entity)
+
+	@Deprecated(
+		"Register the cooldown with `registerTimer`, this call stays the same on the timer handle. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	)
+	context(fn: Function)
+	fun start(entity: Entity) = timer().start(entity)
 }
 
-/** Registers a cooldown and its init/tick plumbing once per datapack. */
+@Deprecated(
+	"A cooldown is a timer. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("registerTimer(Timer(cooldown.duration, cooldown.name))", "io.github.ayfri.kore.timer.Timer", "io.github.ayfri.kore.timer.registerTimer"),
+)
 fun DataPack.registerCooldown(cooldown: Cooldown): CooldownHandle {
-	if (state(initializedCooldowns) { mutableSetOf() }.add(cooldown.name)) {
-
-		load(OopConstants.cooldownInitFunctionName(cooldown.name)) {
-			scoreboard {
-				objectives {
-					add(cooldown.name, ScoreboardCriteria.DUMMY)
-				}
-			}
-		}
-
-		tick(OopConstants.cooldownTickFunctionName(cooldown.name)) {
-			scoreboard {
-				players {
-					remove(allEntities {
-						scores {
-							score(cooldown.name, rangeOrIntStart(1))
-						}
-					}, cooldown.name, 1)
-				}
-			}
-		}
-	}
-
+	registerTimer(Timer(cooldown.duration, cooldown.name))
 	return CooldownHandle(cooldown)
 }
 
-/** Creates and registers a cooldown from a name and duration. */
+@Deprecated(
+	"A cooldown is a timer. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("registerTimer(name, duration)", "io.github.ayfri.kore.timer.registerTimer"),
+)
 fun DataPack.registerCooldown(name: String, duration: TimeNumber = 20.ticks) =
 	registerCooldown(Cooldown(name = name, duration = duration))

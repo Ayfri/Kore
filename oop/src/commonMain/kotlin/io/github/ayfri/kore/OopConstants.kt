@@ -94,9 +94,21 @@ data object OopConstants {
 
 	fun advancementName(event: String) = "$advancementPrefix/$event"
 	fun advancementNameForItem(event: String, itemName: String) = "$advancementPrefix/${event}_$itemName"
-	fun cooldownInitFunctionName(name: String) = "cooldown_${name}_init"
-	fun cooldownReadyHandlerPrefix(name: String) = "cooldown_${name}_ready"
-	fun cooldownTickFunctionName(name: String) = "cooldown_${name}_tick"
+	@Deprecated(
+		"Cooldowns are timers. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+		ReplaceWith("timerInitFunctionName(name)"),
+	)
+	fun cooldownInitFunctionName(name: String) = timerInitFunctionName(name)
+	@Deprecated(
+		"Cooldowns are timers. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+		ReplaceWith("timerReadyHandlerPrefix(name)"),
+	)
+	fun cooldownReadyHandlerPrefix(name: String) = timerReadyHandlerPrefix(name)
+	@Deprecated(
+		"Cooldowns are timers. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+		ReplaceWith("timerTickFunctionName(name)"),
+	)
+	fun cooldownTickFunctionName(name: String) = timerTickFunctionName(name)
 	fun deathTrackerFunctionName(key: String) = "${key}_tracker"
 	fun deathTriggerLootTable(entityTypeName: String) = "$lootTablePrefix/death_trigger_$entityTypeName"
 	fun dispatchFunctionName(event: String) = "dispatch_$event"
@@ -112,6 +124,7 @@ data object OopConstants {
 	fun timerCompleteFunctionPrefix(name: String) = "timer_${name}_complete"
 	fun timerCompleteTagName(name: String) = "timer_${name}_on_complete"
 	fun timerInitFunctionName(name: String) = "timer_${name}_init"
+	fun timerReadyHandlerPrefix(name: String) = "timer_${name}_ready"
 	fun timerTickFunctionName(name: String) = "timer_${name}_tick"
 	fun worldEventTag(event: String, dimensionId: String?) =
 		if (dimensionId == null) event else "${event}_${dimensionId.replace(Regex("[^a-z0-9_]"), "_")}"

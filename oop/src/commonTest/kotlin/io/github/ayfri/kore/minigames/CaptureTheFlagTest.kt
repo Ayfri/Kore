@@ -10,7 +10,6 @@ import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.bossbar.registerBossBar
 import io.github.ayfri.kore.commands.BossBarStyle
 import io.github.ayfri.kore.commands.say
-import io.github.ayfri.kore.cooldown.registerCooldown
 import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.entities.*
 import io.github.ayfri.kore.events.onHurtEntity
@@ -36,7 +35,7 @@ fun captureTheFlagTest() = dataPack("ctf") {
 	}
 
 	val gameTimer = registerTimer("game_clock", 12000.ticks)
-	val sprintCooldown = registerCooldown("sprint_boost", 5.seconds)
+	val sprintCooldown = registerTimer("sprint_boost", 5.seconds)
 
 	val bar = registerBossBar("game_bar", name) {
 		color = BossBarColor.GREEN
@@ -86,7 +85,7 @@ fun captureTheFlagTest() = dataPack("ctf") {
 			attacker.giveEffect(MobEffectArgument("speed"), duration = 60, amplifier = 2)
 			sprintCooldown.start(attacker)
 		}
-		lines[0].startsWith("execute unless score @e[limit=1,name=Attacker,team=blue,type=minecraft:player] sprint_boost matches 1.. run function ctf:generated_scopes/cooldown_sprint_boost_ready_") assertsIs true
+		lines[0].startsWith("execute unless score @e[limit=1,name=Attacker,team=blue,type=minecraft:player] sprint_boost matches 1.. run function ctf:generated_scopes/timer_sprint_boost_ready_") assertsIs true
 		lines.size assertsIs 1
 	}
 
@@ -144,7 +143,7 @@ fun captureTheFlagTest() = dataPack("ctf") {
 	}
 
 	generatedFunctions.any { it.name == OopConstants.timerInitFunctionName("game_clock") } assertsIs true
-	generatedFunctions.any { it.name == OopConstants.cooldownInitFunctionName("sprint_boost") } assertsIs true
+	generatedFunctions.any { it.name == OopConstants.timerInitFunctionName("sprint_boost") } assertsIs true
 	generatedFunctions.any { it.name == OopConstants.spawnerSpawnFunctionName("flag_guard") } assertsIs true
 	generatedFunctions.any { it.name == "kore_state_init" } assertsIs true
 }

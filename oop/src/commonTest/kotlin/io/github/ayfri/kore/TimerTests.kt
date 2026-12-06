@@ -4,6 +4,7 @@ import io.github.ayfri.kore.arguments.numbers.seconds
 import io.github.ayfri.kore.arguments.numbers.ticks
 import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.commands.say
+import io.github.ayfri.kore.entities.entity
 import io.github.ayfri.kore.entities.player
 import io.github.ayfri.kore.functions.function
 import io.github.ayfri.kore.functions.generatedFunctionName
@@ -49,6 +50,39 @@ fun timerTests() = dataPack("timer_tests") {
 class TimerTests : FunSpec({
 	test("timer") {
 		timerTests()
+	}
+
+	test("ifReady runs only when the timer isn't running, for a single entity or a whole group, then starts it") {
+		dataPack("timer_ready") {
+			val player = player("TestPlayer")
+			val dash = registerTimer("dash_cd", 2.seconds)
+
+			function("use_dash") {
+				dash.ifReady(player) { say("Dash!") }
+				lines[0].startsWith(
+					"execute unless score @e[limit=1,name=TestPlayer,type=minecraft:player] dash_cd matches 1.. " +
+						"run function timer_ready:generated_scopes/timer_dash_cd_ready_"
+				) assertsIs true
+
+				dash.ifReady(entity(limitToOne = false) { team = "red" }) { say("Dash!") }
+				lines[1].startsWith(
+					"execute if entity @e[team=red] unless entity @e[scores={dash_cd=1..},team=red] " +
+						"run function timer_ready:generated_scopes/timer_dash_cd_ready_"
+				) assertsIs true
+			}
+
+			generatedFunctions.first { it.name.startsWith(OopConstants.timerReadyHandlerPrefix("dash_cd")) }.toString() assertsIs """
+				say Dash!
+				scoreboard players set @e[limit=1,name=TestPlayer,type=minecraft:player] dash_cd 40
+			""".trimIndent()
+		}
+	}
+
+	test("a pack rebuilt with the same name keeps its timer init") {
+		repeat(2) {
+			dataPack("timer_rebuild") { registerTimer("rebuild_cd", 2.seconds) }
+				.generatedFunctions.any { it.name == OopConstants.timerInitFunctionName("rebuild_cd") } assertsIs true
+		}
 	}
 
 	test("a timer with a boss bar fills it with the duration in ticks and hides it on completion") {

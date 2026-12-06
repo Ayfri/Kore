@@ -5,7 +5,7 @@ nav-title: OOP Module
 description: Overview of object-oriented gameplay utilities in the Kore OOP module - entities, teams, scoreboards, items, events, timers, spawners, and state machines.
 keywords: minecraft, datapack, kore, oop, entity, player, commands, teams, scoreboard, items, events, cooldown, bossbar, effects, timer, spawner, gamestate
 date-created: 2026-02-21
-date-modified: 2026-11-11
+date-modified: 2026-12-06
 routeOverride: /docs/oop/oop-utilities
 ---
 
@@ -63,10 +63,10 @@ You do not have to go "all in": the OOP layer is meant to sit on top of Kore, no
 
 Most OOP utilities follow a common structure:
 
-1. **Register or declare** the gameplay object once (`team(...)`, `registerCooldown(...)`, `registerSpawner(...)`,
+1. **Register or declare** the gameplay object once (`team(...)`, `registerTimer(...)`, `registerSpawner(...)`,
    etc.).
 2. **Let Kore generate** the supporting commands, objectives, or load/tick handlers.
-3. **Use the handle in functions** with concise methods such as `player.giveEffect(...)`, `cooldown.start(...)`, or
+3. **Use the handle in functions** with concise methods such as `player.giveEffect(...)`, `timer.start(...)`, or
    `spawner.spawn()`.
 
 That workflow keeps setup centralized while leaving your gameplay functions focused on intent.
@@ -171,8 +171,8 @@ dataPack("arena") {
 	// --- Scoreboard ---
 	val kills = scoreboard("kills")
 
-	// --- Cooldown, tick function generated for you ---
-	val dashCooldown = registerCooldown("dash", 3.seconds)
+	// --- Cooldown, a timer whose tick function is generated for you ---
+	val dashCooldown = registerTimer("dash", 3.seconds)
 
 	// --- Game states ---
 	val states = registerGameStates {
@@ -222,7 +222,7 @@ dataPack("arena") {
 | **Entity references** | Manual selectors (`allPlayers { ... }`) repeated everywhere                     | Named objects (`player("RedPlayer")`) reused across functions                |
 | **Commands**          | Low-level calls like `scoreboard.players.set(...)`, `effect(...) { give(...) }` | Method calls on entities: `player.giveEffect(...)`, `player.joinTeam(...)`   |
 | **Game state**        | Manual scoreboard objectives and raw `set` calls                                | `registerGameStates { state("running") }` + `states.transitionTo("running")` |
-| **Cooldowns**         | Manual scoreboard decrement loops                                               | `registerCooldown("dash", 3.seconds)` - tick function auto-generated         |
+| **Cooldowns**         | Manual scoreboard decrement loops                                               | `registerTimer("dash", 3.seconds)` + `ifReady` - tick function generated     |
 | **Spawning**          | Raw `summon(EntityTypes.X, pos)`                                                | `registerSpawner(...)` + `spawner.spawn()`                                   |
 | **Boilerplate**       | Selector construction, objective registration, execute blocks                   | Handled internally by the OOP abstractions                                   |
 

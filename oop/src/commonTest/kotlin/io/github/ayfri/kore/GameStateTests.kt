@@ -3,11 +3,11 @@ package io.github.ayfri.kore
 import io.github.ayfri.kore.arguments.numbers.seconds
 import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.commands.say
-import io.github.ayfri.kore.cooldown.registerCooldown
 import io.github.ayfri.kore.entities.player
 import io.github.ayfri.kore.functions.function
 import io.github.ayfri.kore.gamestate.registerGameStates
 import io.github.ayfri.kore.gamestate.transitionWithCooldown
+import io.github.ayfri.kore.timer.registerTimer
 import io.kotest.core.spec.style.FunSpec
 
 fun gameStateTests() = dataPack("game_state_tests") {
@@ -55,7 +55,7 @@ class GameStateTests : FunSpec({
 				state("waiting")
 				state("playing")
 			}
-			val cooldown = registerCooldown("start_cd", 5.seconds)
+			val cooldown = registerTimer("start_cd", 5.seconds)
 
 			function("start") {
 				states.transitionWithCooldown("playing", cooldown, player("Steve"))

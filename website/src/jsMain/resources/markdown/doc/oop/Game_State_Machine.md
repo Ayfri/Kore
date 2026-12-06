@@ -5,7 +5,7 @@ nav-title: Game State Machine
 description: Scoreboard-based game state machine with the Kore OOP module - register states, transition between them, and react to state changes.
 keywords: minecraft, datapack, kore, oop, game state, state machine, scoreboard, transition, lobby
 date-created: 2026-03-03
-date-modified: 2026-11-11
+date-modified: 2026-12-06
 routeOverride: /docs/oop/game-state-machine
 ---
 
@@ -76,7 +76,7 @@ function("game_loop") {
 Helper functions integrate states with other OOP systems:
 
 ```kotlin
-// only switches state if the cooldown has expired, then restarts it, so the transition cannot be spammed
+// cooldown is a timer: only switches state if it isn't running, then starts it, so the transition cannot be spammed
 states.transitionWithCooldown("playing", cooldown, player)
 
 // runs the spawner when this line runs while the game is in this state
