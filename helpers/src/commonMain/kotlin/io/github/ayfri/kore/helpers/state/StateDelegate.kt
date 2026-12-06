@@ -314,11 +314,11 @@ context(fn: Function)
 fun Entity.scoreboardEntity(objectiveName: String) = getScoreEntity(objectiveName)
 
 /**
- * Creates a storage delegate for an entity, mapping a NBT storage path to a `var`.
+ * Creates a storage delegate, mapping a NBT storage path to a `var`. A storage is global, not tied to an entity.
  *
  * Usage:
  * ```kotlin
- * var customTag by player.storage("my_namespace:data", "customTag", default = "hello")
+ * var customTag by storage("my_namespace:data", "customTag", default = "hello")
  * customTag = "world" // emits: /data modify storage my_namespace:data customTag set value world
  * ```
  *
@@ -326,35 +326,66 @@ fun Entity.scoreboardEntity(objectiveName: String) = getScoreEntity(objectiveNam
  *
  * @param storageId The storage resource location in format `"namespace:name"`, a bare name being in `minecraft`.
  * @param path The NBT path inside the storage.
- * @param default The compile-time default value.
+ * @param default The value the property reads while the pack is built, never written to the storage.
  */
 context(fn: Function)
-fun Entity.storage(storageId: String, path: String, default: Boolean) =
-	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at,value) }
+fun storage(storageId: String, path: String, default: Boolean) =
+	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at, value) }
 
 context(fn: Function)
-fun Entity.storage(storageId: String, path: String, default: Double) =
-	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at,NbtDouble(value)) }
+fun storage(storageId: String, path: String, default: Double) =
+	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at, NbtDouble(value)) }
 
 context(fn: Function)
-fun Entity.storage(storageId: String, path: String, default: Float) =
-	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at,value) }
+fun storage(storageId: String, path: String, default: Float) =
+	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at, value) }
 
 context(fn: Function)
-fun Entity.storage(storageId: String, path: String, default: Int) =
-	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at,value) }
+fun storage(storageId: String, path: String, default: Int) =
+	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at, value) }
 
 context(fn: Function)
-fun Entity.storage(storageId: String, path: String, default: Long) =
-	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at,NbtLong(value)) }
+fun storage(storageId: String, path: String, default: Long) =
+	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at, NbtLong(value)) }
 
 context(fn: Function)
-fun <T : NbtTag> Entity.storage(storageId: String, path: String, default: T) =
-	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at,value) }
+fun <T : NbtTag> storage(storageId: String, path: String, default: T) =
+	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at, value) }
 
 context(fn: Function)
-fun Entity.storage(storageId: String, path: String, default: String) =
-	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at,value) }
+fun storage(storageId: String, path: String, default: String) =
+	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at, value) }
+
+private const val ENTITY_STORAGE_DEPRECATION = "A storage is global, the entity was never used. " +
+	"Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it."
+
+@Deprecated(ENTITY_STORAGE_DEPRECATION, ReplaceWith("storage(storageId, path, default)", "io.github.ayfri.kore.helpers.state.storage"))
+context(fn: Function)
+fun Entity.storage(storageId: String, path: String, default: Boolean) = io.github.ayfri.kore.helpers.state.storage(storageId, path, default)
+
+@Deprecated(ENTITY_STORAGE_DEPRECATION, ReplaceWith("storage(storageId, path, default)", "io.github.ayfri.kore.helpers.state.storage"))
+context(fn: Function)
+fun Entity.storage(storageId: String, path: String, default: Double) = io.github.ayfri.kore.helpers.state.storage(storageId, path, default)
+
+@Deprecated(ENTITY_STORAGE_DEPRECATION, ReplaceWith("storage(storageId, path, default)", "io.github.ayfri.kore.helpers.state.storage"))
+context(fn: Function)
+fun Entity.storage(storageId: String, path: String, default: Float) = io.github.ayfri.kore.helpers.state.storage(storageId, path, default)
+
+@Deprecated(ENTITY_STORAGE_DEPRECATION, ReplaceWith("storage(storageId, path, default)", "io.github.ayfri.kore.helpers.state.storage"))
+context(fn: Function)
+fun Entity.storage(storageId: String, path: String, default: Int) = io.github.ayfri.kore.helpers.state.storage(storageId, path, default)
+
+@Deprecated(ENTITY_STORAGE_DEPRECATION, ReplaceWith("storage(storageId, path, default)", "io.github.ayfri.kore.helpers.state.storage"))
+context(fn: Function)
+fun Entity.storage(storageId: String, path: String, default: Long) = io.github.ayfri.kore.helpers.state.storage(storageId, path, default)
+
+@Deprecated(ENTITY_STORAGE_DEPRECATION, ReplaceWith("storage(storageId, path, default)", "io.github.ayfri.kore.helpers.state.storage"))
+context(fn: Function)
+fun <T : NbtTag> Entity.storage(storageId: String, path: String, default: T) = io.github.ayfri.kore.helpers.state.storage(storageId, path, default)
+
+@Deprecated(ENTITY_STORAGE_DEPRECATION, ReplaceWith("storage(storageId, path, default)", "io.github.ayfri.kore.helpers.state.storage"))
+context(fn: Function)
+fun Entity.storage(storageId: String, path: String, default: String) = io.github.ayfri.kore.helpers.state.storage(storageId, path, default)
 
 /** Emits `... += <other>` between two delegated scores. */
 context(fn: Function)

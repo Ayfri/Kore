@@ -1,13 +1,14 @@
 package io.github.ayfri.kore.helpers
 
+import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.say
 import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.entities.entity
 import io.github.ayfri.kore.entities.getScoreEntity
 import io.github.ayfri.kore.functions.function
-import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.helpers.state.*
+import io.github.ayfri.kore.helpers.state.storage
 import io.github.ayfri.kore.scoreboard.minusAssign
 import io.github.ayfri.kore.scoreboard.plusAssign
 import io.kotest.core.spec.style.FunSpec
@@ -44,8 +45,8 @@ class StateDelegateTests : FunSpec({
 			val player = entity()
 			var combo by player.scoreboard("combo")
 			val comboScore = player.getScoreEntity("combo")
-			var status by player.storage("helpers:state", "session.status", default = "idle")
-			var hasShield by player.storage("helpers:state", "session.has_shield", default = false)
+			var status by storage("helpers:state", "session.status", default = "idle")
+			var hasShield by storage("helpers:state", "session.has_shield", default = false)
 
 			combo shouldBe 0
 			status shouldBe "idle"
@@ -71,11 +72,11 @@ class StateDelegateTests : FunSpec({
 
 		val stateFunction = datapack.function("state_delegate_numbers") {
 			val player = entity()
-			var speed by player.storage("helpers:state", "speed", default = 0.0)
-			var scale by player.storage("helpers:state", "scale", default = 0f)
-			var level by player.storage("helpers:state", "level", default = 0)
-			var seed by player.storage("helpers:state", "seed", default = 0L)
-			var payload by player.storage("helpers:state", "payload", default = NbtInt(0))
+			var speed by storage("helpers:state", "speed", default = 0.0)
+			var scale by storage("helpers:state", "scale", default = 0f)
+			var level by storage("helpers:state", "level", default = 0)
+			var seed by storage("helpers:state", "seed", default = 0L)
+			var payload by storage("helpers:state", "payload", default = NbtInt(0))
 
 			speed = 2.0
 			scale = 2f
@@ -97,7 +98,7 @@ class StateDelegateTests : FunSpec({
 		val datapack = dataPack("helpers_tests") {}
 
 		val stateFunction = datapack.function("state_delegate_bare_storage") {
-			var level by entity().storage("state", "level", default = 0)
+			var level by storage("state", "level", default = 0)
 			level = 3
 		}
 

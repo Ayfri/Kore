@@ -93,7 +93,7 @@ function("start_wave") {
 
 ```kotlin
 function("storage_demo") {
-	var customTag by player.storage("my_namespace:data", "customTag", default = "hello")
+	var customTag by storage("my_namespace:data", "customTag", default = "hello")
 	customTag = "world"  // emits: /data modify storage my_namespace:data customTag set value world
 }
 ```
@@ -101,7 +101,7 @@ function("storage_demo") {
 `storage(...)` writes each value with its NBT type, picked from the type of `default`:
 
 ```kotlin
-var speed by player.storage("my_namespace:data", "speed", default = 0.0)
+var speed by storage("my_namespace:data", "speed", default = 0.0)
 speed = 2.5 // data modify storage my_namespace:data speed set value 2.5d
 ```
 
@@ -117,8 +117,8 @@ function("combat_state") {
   val player = entity()
   var combo by player.scoreboard("combo", default = 0)
   val comboScore = player.getScoreEntity("combo")
-  var phase by player.storage("my_namespace:state", "combat.phase", default = "idle")
-  var shieldReady by player.storage("my_namespace:state", "combat.shield_ready", default = false)
+  var phase by storage("my_namespace:state", "combat.phase", default = "idle")
+  var shieldReady by storage("my_namespace:state", "combat.shield_ready", default = false)
 
   combo = 1
   comboScore += 4
