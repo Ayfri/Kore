@@ -429,8 +429,9 @@ Sub-predicates are nested data structures that allow you to define specific prop
 ### Damage Source Tags
 
 `damageSourceProperties` (and the `type` of an advancement trigger's `damage`) matches the damage type against damage
-types and damage type tags. `tag(...)` takes any number of damage types or tags and writes a tag or a single type as a
-bare string and several as a list. `expected = false` requires the damage type to match none of them.
+types and damage type tags. `tag(...)` takes one damage type tag, or one or more damage types: a single entry is written
+as a bare string, several as a list, and a tag inside a list throws, since the game refuses it. `expected = false`
+requires the damage type to match none of them.
 
 ```kotlin
 predicate("fire_damage") {

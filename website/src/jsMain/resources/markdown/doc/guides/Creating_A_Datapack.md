@@ -153,7 +153,8 @@ third-party `pack.mcmeta` files that used a decimal `pack_format`; do not set it
 
 `pack.mcmeta`'s `pack_format` field is always a plain integer, even on modern Minecraft versions - some third-party
 tools (Modrinth, for example) still read it for compatibility. Kore includes it by default, using the current Minecraft
-version's pack format, unless you set `packFormat = null` yourself.
+version's pack format, as long as that format falls inside `minFormat..maxFormat`, unless you set `packFormat = null`
+yourself.
 
 If your `minFormat` is below the threshold (82 for datapacks, 65 for resource packs), Kore additionally writes the
 legacy `supported_formats` field so older Minecraft versions still accept the pack. With `packFormat = null`, the

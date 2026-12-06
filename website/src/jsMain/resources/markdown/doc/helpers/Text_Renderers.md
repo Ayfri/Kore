@@ -51,7 +51,7 @@ and other Minecraft server platforms. You can preview MiniMessage text in the
 ### Using MiniMessage
 
 ```kotlin
-import io.github.ayfri.kore.text.miniMessageToTextComponents
+import io.github.ayfri.kore.helpers.text.miniMessageToTextComponents
 
 val components = miniMessageToTextComponents("<red>Hello <bold>world</bold>!</red>")
 ```

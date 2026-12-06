@@ -88,7 +88,7 @@ Test locations, per module (all four modules are Kotlin Multiplatform - see
 [Multiplatform Support](/docs/advanced/multiplatform)):
 
 - `commonTest` for specs that build a `dataPack { }` in memory and assert JSON/command output; these run on the JVM,
-  Node.js, and a headless browser.
+  Node.js, and, with `-Pkore.jsBrowserTests=true`, a headless browser.
 - `jvmTest` for specs that need real file I/O (`generate()`, `generateZip()`) or a JVM-only dependency.
 
 For example, [`bindings/src/commonTest/kotlin/io/github/ayfri/kore/bindings`](https://github.com/ayfri/kore/tree/master/bindings/src/commonTest/kotlin/io/github/ayfri/kore/bindings) and
@@ -118,7 +118,8 @@ Typical commands:
 - `./gradlew :kore:jvmTest` for core DSL changes, fast JVM-only iteration.
 - `./gradlew :oop:jvmTest` for OOP module changes, fast JVM-only iteration.
 - `./gradlew :helpers:jvmTest` for helpers module changes, fast JVM-only iteration.
-- `./gradlew testAll` before opening the PR, to also run every module's Node.js and browser (Karma) test tasks.
+- `./gradlew testAll` before opening the PR, to also run every module's Node.js tests (add
+  `-Pkore.jsBrowserTests=true` for the browser run).
 - Your local website workflow when you touched docs navigation or page structure.
 
 Validation checklist:

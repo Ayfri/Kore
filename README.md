@@ -30,7 +30,8 @@
 **AI Agents skills**: [Kore-Skill](https://github.com/Kore-Minecraft/Kore-Skill) (optional skills pack for AI-assisted
 Kore work)
 
-This library is compatible and made for Minecraft Java 1.20 and later versions, I don't think I will support older versions nor Bedrock Edition.<br>
+Each Kore release targets one Minecraft Java version, written after its own version (`2.28.0-26.3`), see
+[Version Support](https://kore.ayfri.com/docs/guides/version-support). I don't think I will support older versions nor Bedrock Edition.<br>
 You can still create your own fork and make it compatible with older versions.<br>
 I will accept pull requests for older versions on a separate branch.
 
@@ -146,7 +147,7 @@ fun main() {
 				name = entityName
 			}
 
-			summon(Entities.CREEPER, vec3(), nbt {
+			summon(EntityTypes.CREEPER, vec3(), nbt {
 				this["CustomName"] = textComponent("Hello World!")
 			})
 
@@ -225,7 +226,7 @@ _How to add your project to the list ?_
 ### How to run the website
 
 - **Prerequisites**:
-  - Java 21 (JDK 21) installed and `JAVA_HOME` set.
+  - Java 25 (JDK 25) installed and `JAVA_HOME` set.
   - The project uses the Gradle wrapper (`gradlew`). Ensure it is executable on your platform.
   - Node tooling for the Kotlin/JS parts (npm).
 

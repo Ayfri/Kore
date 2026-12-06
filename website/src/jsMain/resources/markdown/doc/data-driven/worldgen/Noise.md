@@ -446,7 +446,7 @@ defaultBlock(Blocks.DEEPSLATE)
 defaultFluid(Blocks.LAVA) { this["level"] = "0" }
 ```
 
-Both take an optional block-state property block, and both accept a plain `Map<String, String>` instead.
+Both take an optional block-state property block.
 
 ### Noise Router
 

@@ -41,9 +41,7 @@ function("inventory_demo") {
     val playerInv = inventoryManager(nearestPlayer())
 
     playerInv.slotEvent(HOTBAR[0], Items.NETHER_STAR {
-        this["display"] = nbt {
-            this["Name"] = textComponent("Do not move me", color = Color.RED).toJsonString()
-        }
+        customName("Do not move me", Color.RED)
     }) {
         onTake {
             title(self(), TitleLocation.ACTIONBAR, textComponent("Stop taking me!", color = Color.RED))

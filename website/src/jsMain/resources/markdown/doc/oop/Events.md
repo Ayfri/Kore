@@ -40,7 +40,7 @@ Event helpers only need a `DataPack` in scope, so you can register them straight
 wrapping them in a `function { }`:
 
 ```kotlin
-datapack("my_pack") {
+dataPack("my_pack") {
   val player = player("Steve")
   player.onKill { say("Kill!") }
 }
@@ -59,7 +59,7 @@ Each handler is invoked with the entity/player handle it was registered on, so y
 without re-declaring the handle:
 
 ```kotlin
-datapack("my_pack") {
+dataPack("my_pack") {
   val player = player("Steve")
   player.onKill { self ->
     self.setScore("kills", 1)
@@ -170,7 +170,7 @@ Register events on a `world()` handle. Pass a dimension to scope a handler so it
 that dimension (`execute in <dimension> run ...`):
 
 ```kotlin
-datapack("my_pack") {
+dataPack("my_pack") {
 	val world = world()
 	val nether = world(Dimensions.THE_NETHER)
 
@@ -200,7 +200,7 @@ inside a `function { }` when you want to mix them with other commands.
 | `onTimeOfDay(time)`  | The tick `daytime` reaches `time` (`0..23999`)                        |
 
 ```kotlin
-datapack("my_pack") {
+dataPack("my_pack") {
 	val world = world()
 
 	world.onLoad { say("Pack loaded!") }

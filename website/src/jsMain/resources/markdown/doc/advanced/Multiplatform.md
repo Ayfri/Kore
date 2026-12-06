@@ -23,13 +23,12 @@ side by side.
 | `kore`     | Full DSL + `generate()` / `generateZip()` / `generateJar()` (file, ZIP, JAR I/O) | Full DSL + real `generate()` / `generateZip()` / `generateJar()`, backed by Node's `fs`                | Full DSL, JSON/NBT building, `exportAsStrings()`, `generateZipBytes()` |
 | `oop`      | Full gameplay abstractions                                                       | Full gameplay abstractions (built on `kore`'s common API)                                              | Full gameplay abstractions                                             |
 | `helpers`  | Full helper utilities                                                            | Full helper utilities                                                                                  | Full helper utilities                                                  |
-| `bindings` | Full: import, download, codegen to disk                                          | Exploration and code-generation model compile, but there is no supported JS-side downloader/writer yet | Same as Node.js                                                        |
+| `bindings` | Full: import, download, codegen to disk                                          | Exploration, downloaders and code-generation model; no `importDatapacks { }` disk writer              | Same, plus `exploreDatapackZip` / `importDatapackZip` on uploaded ZIPs |
 
 The DSL itself - building a `dataPack { }`, commands, data-driven features, JSON/NBT - is written once in `commonMain`
 and behaves identically on every target. **File system access** for `kore` works on both the JVM and Node.js (real
 files, ZIPs, and JARs); the browser has no real filesystem, so it only gets the in-memory paths (`exportAsStrings()`,
-`generateZipBytes()`). `bindings`' network downloaders and disk caching stay JVM-only, since there's no common
-Kotlin abstraction for those across JVM/browser/Node yet.
+`generateZipBytes()`).
 
 ## Using `kore` from Kotlin/JS
 
@@ -40,7 +39,8 @@ Kotlin and targeting `js()`, `kore` is just another multiplatform dependency.
 ### In Node.js (Kotlin/JS with `nodejs()`)
 
 Node has a real filesystem, and `kore` uses it directly - `generate()`, `generateZip()`, and `generateJar()` behave
-exactly like they do on the JVM, no extra interop code needed:
+exactly like they do on the JVM, no extra interop code needed. The `forge { }` and `neoForge { }` JAR builders are
+JVM-only, `fabric { }` and `quilt { }` work on Node too:
 
 ```kotlin
 val pack = dataPack("my_pack") {
@@ -88,17 +88,18 @@ JavaScript, runs it in a worker and lists the files `exportAsStrings()` returns.
 
 ## `bindings` on JS
 
-`bindings`' exploration, entity model, and code generation (`KtRenderer`/`KtType`, a hand-rolled common codegen model
-instead of KotlinPoet) live in `commonMain` and compile for the JS target. The `importDatapacks { }` DSL entry
-point, GitHub/CurseForge/Modrinth/local downloaders, and disk caching stay `jvmMain`-only, since they depend on
-network I/O. In practice, use `bindings` from the JVM as documented in [Importing Datapacks](/docs/advanced/bindings).
+`bindings`' exploration, entity model, code generation (`KtRenderer`/`KtType`, a hand-rolled common codegen model
+instead of KotlinPoet) and the GitHub/CurseForge/Modrinth/URL downloaders live in `commonMain`, with a `fetch` and
+OPFS-cache actual on JS. In the browser, `exploreDatapackZip(bytes, name)` and `importDatapackZip(...)` read an
+uploaded ZIP. The `importDatapacks { }` DSL, which writes Kotlin files to disk, stays `jvmMain`-only, see
+[Importing Datapacks](/docs/advanced/bindings).
 
 ## Testing across platforms
 
-`kore`, `oop`, `helpers`, and `bindings` all run their [Kotest](https://kotest.io) suites on every Kotlin
-Multiplatform target: the JVM, Node.js (`jsNodeTest`), and a headless-Chrome browser via Karma (`jsBrowserTest`).
-Most test specs live in `commonTest` and build a `dataPack { }` in memory, so the same `FunSpec` executes identically
-on all three platforms. A `dataPack` that never calls `generate()` / `generateZip()` / `generateJar()` is
+`kore`, `oop`, `helpers`, and `bindings` run their [Kotest](https://kotest.io) suites on the JVM and Node.js
+(`jsNodeTest`). The headless-Chrome run via Karma (`jsBrowserTest`) is opt-in with `-Pkore.jsBrowserTests=true`, and CI
+runs it on `master` only. Most test specs live in `commonTest` and build a `dataPack { }` in memory, so the same
+`FunSpec` executes identically on every platform. A `dataPack` that never calls `generate()` / `generateZip()` / `generateJar()` is
 browser-safe by construction, since those calls are the only part of the pipeline that touches a real filesystem.
 
 Each module's built-in `allTests` task aggregates its JVM/Node/browser test tasks, and the root `testAll` task

@@ -527,7 +527,7 @@ val tutorialDialog = dialogBuilder.dialogList("tutorials", "Tutorial Menu") {
 	exitAction("Skip Tutorials") {
 		action {
 			runCommand {
-				advancement.grant(allPlayers(), AdvancementArgument("tutorial:skipped"))
+				advancement.grant(allPlayers(), AdvancementArgument("skipped", "tutorial"))
 			}
 		}
 	}

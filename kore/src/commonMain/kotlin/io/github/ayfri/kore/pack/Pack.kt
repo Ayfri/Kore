@@ -18,7 +18,8 @@ import kotlinx.serialization.encoding.encodeStructure
  * Represents the `pack` section of a `pack.mcmeta` file.
  *
  * [minFormat] and [maxFormat] are the primary fields since Minecraft 1.21.9 (25w31a).
- * [packFormat] and [supportedFormats] are legacy fields only emitted when [supportsOldVersions] is `true`.
+ * [packFormat] is a legacy field emitted when it falls inside the declared range or when [supportsOldVersions] is `true`,
+ * [supportedFormats] only in the latter case.
  *
  * @see [Pack.mcmeta – Minecraft Wiki](https://minecraft.wiki/w/Pack.mcmeta)
  */

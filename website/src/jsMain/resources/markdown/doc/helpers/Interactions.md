@@ -484,7 +484,7 @@ function("place_bob") { shopkeeper.summon(vec3(0, 64, 0)) }
 summon minecraft:mannequin 0 64 0 {CustomName:{text:Bob,color:gold},CustomNameVisible:1b,Invulnerable:1b,Tags:["my_pack.npc.shopkeeper"],immovable:1b,pose:crouching,profile:{name:Ayfri},UUID:[I;1986223431,821987320,-494237298,-530125415]}
 summon minecraft:interaction 0 64 0 {Tags:["my_pack.interaction.npc_shopkeeper"],height:1.6f,width:0.7f,UUID:[I;-725450195,-1726051519,-1557154389,87209692]}
 
-# generated_460f5ccb
+# generated_scopes/interaction_npc_shopkeeper_right_click_hit_<hash>
 scoreboard players add @s my_pack.npc.shopkeeper.visits 1
 dialog show @s my_pack:shop
 

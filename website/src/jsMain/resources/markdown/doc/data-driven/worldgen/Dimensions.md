@@ -58,7 +58,7 @@ Every property defaults to its vanilla Overworld value, so a dimension type only
 | `monsterSpawnBlockLightLimit` | `0`                     | Block light level at or below which monsters spawn, from `0` to `15`. |
 | `monsterSpawnLightLevel`      | `0`                     | Sky light levels at which monsters spawn, from `0` to `15`.           |
 | `skybox`                      | `OVERWORLD`             | `SkyboxType.NONE`, `OVERWORLD` or `END`.                              |
-| `timelines`                   | none                    | List of [timelines](/docs/data-driven/timelines) or timeline tags.    |
+| `timelines`                   | none                    | List of [timelines](/docs/data-driven/timelines), or one timeline tag. |
 
 `monsterSpawnLightLevel` takes a plain `Int` or an [int provider](/docs/data-driven/worldgen/providers): `monsterSpawnLightLevel(0)` or
 `monsterSpawnLightLevel(uniform(0, 7))`.

@@ -104,7 +104,7 @@ parameters or a vanilla value, and prints the matching Kotlin call and JSON (eve
 {{{ .components.doc.ProviderExplorer }}}
 
 ```kotlin
-// A plain Int is a constant, only count() and countOnEveryLayer() accept it.
+// A plain Int is a constant.
 count(10)
 count(biasedToBottom(3, 8))
 count(clampedNormal(1, 10, mean = 5.0f, deviation = 2.0f))
@@ -126,7 +126,7 @@ Reference: [Int provider](https://minecraft.wiki/w/Configured_feature/int_provid
 
 ## Float Providers
 
-Float providers fill float fields such as `roomVerticalRadiusMultiplier` and `floorLevel` on carvers, `radius` on foliage placers,
+Float providers fill float fields such as `roomVerticalRadiusMultiplier` and `floorLevel` on carvers,
 `heightScale` and `stalactiteBluntness` on features, and `volume` or `pitch` on enchantment effects.
 
 | Builder                                    | Behavior                                                                                  | Vanilla example                                     |

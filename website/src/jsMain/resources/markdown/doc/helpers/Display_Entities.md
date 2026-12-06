@@ -202,7 +202,7 @@ The editor below previews a transformation on each display type, from any angle,
 
 {{{ .components.doc.DisplayTransformEditor }}}
 
-`Quaternion` and `Matrix` operators (`+`, `-`, `*`, `/`) return a new value and leave both operands untouched, while
+`Quaternion` operators (`+`, `-`, `*`, `/`) and `Matrix * Matrix` return a new value and leave both operands untouched, while
 named methods like `normalize()`, `slerp()` or `multiply()` modify the receiver. `Quaternion.IDENTITY` and
 `Matrix.IDENTITY` give a new instance on each access, so modifying one never affects the others.
 
