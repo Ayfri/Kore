@@ -166,7 +166,6 @@ fun concatTests() = dataPack("unit_tests") {
 	val other = dynamicString("other")
 	val target = dynamicString("target")
 
-	// Consecutive literals are folded at generation time, no macro and no runtime work at all.
 	function("build_literals") {
 		target.build {
 			+"x"
@@ -202,7 +201,6 @@ fun concatTests() = dataPack("unit_tests") {
 		lines.size assertsIs 7
 	}
 
-	// Writing into one of the operands must not clobber it before it is read.
 	function("build_aliased") {
 		target.build {
 			+target
@@ -428,7 +426,6 @@ fun caseTests() = dataPack("unit_tests") {
 		lines.size assertsIs 7
 	}
 
-	// A single character goes straight through the table lookup, never through the per-character loop.
 	function("capitalize") {
 		greeting.capitalize(other)
 		lines assertsIs listOf(
@@ -448,7 +445,6 @@ fun caseTests() = dataPack("unit_tests") {
 		lines.size assertsIs 5
 	}
 
-	// One table lookup per character, instead of scanning the 26 branches of an if-chain.
 	functions.first { it.name == "kore_string_upper_step" }.lines assertsIs listOf(
 		"\$data modify storage $LIB tmp.kore_string_case_args.c set string storage $LIB heap.\$(src) \$(i) \$(iPlusOne)",
 		"function unit_tests:kore_string_upper_table_map with storage $LIB tmp.kore_string_case_args",
@@ -514,7 +510,6 @@ fun replaceTests() = dataPack("unit_tests") {
 		lines[7] assertsIs "scoreboard players set #kore_string_replace_cap kore_string_len 1"
 	}
 
-	// A growing replacement must resume past what it just wrote, otherwise the loop never ends.
 	val controller = functions.first { it.name == "kore_string_replace" }
 	controller.lines[3] assertsIs
 		"scoreboard players operation #kore_string_find_i kore_string_len = #kore_string_replace_start kore_string_len"
@@ -564,7 +559,6 @@ fun trimPadRepeatTests() = dataPack("unit_tests") {
 		lines.last() assertsIs
 			"execute if score #kore_string_pad_diff kore_string_len matches 1.. run data modify storage $LIB heap.other prepend string storage $LIB heap.kore_string_pad_scratch"
 
-		// The repeated unit lives in its own slot: reusing the accumulator would double the padding each step.
 		lines[5] assertsIs """data modify storage $LIB heap.kore_string_pad_char set value "0""""
 		lines[6] assertsIs """data modify storage $LIB heap.kore_string_pad_scratch set value "0""""
 		lines[9] assertsIs """data modify storage $LIB args.kore_string_repeat_step.src set value kore_string_pad_char"""
@@ -596,13 +590,11 @@ fun trimPadRepeatTests() = dataPack("unit_tests") {
 		lines.last() assertsIs "function unit_tests:kore_string_repeat with storage $LIB args.kore_string_repeat"
 	}
 
-	// One copy appended per step, staged through a scratch slot so src and dst may be the same slot.
 	functions.first { it.name == "kore_string_repeat_step" }.lines assertsIs listOf(
 		"\$data modify storage $LIB tmp.kore_string_repeat_buf set from storage $LIB heap.\$(src)",
 		"\$data modify storage $LIB heap.\$(dst) append string storage $LIB tmp.kore_string_repeat_buf",
 	)
 
-	// The trim step compares against the configured whitespace set, written as SNBT escapes.
 	functions.first { it.name == "kore_string_trim_start_step" }.lines.drop(2) assertsIs
 		listOf(" ", "\\t", "\\n", "\\r").map {
 			"""execute if data storage $LIB tmp{kore_string_trim_c:"$it"} run """ +
@@ -746,7 +738,6 @@ fun joinTests() = dataPack("unit_tests") {
 fun registrationTests() = dataPack("unit_tests") {
 	val runtime = registerDynamicStrings()
 
-	// Helpers materialise lazily, so a pack touching nothing stays free of macro functions.
 	functions.none { it.name.startsWith("kore_string_") } assertsIs true
 
 	val greeting = runtime.dynamicString("greeting")
@@ -851,7 +842,6 @@ fun advancedStringsTests() = dataPack("unit_tests") {
 		greeting.reverse(other)
 		lines.first() assertsIs """data modify storage $LIB heap.kore_string_rev_out set value """""
 		lines[1] assertsIs """data modify storage $LIB args.kore_string_substring.src set value greeting"""
-		// The destination slot never changes, so it is written once instead of on every iteration.
 		lines[2] assertsIs """data modify storage $LIB args.kore_string_substring.dst set value kore_string_reverse_scratch"""
 		lines.last() assertsIs "data modify storage $LIB heap.other set from storage $LIB heap.kore_string_rev_out"
 	}
@@ -873,7 +863,6 @@ fun advancedStringsTests() = dataPack("unit_tests") {
 				"run function unit_tests:kore_string_to_list"
 	}
 
-	// One character extracted then appended per iteration, no intermediate concat helper.
 	functions.first { it.name == "kore_string_reverse" }.lines.drop(4) assertsIs listOf(
 		"function unit_tests:kore_string_substring with storage $LIB args.kore_string_substring",
 		"data modify storage $LIB heap.kore_string_rev_out append string storage $LIB heap.kore_string_reverse_scratch",
@@ -1067,7 +1056,6 @@ fun operatorTests() = dataPack("unit_tests") {
 			"execute if score #kore_string_contains kore_string_len matches 1 run data remove storage $LIB heap.greeting"
 	}
 
-	// A result is a plain score, so it drives every helper taking a runtime count.
 	function("result_as_score") {
 		other.repeat(greeting.length())
 		lines.first() assertsIs

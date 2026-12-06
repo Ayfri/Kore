@@ -93,6 +93,17 @@ class StateDelegateTests : FunSpec({
 		""".trimIndent()
 	}
 
+	test("a storage delegate on a bare storage name writes into minecraft") {
+		val datapack = dataPack("helpers_tests") {}
+
+		val stateFunction = datapack.function("state_delegate_bare_storage") {
+			var level by entity().storage("state", "level", default = 0)
+			level = 3
+		}
+
+		stateFunction.toString() assertsIs "data modify storage minecraft:state level set value 3"
+	}
+
 	test("scoreboard delegates expose runIf, runWhile and repeat helpers with correct syntax") {
 		val datapack = dataPack("helpers_tests") {}
 

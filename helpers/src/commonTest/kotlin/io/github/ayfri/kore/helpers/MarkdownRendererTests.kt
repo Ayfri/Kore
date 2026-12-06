@@ -119,7 +119,6 @@ fun markdownRendererTests() {
 	val plain = markdownToTextComponents("just text")
 	plain[0].list[0].text assertsIs "just text"
 
-	// Complete serialized text component checks
 	val boldSerialized = markdownToTextComponents("**hello** world")
 	boldSerialized[0].asString() assertsIs """[{type:text,text:""},{type:text,bold:1b,text:hello},{type:text,text:" world"}]"""
 

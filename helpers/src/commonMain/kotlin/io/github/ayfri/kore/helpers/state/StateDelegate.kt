@@ -18,6 +18,7 @@ import io.github.ayfri.kore.entities.getScoreEntity
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.generatedFunction
 import io.github.ayfri.kore.scoreboard.*
+import io.github.ayfri.kore.serializers.splitNamespacedId
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 import net.benwoodworth.knbt.NbtDouble
@@ -260,7 +261,7 @@ fun repeat(
  *
  * When the value is set, a `/data modify storage <storage> <path> set value <value>` is emitted.
  *
- * @property storageId The storage resource location (e.g. `"my_namespace:data"`).
+ * @property storageId The storage resource location (e.g. `"my_namespace:data"`), a bare name being in `minecraft`.
  * @property path The NBT path inside the storage (e.g. `"customTag"`).
  * @property fn The function context used to emit commands.
  * @property default The compile-time default value (actual runtime value lives in storage).
@@ -274,11 +275,7 @@ class StorageDelegate<T : Any>(
 	val default: T,
 	private val write: Data.(path: String, value: T) -> Command,
 ) : ReadWriteProperty<Any?, T> {
-	private val storage: StorageArgument by lazy {
-		val parts = storageId.split(":")
-		require(parts.size == 2) { "storageId must be in format 'namespace:name', got '$storageId'" }
-		StorageArgument(parts[1], parts[0])
-	}
+	private val storage = storageId.splitNamespacedId().let { (name, namespace) -> StorageArgument(name, namespace) }
 
 	/** Returns [default] at compile time (actual value lives in Minecraft's storage). */
 	override fun getValue(thisRef: Any?, property: KProperty<*>): T = default
@@ -327,7 +324,7 @@ fun Entity.scoreboardEntity(objectiveName: String) = getScoreEntity(objectiveNam
  *
  * The overloads write each type with its NBT type: `true`, `2.5d`, `2.5f`, `3`, `3L`, a string, or any [NbtTag].
  *
- * @param storageId The storage resource location in format `"namespace:name"`.
+ * @param storageId The storage resource location in format `"namespace:name"`, a bare name being in `minecraft`.
  * @param path The NBT path inside the storage.
  * @param default The compile-time default value.
  */
