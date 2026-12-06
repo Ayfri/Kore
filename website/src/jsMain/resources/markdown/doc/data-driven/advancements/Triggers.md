@@ -5,7 +5,7 @@ nav-title: Advancement Triggers
 description: Reference of every Minecraft advancement trigger in Kotlin, with the predicate fields shared by player, entity and location conditions.
 keywords: minecraft, datapack, kore, guide, advancements, triggers
 date-created: 2024-08-01
-date-modified: 2026-11-11
+date-modified: 2026-12-06
 routeOverride: /docs/data-driven/advancements/triggers
 ---
 
@@ -36,20 +36,75 @@ In a location field, `location { }` is written as a `location_check`, and `predi
 
 ## Available Triggers
 
-Below is the comprehensive list of available trigger types. Each trigger includes a description, its properties with explanations, and an example usage in Kotlin.
+Every trigger below, with what fires it. Each section lists its fields and one example.
 
----
+| Trigger | Fires when |
+|---|---|
+| [`allayDropItemOnBlock`](#allaydropitemonblock) | an allay drops an item on a block. |
+| [`anyBlockUse`](#anyblockuse) | a player uses any block. |
+| [`avoidVibration`](#avoidvibration) | a player avoids a vibration by sneaking. |
+| [`beeNestDestroyed`](#beenestdestroyed) | a bee nest is destroyed. |
+| [`bredAnimals`](#bredanimals) | animals are bred. |
+| [`brewedPotion`](#brewedpotion) | a potion is brewed (player takes item from brewing stand). |
+| [`changedDimension`](#changeddimension) | a player changes dimension. |
+| [`channeledLightning`](#channeledlightning) | lightning is channeled. |
+| [`constructBeacon`](#constructbeacon) | a beacon is constructed. |
+| [`consumeItem`](#consumeitem) | an item is consumed. |
+| [`crafterRecipeCrafted`](#crafterrecipecrafted) | a crafter crafts a recipe. |
+| [`curedZombieVillager`](#curedzombievillager) | a zombie villager is cured. |
+| [`defaultBlockUse`](#defaultblockuse) | a block is used with default interaction. |
+| [`effectsChanged`](#effectschanged) | a player's effects change. |
+| [`enchantedItem`](#enchanteditem) | an item is enchanted. |
+| [`enterBlock`](#enterblock) | a player enters a specific block. |
+| [`entityHurtPlayer`](#entityhurtplayer) | an entity hurts a player. |
+| [`entityKilledPlayer`](#entitykilledplayer) | an entity kills a player. |
+| [`fallAfterExplosion`](#fallafterexplosion) | a player lands after being launched by an explosion. |
+| [`fallFromHeight`](#fallfromheight) | a player lands after falling from a height. |
+| [`filledBucket`](#filledbucket) | a bucket is filled. |
+| [`fishingRodHooked`](#fishingrodhooked) | a fishing rod hooks something. |
+| [`heroOfTheVillage`](#heroofthevillage) | a player becomes Hero of the Village. |
+| [`impossible`](#impossible) | never: grant it with `/advancement` to run its reward function. |
+| [`inventoryChanged`](#inventorychanged) | the player's inventory changes. |
+| [`itemDurabilityChanged`](#itemdurabilitychanged) | an item's durability changes. |
+| [`itemUsedOnBlock`](#itemusedonblock) | an item is used on a block. |
+| [`killedByArrow`](#killedbyarrow) | a player kills entities with arrows shot from a bow or crossbow. |
+| [`killMobNearSculkCatalyst`](#killmobnearsculkcatalyst) | a mob is killed near a sculk catalyst. |
+| [`levitation`](#levitation) | a player is under Levitation. |
+| [`lightningStrike`](#lightningstrike) | lightning strikes near a player. |
+| [`location`](#location) | every second, checking the player's location. |
+| [`netherTravel`](#nethertravel) | a player enters or exits the Nether. |
+| [`placedBlock`](#placedblock) | a block is placed. |
+| [`playerGeneratesContainerLoot`](#playergeneratescontainerloot) | a player opens a container that generates its loot. |
+| [`playerHurtEntity`](#playerhurtentity) | a player hurts an entity. |
+| [`playerInteractedWithEntity`](#playerinteractedwithentity) | a player interacts with an entity. |
+| [`playerKilledEntity`](#playerkilledentity) | a player kills an entity. |
+| [`playerShearedEquipment`](#playershearedequipment) | a player shears equipment off a mob, such as wolf armor. |
+| [`recipeCrafted`](#recipecrafted) | a recipe is crafted. |
+| [`recipeUnlocked`](#recipeunlocked) | a recipe is unlocked. |
+| [`rideEntityInLava`](#rideentityinlava) | a player rides an entity in lava. |
+| [`shotCrossbow`](#shotcrossbow) | a player shoots a crossbow. |
+| [`sleptInBed`](#sleptinbed) | a player sleeps in a bed. |
+| [`slideDownBlock`](#slidedownblock) | a player slides down a block. |
+| [`spearMobs`](#spearmobs) | a player spears mobs. |
+| [`startedRiding`](#startedriding) | a player starts riding an entity. |
+| [`summonedEntity`](#summonedentity) | an entity is summoned. |
+| [`tameAnimal`](#tameanimal) | an animal is tamed. |
+| [`targetHit`](#targethit) | a target block is hit. |
+| [`thrownItemPickedUpByEntity`](#thrownitempickedupbyentity) | a thrown item is picked up by an entity. |
+| [`thrownItemPickedUpByPlayer`](#thrownitempickedupbyplayer) | a thrown item is picked up by a player. |
+| [`tick`](#tick) | every tick, 20 times per second. |
+| [`usedEnderEye`](#usedendereye) | an ender eye is used. |
+| [`usedTotem`](#usedtotem) | a totem is used. |
+| [`usingItem`](#usingitem) | every tick while a player uses an item. |
+| [`villagerTrade`](#villagertrade) | a villager trades. |
+| [`voluntaryExile`](#voluntaryexile) | a player causes a raid in a village. |
 
 ### `allayDropItemOnBlock`
 
-**Description:**  
 Triggers when an allay drops an item on a block.
 
-**Properties:**
-
+Fields:
 - `location`: The location where the item is dropped, as a `location_check` for `location { }` or any predicate with `predicate { }`.
-
-**Example:**
 
 ```kotlin
 allayDropItemOnBlock("allay_drop") {
@@ -61,18 +116,12 @@ allayDropItemOnBlock("allay_drop") {
 }
 ```
 
----
-
 ### `anyBlockUse`
 
-**Description:**  
 Triggers when a player uses any block.
 
-**Properties:**
-
+Fields:
 - `location`: One predicate checked against the used block.
-
-**Example:**
 
 ```kotlin
 anyBlockUse("use_block_while_sneaking") {
@@ -98,17 +147,9 @@ anyBlockUse("use_crafting_table") {
 }
 ```
 
----
-
 ### `avoidVibration`
 
-**Description:**  
 Triggers when a player avoids a vibration by sneaking.
-
-**Properties:**  
-_None._
-
-**Example:**
 
 ```kotlin
 avoidVibration("avoid_sculk") {
@@ -120,21 +161,15 @@ avoidVibration("avoid_sculk") {
 }
 ```
 
----
-
 ### `beeNestDestroyed`
 
-**Description:**  
 Triggers when a bee nest is destroyed.
 
-**Properties:**
-
+Fields:
 - `blocks`: The blocks that were destroyed, block IDs or block tags, set with `blocks(...)`.
 - `item`: The item involved in the destruction.
 - `numBeesInside`: The number of bees that were inside the nest.
 - `state`: The state properties of the block, set with `state(key, value)` or `states { }`.
-
-**Example:**
 
 ```kotlin
 beeNestDestroyed("destroy_nest") {
@@ -147,20 +182,14 @@ beeNestDestroyed("destroy_nest") {
 }
 ```
 
----
-
 ### `bredAnimals`
 
-**Description:**  
 Triggers when animals are bred.
 
-**Properties:**
-
+Fields:
 - `child`: The child animal resulting from the breeding.
 - `parent`: One of the parent animals.
 - `partner`: The other parent animal.
-
-**Example:**
 
 ```kotlin
 bredAnimals("breed_animals") {
@@ -188,18 +217,12 @@ bredAnimals("breed_animals") {
 }
 ```
 
----
-
 ### `brewedPotion`
 
-**Description:**  
 Triggers when a potion is brewed (player takes item from brewing stand).
 
-**Properties:**
-
+Fields:
 - `potion`: A `potion_contents` predicate on the brewed potion, with `potions` (potion IDs, a list or a `#tag`) and `effects`. `potion(...)` takes the potions, `potion { }` the whole predicate.
-
-**Example:**
 
 ```kotlin
 brewedPotion("brewed_swiftness") {
@@ -216,19 +239,13 @@ brewedPotion("brewed_speed") {
 }
 ```
 
----
-
 ### `changedDimension`
 
-**Description:**  
 Triggers when a player changes dimension.
 
-**Properties:**
-
+Fields:
 - `from`: The original dimension.
 - `to`: The new dimension.
-
-**Example:**
 
 ```kotlin
 changedDimension("enter_nether") {
@@ -237,18 +254,12 @@ changedDimension("enter_nether") {
 }
 ```
 
----
-
 ### `channeledLightning`
 
-**Description:**  
 Triggers when lightning is channeled.
 
-**Properties:**
-
+Fields:
 - `victims`: A list of predicates, each one checked against the entities struck by the lightning. An entry is an inline condition or the ID of a predicate file, and a single victim is still written as a list.
-
-**Example:**
 
 ```kotlin
 channeledLightning("lightning_rod") {
@@ -261,18 +272,12 @@ channeledLightning("lightning_rod") {
 }
 ```
 
----
-
 ### `constructBeacon`
 
-**Description:**  
 Triggers when a beacon is constructed.
 
-**Properties:**
-
+Fields:
 - `level`: The level of the beacon.
-
-**Example:**
 
 ```kotlin
 constructBeacon("make_beacon") {
@@ -280,18 +285,12 @@ constructBeacon("make_beacon") {
 }
 ```
 
----
-
 ### `consumeItem`
 
-**Description:**  
 Triggers when an item is consumed.
 
-**Properties:**
-
+Fields:
 - `item`: The item that was consumed.
-
-**Example:**
 
 ```kotlin
 consumeItem("eat_apple") {
@@ -301,19 +300,13 @@ consumeItem("eat_apple") {
 }
 ```
 
----
-
 ### `crafterRecipeCrafted`
 
-**Description:**  
 Triggers when a crafter crafts a recipe.
 
-**Properties:**
-
+Fields:
 - `recipes`: The crafted recipes, one or several recipe IDs, passed after the criterion name. Recipe tags aren't possible because the game doesn't load tags for recipes.
 - `ingredients`: The ingredients used in the recipe.
-
-**Example:**
 
 ```kotlin
 crafterRecipeCrafted("crafter_crafted_crafter", Recipes.CRAFTER) {  // "recipes": "minecraft:crafter"
@@ -323,19 +316,13 @@ crafterRecipeCrafted("crafter_crafted_crafter", Recipes.CRAFTER) {  // "recipes"
 }
 ```
 
----
-
 ### `curedZombieVillager`
 
-**Description:**  
 Triggers when a zombie villager is cured.
 
-**Properties:**
-
+Fields:
 - `villager`: The villager involved in the curing.
 - `zombie`: The zombie involved in the curing.
-
-**Example:**
 
 ```kotlin
 curedZombieVillager("cure_zombie") {
@@ -356,19 +343,13 @@ curedZombieVillager("cure_zombie") {
 }
 ```
 
----
-
 ### `defaultBlockUse`
 
-**Description:**  
 Triggers when a block is used with default interaction.
 
-**Properties:**
-
+Fields:
 - `location`: One predicate checked against the used block, set with `location { predicate { ... } }` like
   [`anyBlockUse`](#anyblockuse).
-
-**Example:**
 
 ```kotlin
 defaultBlockUse("use_default_in_nether") {
@@ -382,19 +363,13 @@ defaultBlockUse("use_default_in_nether") {
 }
 ```
 
----
-
 ### `effectsChanged`
 
-**Description:**  
 Triggers when a player's effects change.
 
-**Properties:**
-
+Fields:
 - `effects`: The effects that have changed.
 - `source`: The source of the effect changes.
-
-**Example:**
 
 ```kotlin
 effectsChanged("get_effect") {
@@ -412,19 +387,13 @@ effectsChanged("get_effect") {
 }
 ```
 
----
-
 ### `enchantedItem`
 
-**Description:**  
 Triggers when an item is enchanted.
 
-**Properties:**
-
+Fields:
 - `item`: The item that was enchanted.
 - `levels`: The levels of enchantment applied.
-
-**Example:**
 
 ```kotlin
 enchantedItem("enchant_item") {
@@ -435,19 +404,13 @@ enchantedItem("enchant_item") {
 }
 ```
 
----
-
 ### `enterBlock`
 
-**Description:**  
 Triggers when a player enters a specific block.
 
-**Properties:**
-
+Fields:
 - `blocks`: The blocks being entered, block IDs or block tags, set with `blocks(...)`.
 - `state`: The state properties of the block, set with `state(key, value)` or `states { }`.
-
-**Example:**
 
 ```kotlin
 enterBlock("enter_block") {
@@ -463,18 +426,12 @@ enterBlock("enter_lava") {
 }
 ```
 
----
-
 ### `entityHurtPlayer`
 
-**Description:**  
 Triggers when an entity hurts a player.
 
-**Properties:**
-
+Fields:
 - `damage`: Details about the damage inflicted.
-
-**Example:**
 
 ```kotlin
 entityHurtPlayer("hurt_player") {
@@ -508,19 +465,13 @@ type {
 }
 ```
 
----
-
 ### `entityKilledPlayer`
 
-**Description:**  
 Triggers when an entity kills a player.
 
-**Properties:**
-
+Fields:
 - `entity`: The entity that killed the player.
 - `killingBlow`: Details about the killing blow.
-
-**Example:**
 
 ```kotlin
 entityKilledPlayer("killed_by_creeper") {
@@ -534,20 +485,14 @@ entityKilledPlayer("killed_by_creeper") {
 }
 ```
 
----
-
 ### `fallAfterExplosion`
 
-**Description:**  
 Triggers after falling from an explosion.
 
-**Properties:**
-
+Fields:
 - `startPosition`: The starting position of the fall.
 - `distance`: The distance fallen.
 - `cause`: The cause of the fall.
-
-**Example:**
 
 ```kotlin
 fallAfterExplosion("tnt_launch") {
@@ -562,19 +507,13 @@ fallAfterExplosion("tnt_launch") {
 }
 ```
 
----
-
 ### `fallFromHeight`
 
-**Description:**  
 Triggers when falling from a height.
 
-**Properties:**
-
+Fields:
 - `startPosition`: The starting position of the fall.
 - `distance`: The distance fallen.
-
-**Example:**
 
 ```kotlin
 fallFromHeight("high_fall") {
@@ -584,18 +523,12 @@ fallFromHeight("high_fall") {
 }
 ```
 
----
-
 ### `filledBucket`
 
-**Description:**  
 Triggers when a bucket is filled.
 
-**Properties:**
-
+Fields:
 - `item`: The bucket item that was filled.
-
-**Example:**
 
 ```kotlin
 filledBucket("fill_bucket") {
@@ -605,20 +538,14 @@ filledBucket("fill_bucket") {
 }
 ```
 
----
-
 ### `fishingRodHooked`
 
-**Description:**  
 Triggers when a fishing rod hooks something.
 
-**Properties:**
-
+Fields:
 - `entity`: The entity hooked by the fishing rod.
 - `item`: The item used as the fishing rod.
 - `rod`: Details about the fishing rod.
-
-**Example:**
 
 ```kotlin
 fishingRodHooked("catch_fish") {
@@ -635,17 +562,9 @@ fishingRodHooked("catch_fish") {
 }
 ```
 
----
-
 ### `heroOfTheVillage`
 
-**Description:**  
 Triggers when becoming a hero of the village.
-
-**Properties:**  
-_None._
-
-**Example:**
 
 ```kotlin
 heroOfTheVillage("save_village") {
@@ -657,35 +576,21 @@ heroOfTheVillage("save_village") {
 }
 ```
 
----
-
 ### `impossible`
 
-**Description:**  
 Prevents the advancement from being achieved. Useful for creating advancements that should only trigger functions.
-
-**Properties:**  
-_None._
-
-**Example:**
 
 ```kotlin
 impossible("impossible")
 ```
 
----
-
 ### `inventoryChanged`
 
-**Description:**  
 Triggers when inventory contents change.
 
-**Properties:**
-
+Fields:
 - `items`: The items involved in the inventory change.
 - `slots`: The inventory slots affected.
-
-**Example:**
 
 ```kotlin
 inventoryChanged("get_diamond") {
@@ -698,20 +603,14 @@ inventoryChanged("get_diamond") {
 }
 ```
 
----
-
 ### `itemDurabilityChanged`
 
-**Description:**  
 Triggers when item durability changes.
 
-**Properties:**
-
+Fields:
 - `delta`: The change in durability.
 - `durability`: The current durability of the item.
 - `item`: The item whose durability changed.
-
-**Example:**
 
 ```kotlin
 itemDurabilityChanged("tool_break") {
@@ -722,18 +621,12 @@ itemDurabilityChanged("tool_break") {
 }
 ```
 
----
-
 ### `itemUsedOnBlock`
 
-**Description:**  
 Triggers when an item is used on a block.
 
-**Properties:**
-
+Fields:
 - `location`: The location where the item was used.
-
-**Example:**
 
 ```kotlin
 itemUsedOnBlock("bone_meal_use") {
@@ -749,20 +642,14 @@ itemUsedOnBlock("bone_meal_use") {
 }
 ```
 
----
-
 ### `killedByArrow`
 
-**Description:**  
 Triggers when a player kills entities with arrows shot from a bow or crossbow.
 
-**Properties:**
-
+Fields:
 - `firedFromWeapon`: The weapon used to fire the arrow.
 - `uniqueEntityTypes`: The number of unique entity types involved.
 - `victims`: The entities that were killed.
-
-**Example:**
 
 ```kotlin
 killedByArrow("killed_by_arrow") {
@@ -787,19 +674,13 @@ killedByArrow("killed_by_arrow") {
 }
 ```
 
----
-
 ### `killMobNearSculkCatalyst`
 
-**Description:**  
 Triggers when a mob is killed near a sculk catalyst.
 
-**Properties:**
-
+Fields:
 - `entity`: The entity that was killed.
 - `killingBlow`: Details about the killing blow.
-
-**Example:**
 
 ```kotlin
 killMobNearSculkCatalyst("kill_mob") {
@@ -818,19 +699,13 @@ killMobNearSculkCatalyst("kill_mob") {
 }
 ```
 
----
-
 ### `levitation`
 
-**Description:**  
 Triggers during levitation.
 
-**Properties:**
-
+Fields:
 - `distance`: The distance of levitation.
 - `duration`: The duration of levitation.
-
-**Example:**
 
 ```kotlin
 levitation("float_up") {
@@ -841,19 +716,13 @@ levitation("float_up") {
 }
 ```
 
----
-
 ### `lightningStrike`
 
-**Description:**  
 Triggers on a lightning strike.
 
-**Properties:**
-
+Fields:
 - `bystander`: The bystanders affected by the lightning.
 - `lightning`: Details about the lightning strike.
-
-**Example:**
 
 ```kotlin
 lightningStrike("struck") {
@@ -869,18 +738,12 @@ lightningStrike("struck") {
 }
 ```
 
----
-
 ### `location`
 
-**Description:**  
 Triggers every second based on location conditions.
 
-**Properties:**
-
+Fields:
 - `location`: The specific location conditions for the trigger.
-
-**Example:**
 
 ```kotlin
 location("reach_end") {
@@ -892,19 +755,13 @@ location("reach_end") {
 }
 ```
 
----
-
 ### `netherTravel`
 
-**Description:**  
 Triggers when a player enters or exits the Nether.
 
-**Properties:**
-
+Fields:
 - `distance`: The distance traveled during the dimension change.
 - `startPosition`: The starting position before the change.
-
-**Example:**
 
 ```kotlin
 netherTravel("enter_nether") {
@@ -920,18 +777,12 @@ netherTravel("enter_nether") {
 }
 ```
 
----
-
 ### `placedBlock`
 
-**Description:**  
 Triggers when a block is placed.
 
-**Properties:**
-
+Fields:
 - `location`: The location where the block was placed.
-
-**Example:**
 
 ```kotlin
 placedBlock("place_block") {
@@ -943,18 +794,12 @@ placedBlock("place_block") {
 }
 ```
 
----
-
 ### `playerGeneratesContainerLoot`
 
-**Description:**  
 Triggers when container loot is generated.
 
-**Properties:**
-
+Fields:
 - `lootTables`: The loot tables used to generate the container loot, loot table IDs or loot table tags, passed after the criterion name.
-
-**Example:**
 
 ```kotlin
 playerGeneratesContainerLoot("find_treasure", LootTables.Chests.BURIED_TREASURE) {}  // "loot_tables": "minecraft:chests/buried_treasure"
@@ -966,19 +811,13 @@ playerGeneratesContainerLoot(
 ) {}  // "loot_tables": ["minecraft:archaeology/desert_pyramid", "minecraft:archaeology/desert_well"]
 ```
 
----
-
 ### `playerHurtEntity`
 
-**Description:**  
 Triggers when a player hurts an entity.
 
-**Properties:**
-
+Fields:
 - `damage`: Details about the damage inflicted.
 - `entity`: The entity that was hurt.
-
-**Example:**
 
 ```kotlin
 playerHurtEntity("hurt_mob") {
@@ -988,19 +827,13 @@ playerHurtEntity("hurt_mob") {
 }
 ```
 
----
-
 ### `playerInteractedWithEntity`
 
-**Description:**  
 Triggers when a player interacts with an entity.
 
-**Properties:**
-
+Fields:
 - `item`: The item used during the interaction.
 - `entity`: The entity that was interacted with.
-
-**Example:**
 
 ```kotlin
 playerInteractedWithEntity("interact_with_golem") {
@@ -1015,19 +848,13 @@ playerInteractedWithEntity("interact_with_golem") {
 }
 ```
 
----
-
 ### `playerKilledEntity`
 
-**Description:**  
 Triggers when a player kills an entity.
 
-**Properties:**
-
+Fields:
 - `entity`: The entity that was killed.
 - `killingBlow`: Details about the killing blow.
-
-**Example:**
 
 ```kotlin
 playerKilledEntity("kill_mob") {
@@ -1041,19 +868,13 @@ playerKilledEntity("kill_mob") {
 }
 ```
 
----
-
 ### `playerShearedEquipment`
 
-**Description:**  
 Triggers after a player shears equipment off of a mob, such as wolf armor.
 
-**Properties:**
-
+Fields:
 - `entity`: The entity whose equipment was sheared.
 - `item`: The item of equipment that was sheared off.
-
-**Example:**
 
 ```kotlin
 playerShearedEquipment("shear_wolf_armor") {
@@ -1066,19 +887,13 @@ playerShearedEquipment("shear_wolf_armor") {
 }
 ```
 
----
-
 ### `recipeCrafted`
 
-**Description:**  
 Triggers when a recipe is crafted.
 
-**Properties:**
-
+Fields:
 - `recipes`: The crafted recipes, one or several recipe IDs, passed after the criterion name. Recipe tags aren't possible because the game doesn't load tags for recipes.
 - `ingredients`: The ingredients used in the recipe.
-
-**Example:**
 
 ```kotlin
 recipeCrafted("craft_pickaxe", Recipes.DIAMOND_PICKAXE, Recipes.IRON_PICKAXE) {
@@ -1088,37 +903,25 @@ recipeCrafted("craft_pickaxe", Recipes.DIAMOND_PICKAXE, Recipes.IRON_PICKAXE) {
 }
 ```
 
----
-
 ### `recipeUnlocked`
 
-**Description:**  
 Triggers when a recipe is unlocked.
 
-**Properties:**
-
+Fields:
 - `recipes`: The recipes that unlock it, one or several recipe IDs, passed after the criterion name. Recipe tags aren't possible because the game doesn't load tags for recipes.
-
-**Example:**
 
 ```kotlin
 recipeUnlocked("unlock_recipe", Recipes.DIAMOND)  // "recipes": "minecraft:diamond"
 recipeUnlocked("unlock_boats", Recipes.OAK_BOAT, Recipes.BIRCH_BOAT)
 ```
 
----
-
 ### `rideEntityInLava`
 
-**Description:**  
 Triggers when riding an entity in lava.
 
-**Properties:**
-
+Fields:
 - `distance`: The distance traveled while riding in lava.
 - `startPosition`: The starting position before riding.
-
-**Example:**
 
 ```kotlin
 rideEntityInLava("lava_ride") {
@@ -1133,18 +936,12 @@ rideEntityInLava("lava_ride") {
 }
 ```
 
----
-
 ### `shotCrossbow`
 
-**Description:**  
 Triggers when shooting a crossbow.
 
-**Properties:**
-
+Fields:
 - `item`: The crossbow item that was shot.
-
-**Example:**
 
 ```kotlin
 shotCrossbow("shoot_crossbow") {
@@ -1157,35 +954,21 @@ shotCrossbow("shoot_crossbow") {
 }
 ```
 
----
-
 ### `sleptInBed`
 
-**Description:**  
 Triggers when a player sleeps in a bed.
-
-**Properties:**  
-_None._
-
-**Example:**
 
 ```kotlin
 sleptInBed("sleep_in_bed")
 ```
 
----
-
 ### `slideDownBlock`
 
-**Description:**  
 Triggers when sliding down a block.
 
-**Properties:**
-
+Fields:
 - `blocks`: The blocks being slid down, block IDs or block tags, set with `blocks(...)`.
 - `state`: The state properties of the block, set with `state(key, value)` or `states { }`.
-
-**Example:**
 
 ```kotlin
 slideDownBlock("slide_down") {
@@ -1193,18 +976,12 @@ slideDownBlock("slide_down") {
 }
 ```
 
----
-
 ### `spearMobs`
 
-**Description:**  
 Triggers when a player spears mobs.
 
-**Properties:**
-
+Fields:
 - `count`: The number of mobs speared.
-
-**Example:**
 
 ```kotlin
 spearMobs("spear_mobs") {
@@ -1212,17 +989,9 @@ spearMobs("spear_mobs") {
 }
 ```
 
----
-
 ### `startedRiding`
 
-**Description:**  
 Triggers when a player starts riding an entity.
-
-**Properties:**  
-_None._
-
-**Example:**
 
 ```kotlin
 startedRiding("ride_horse") {
@@ -1236,18 +1005,12 @@ startedRiding("ride_horse") {
 }
 ```
 
----
-
 ### `summonedEntity`
 
-**Description:**  
 Triggers when an entity is summoned.
 
-**Properties:**
-
+Fields:
 - `entity`: The entity that was summoned.
-
-**Example:**
 
 ```kotlin
 summonedEntity("summon_iron_golem") {
@@ -1259,18 +1022,12 @@ summonedEntity("summon_iron_golem") {
 }
 ```
 
----
-
 ### `tameAnimal`
 
-**Description:**  
 Triggers when an animal is tamed.
 
-**Properties:**
-
+Fields:
 - `entity`: The animal that was tamed.
-
-**Example:**
 
 ```kotlin
 tameAnimal("tame_wolf") {
@@ -1282,19 +1039,13 @@ tameAnimal("tame_wolf") {
 }
 ```
 
----
-
 ### `targetHit`
 
-**Description:**  
 Triggers when a target block is hit.
 
-**Properties:**
-
+Fields:
 - `signalStrength`: The strength of the signal when the target is hit.
 - `projectile`: The projectile used to hit the target.
-
-**Example:**
 
 ```kotlin
 targetHit("hit_target") {
@@ -1309,19 +1060,13 @@ targetHit("hit_target") {
 }
 ```
 
----
-
 ### `thrownItemPickedUpByEntity`
 
-**Description:**  
 Triggers when a thrown item is picked up by an entity.
 
-**Properties:**
-
+Fields:
 - `entity`: The entity that picked up the item.
 - `item`: The item that was picked up.
-
-**Example:**
 
 ```kotlin
 thrownItemPickedUpByEntity("feed_animal") {
@@ -1336,19 +1081,13 @@ thrownItemPickedUpByEntity("feed_animal") {
 }
 ```
 
----
-
 ### `thrownItemPickedUpByPlayer`
 
-**Description:**  
 Triggers when a thrown item is picked up by a player.
 
-**Properties:**
-
+Fields:
 - `entity`: The entity that picked up the item.
 - `item`: The item that was picked up.
-
-**Example:**
 
 ```kotlin
 thrownItemPickedUpByPlayer("catch_trident") {
@@ -1358,18 +1097,12 @@ thrownItemPickedUpByPlayer("catch_trident") {
 }
 ```
 
----
-
 ### `tick`
 
-**Description:**  
 Triggers every tick (20 times per second).
 
-**Properties:**
-
+Fields:
 - `conditions`: Conditions that must be met for the trigger to activate.
-
-**Example:**
 
 ```kotlin
 tick("game_tick") {
@@ -1379,18 +1112,12 @@ tick("game_tick") {
 }
 ```
 
----
-
 ### `usedEnderEye`
 
-**Description:**  
 Triggers when an ender eye is used.
 
-**Properties:**
-
+Fields:
 - `distance`: The distance traveled using the ender eye.
-
-**Example:**
 
 ```kotlin
 usedEnderEye("find_stronghold") {
@@ -1400,18 +1127,12 @@ usedEnderEye("find_stronghold") {
 }
 ```
 
----
-
 ### `usedTotem`
 
-**Description:**  
 Triggers when a totem is used.
 
-**Properties:**
-
+Fields:
 - `item`: The totem item that was used.
-
-**Example:**
 
 ```kotlin
 usedTotem("save_life") {
@@ -1421,18 +1142,12 @@ usedTotem("save_life") {
 }
 ```
 
----
-
 ### `usingItem`
 
-**Description:**  
 Triggers while using an item.
 
-**Properties:**
-
+Fields:
 - `item`: The item being used.
-
-**Example:**
 
 ```kotlin
 usingItem("shield_block") {
@@ -1442,19 +1157,13 @@ usingItem("shield_block") {
 }
 ```
 
----
-
 ### `villagerTrade`
 
-**Description:**  
 Triggers when a villager trades.
 
-**Properties:**
-
+Fields:
 - `item`: The item involved in the trade.
 - `villager`: The villager involved in the trade.
-
-**Example:**
 
 ```kotlin
 villagerTrade("trade") {
@@ -1471,18 +1180,12 @@ villagerTrade("trade") {
 }
 ```
 
----
-
 ### `voluntaryExile`
 
-**Description:**  
 Triggers when a player causes a raid in a village.
 
-**Properties:**
-
+Fields:
 - `location`: The location where the raid occurred.
-
-**Example:**
 
 ```kotlin
 voluntaryExile("raid_village") {
@@ -1493,7 +1196,3 @@ voluntaryExile("raid_village") {
 	}
 }
 ```
-
----
-
-Each trigger example demonstrates the basic usage with common properties and conditions. You can customize these triggers by adding more conditions and requirements to suit your specific advancement needs.
