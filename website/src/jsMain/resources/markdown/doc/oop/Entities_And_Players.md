@@ -5,7 +5,7 @@ nav-title: Entities & Players
 description: Create and manage entities, players and spawners with the Kore OOP module - selectors, execute helpers, batch commands, effects and wave spawning.
 keywords: minecraft, datapack, kore, oop, entity, player, commands, execute, batch, effects, teleport, kill, damage, spawner, summon, mob, wave
 date-created: 2026-03-03
-date-modified: 2026-12-03
+date-modified: 2026-12-06
 routeOverride: /docs/oop/entities-and-players
 ---
 
@@ -63,9 +63,9 @@ that reads like the other `entity(...)` overloads.
 
 ### Handles for spawned displays, interactions and mannequins
 
-Five `Entity` subclasses target one specific spawned entity by UUID rather than by selector filters:
-`BlockDisplayEntity`, `InteractionEntity`, `ItemDisplayEntity`, `TextDisplayEntity`, and `MannequinEntity`. Each pins
-`selector.type` and a `UUID` NBT filter, so it always resolves to exactly that entity.
+`UUIDEntity(uuid, type)` targets one specific spawned entity by UUID rather than by selector filters. It pins
+`selector.type` and a `UUID` NBT filter, so it always resolves to exactly that entity. Five subclasses only fix the type:
+`BlockDisplayEntity`, `InteractionEntity`, `ItemDisplayEntity`, `TextDisplayEntity`, and `MannequinEntity`.
 
 You do not construct them directly in normal use - the [`helpers`](/docs/helpers/utilities) module returns them
 when it spawns something. `DisplayEntityInterpolable.toEntity()` picks the matching display subclass, and
