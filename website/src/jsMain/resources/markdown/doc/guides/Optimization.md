@@ -48,9 +48,17 @@ configuration {
 }
 ```
 
-The built-in passes run in this order, each one feeding the next: `prune-empty-functions`,
-`simplify-execute-chains`, `hoist-conditions-into-selectors`, `reorder-selector-arguments`, `dedupe-functions`,
-`prune-unreferenced-generated-functions`, `warn-unreachable-code`.
+The built-in passes run in this order, each one feeding the next:
+
+| Pass                                                                                | What it does                                              | Before → after                                                                         |
+|-------------------------------------------------------------------------------------|-----------------------------------------------------------|----------------------------------------------------------------------------------------|
+| [`prune-empty-functions`](#prune-empty-functions)                                   | Removes empty functions and the calls to them             | `function ns:empty` → removed                                                          |
+| [`simplify-execute-chains`](#simplify-execute-chains)                               | Shortest chain running the same command                   | `execute run say hi` → `say hi`                                                        |
+| [`hoist-conditions-into-selectors`](#hoist-conditions-into-selectors)               | Moves score tests on the executor into its selector       | `execute as @a if score @s x matches 1 run ...` → `execute as @a[scores={x=1}] run ...` |
+| [`reorder-selector-arguments`](#reorder-selector-arguments)                         | Puts the cheap selector arguments first                   | `@e[nbt={...},type=marker]` → `@e[type=marker,nbt={...}]`                              |
+| [`dedupe-functions`](#dedupe-functions)                                             | Merges functions with the same body                       | two identical functions → one, calls redirected                                        |
+| [`prune-unreferenced-generated-functions`](#prune-unreferenced-generated-functions) | Drops generated functions nothing calls anymore           | orphan `generated_scopes/...` → removed                                                |
+| [`warn-unreachable-code`](#warn-unreachable-code)                                   | Reports commands after an unconditional `return`          | a warning, the pack is unchanged                                                       |
 
 ## `prune-empty-functions`
 

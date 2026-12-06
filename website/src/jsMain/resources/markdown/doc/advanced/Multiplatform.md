@@ -77,14 +77,16 @@ val files: Map<String, String> = pack.exportAsStrings()
 val zipBytes: ByteArray = pack.generateZipBytes() // suspend, works on every target
 ```
 
-`generateZipBytes()` is the one archive-producing call that works everywhere, including the browser: it's a `suspend`
-function that stages files through the [Origin Private File System](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system)
-(OPFS) behind the scenes and returns the finished ZIP as a plain `ByteArray`, ready to hand to a `Blob` +
-`URL.createObjectURL` download link (both reachable via Kotlin/JS's `kotlinx.browser` / `org.w3c.dom` bindings, no
-extra dependency). An in-browser tool builds the pack with the same DSL as the JVM guide, calls `generateZipBytes()`
-(or `exportAsStrings()` to hand off individual files instead of an archive), and wires the result into whichever
-browser API triggers the download. The site's [playground](/playground) works this way: it compiles your snippet to
-JavaScript, runs it in a worker and lists the files `exportAsStrings()` returns.
+`generateZipBytes()` is the one archive-producing call that works everywhere, the browser included:
+
+- it is `suspend`, stages the files in the browser's
+  [Origin Private File System](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system)
+  and returns the ZIP as a `ByteArray`;
+- hand that to a `Blob` and `URL.createObjectURL` for a download link, no extra dependency;
+- `exportAsStrings()` gives each file instead of an archive.
+
+The site's [playground](/playground) works this way: it compiles your snippet to JavaScript, runs it in a worker and
+lists the files `exportAsStrings()` returns.
 
 ## `bindings` on JS
 

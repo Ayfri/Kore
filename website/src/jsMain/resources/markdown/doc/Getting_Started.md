@@ -11,19 +11,15 @@ routeOverride: /docs/getting-started
 
 # Getting Started
 
-This guide takes you from zero to a real development workflow with Kore. Instead of stopping at a minimal "hello world,"
-you will build a small but structured datapack, run it in-game, iterate quickly, and learn how to scale your project.
+This guide takes you from zero to a real development workflow with Kore: you build a small but structured datapack on
+the JVM, run it in-game, iterate quickly, and learn how to scale your project.
 
-New to Kotlin? The [Kotlin basics for Kore](/docs/getting-started#kotlin-basics-for-kore) section at the end of this
-page covers the small subset you need.
-
-This guide targets the JVM, the primary way to build and export a datapack (`generate()` / `generateZip()`). The same
-calls also work on Node.js; see [Multiplatform Support](/docs/advanced/multiplatform) for that and for the
-browser-only `exportAsStrings()` / `generateZipBytes()` alternatives.
-
-If you already have solid datapack experience and want an architecture-first migration guide, jump to
-[Coming from Datapacks](/docs/guides/from-datapacks-to-kore). To try Kore before setting anything up, the
-[playground](/playground) runs it in your browser and shows the generated pack.
+| If you...                                  | Start with                                                                          |
+|--------------------------------------------|-------------------------------------------------------------------------------------|
+| want to try Kore before installing anything | the [playground](/playground), which runs it in your browser                       |
+| are new to Kotlin                          | [Kotlin basics for Kore](/docs/getting-started#kotlin-basics-for-kore), at the end |
+| already write datapacks by hand            | [Coming from Datapacks](/docs/guides/from-datapacks-to-kore)                        |
+| target Node.js or the browser              | [Multiplatform Support](/docs/advanced/multiplatform)                                |
 
 ## What you will build
 
