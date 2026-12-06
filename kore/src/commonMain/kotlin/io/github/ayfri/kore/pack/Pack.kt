@@ -293,8 +293,9 @@ fun PackFormatRange.minFormat(major: Int, minor: Int) {
 	minFormat = packFormat(major, minor)
 }
 
+/** Reads [value] in the `major.minor` notation of the wiki: `minFormat(94.1)` writes `[94, 1]`, the game rejecting decimals. */
 fun PackFormatRange.minFormat(value: Double) {
-	minFormat = packFormat(value)
+	minFormat = packFormat(value).let { packFormat(it.major, it.minor) }
 }
 
 fun PackFormatRange.minFormat(format: PackFormat) {
@@ -309,8 +310,9 @@ fun PackFormatRange.maxFormat(major: Int, minor: Int) {
 	maxFormat = packFormat(major, minor)
 }
 
+/** Reads [value] in the `major.minor` notation of the wiki: `maxFormat(94.1)` writes `[94, 1]`, the game rejecting decimals. */
 fun PackFormatRange.maxFormat(value: Double) {
-	maxFormat = packFormat(value)
+	maxFormat = packFormat(value).let { packFormat(it.major, it.minor) }
 }
 
 fun PackFormatRange.maxFormat(format: PackFormat) {

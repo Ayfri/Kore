@@ -288,6 +288,15 @@ class PackFormatTests : FunSpec({
 		Json.parseToJsonElement(json.encodeToString(PackOverlayEntry.serializer(), overlay)).jsonObject["formats"] shouldBe JsonPrimitive(50)
 	}
 
+	test("a decimal given to the format setters is read as major.minor") {
+		val pack = section(packFormat(1), packFormat(1)).apply {
+			minFormat(94.1)
+			maxFormat(95.0)
+		}
+		pack.minFormat shouldBe packFormat(94, 1)
+		pack.maxFormat shouldBe packFormat(95, 0)
+	}
+
 	test("the pack_format derived from a [major, minor] minimum is its major") {
 		val written = json.encodeToString(PackSection.serializer(), section(packFormat(48, 2), packFormat(121)))
 		Json.parseToJsonElement(written).jsonObject["pack_format"] shouldBe JsonPrimitive(48)

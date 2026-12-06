@@ -145,9 +145,9 @@ dataPack("my_datapack") {
 }
 ```
 
-`minFormat` and `maxFormat` do not accept decimal values - use a plain integer or a `[major, minor]` pair.
-`PackFormatDecimal` exists only for parsing legacy third-party `pack.mcmeta` files that used a decimal `pack_format`;
-do not set it yourself.
+The game takes a plain integer or a `[major, minor]` pair, never a decimal. The wiki writes formats as `94.1`, so
+`minFormat(94.1)` and `maxFormat(94.1)` read that notation and write `[94, 1]`. `PackFormatDecimal` exists only for
+parsing legacy third-party `pack.mcmeta` files that used a decimal `pack_format`; do not set it yourself.
 
 ### Legacy `pack_format` and `supported_formats`
 
