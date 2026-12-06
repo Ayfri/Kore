@@ -4,6 +4,7 @@ import io.github.ayfri.kore.arguments.enums.Gamemode
 import io.github.ayfri.kore.generated.arguments.EntityTypeOrTagArgument
 import io.github.ayfri.kore.generated.arguments.types.PredicateArgument
 import io.github.ayfri.kore.serializers.ToStringSerializer
+import io.github.ayfri.kore.utils.brigadierString
 import io.github.ayfri.kore.utils.toSnbt
 import kotlinx.serialization.Serializable
 import net.benwoodworth.knbt.NbtCompound
@@ -66,12 +67,14 @@ class PredicateOption(
 	override fun render(value: PredicateArgument) = value.asString()
 }
 
+/** A string option, written as a Brigadier string when [quoted] (`name="Big Steve"`), else bare as `tag` and `team` need it. */
 @Serializable(InvertableOption.Companion.InvertableOptionSerializer::class)
 class StringOption(
 	override var value: String? = null,
 	override var invert: Boolean = false,
+	private val quoted: Boolean = false,
 ) : InvertableOption<String>() {
-	override fun render(value: String) = value
+	override fun render(value: String) = if (quoted) value.brigadierString() else value
 
 	init {
 		value?.let {

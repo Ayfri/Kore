@@ -18,6 +18,12 @@ fun Function.dataPackTests() {
 		enableAfter("foo") assertsIs "datapack enable test after foo"
 	}
 
+	dataPack("file/My Pack.zip") {
+		create("my pack", textComponent("name")) assertsIs """datapack create "my pack" name"""
+		disable() assertsIs """datapack disable "file/My Pack.zip""""
+		enableAfter("file/other.zip") assertsIs """datapack enable "file/My Pack.zip" after "file/other.zip""""
+	}
+
 	dataPacks.available() assertsIs "datapack list available"
 	dataPacks.enabled() assertsIs "datapack list enabled"
 	dataPacks.list() assertsIs "datapack list"

@@ -9,6 +9,17 @@ fun String.camelCase(separator: String = "_"): String {
 
 fun String.ifNotEmpty(block: (String) -> String) = if (isNotEmpty()) block(this) else this
 
+private val BRIGADIER_UNQUOTED = Regex("[0-9A-Za-z_.+-]+")
+
+/**
+ * This string as a Brigadier string argument, quoted with `\` and `"` escaped when it isn't a bare word:
+ * ```
+ * "my_pack".brigadierString()          // my_pack
+ * "file/My Pack.zip".brigadierString() // "file/My Pack.zip"
+ * ```
+ */
+fun String.brigadierString() = if (BRIGADIER_UNQUOTED.matches(this)) this else "\"${replace("\\", "\\\\").replace("\"", "\\\"")}\""
+
 fun String.pascalCase() = split("_").joinToString("") { word ->
 	word.replaceFirstChar {
 		if (it.isLowerCase()) it.titlecase()

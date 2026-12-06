@@ -11,8 +11,9 @@ import io.github.ayfri.kore.generated.arguments.tagged.EntityTypeTagArgument
 import io.github.ayfri.kore.generated.arguments.types.AdvancementArgument
 import io.github.ayfri.kore.generated.arguments.types.EntityTypeArgument
 import io.github.ayfri.kore.generated.arguments.types.PredicateArgument
-import kotlinx.serialization.KSerializer
 import io.github.ayfri.kore.utils.toNbt
+import io.github.ayfri.kore.validation.utils.CommandReader
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
@@ -99,7 +100,7 @@ data class SelectorArguments(
 		get() = (_names.firstOrNull() ?: StringOption()).value
 		set(value) {
 			if (_names.lastOrNull() != null && _names.lastOrNull()?.value == null) _names.last().value = value
-			else _names += StringOption(value)
+			else _names += StringOption(value, quoted = true)
 		}
 
 	/** Filter by NBT data for this selector (maps to the `nbt` argument). */
@@ -236,7 +237,11 @@ data class SelectorArguments(
 
 					"level" -> arguments.level = parseIntRangeOrInt(value)
 					"limit" -> arguments.limit = value.toInt()
-					"name" -> arguments._names += StringOption(value, inverted)
+					"name" -> arguments._names += StringOption(
+						if (value.startsWith('"') || value.startsWith('\'')) CommandReader(value).readQuotedString() ?: value else value,
+						inverted,
+						quoted = true,
+					)
 					"nbt" -> arguments._nbt +=
 						NbtCompoundOption(value.ifEmpty { null }
 							?.toNbt(), inverted)

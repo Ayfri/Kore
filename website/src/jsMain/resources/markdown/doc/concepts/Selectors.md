@@ -78,7 +78,8 @@ Kore exposes the main Java Edition selector filters directly as mutable properti
 - scoreboard filters: `scores`
 - advancement filters: `advancements`
 - sort and cap: `sort`, `limit`
-- player/entity metadata: `name`, `team`, `tag`, `gamemode`, `type`, `predicate`, `nbt`
+- player/entity metadata: `name` (quoted when it isn't a bare word, `name = "Big Steve"` gives `name="Big Steve"`), `team`,
+  `tag`, `gamemode`, `type`, `predicate`, `nbt`
 - rotations: `xRotation`, `yRotation`
 
 The filters the game accepts several times add one more entry on each assignment instead of replacing the previous one,

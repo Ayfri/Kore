@@ -84,6 +84,14 @@ fun selectorTests() = dataPack("selector_tests") {
 	} assertsIs "@e[name=!foo,name=!bar]"
 
 	allEntities {
+		name = "Big \"Steve\""
+		name = !"a,b"
+	} assertsIs """@e[name="Big \"Steve\"",name=!"a,b"]"""
+
+	Selector.fromString("""@e[name="Big Steve"]""").nbtData.name assertsIs "Big Steve"
+	Selector.fromString("""@e[name="Big Steve"]""").toString() assertsIs """@e[name="Big Steve"]"""
+
+	allEntities {
 		nbt = nbt {
 			this["foo"] = "bar"
 		}
