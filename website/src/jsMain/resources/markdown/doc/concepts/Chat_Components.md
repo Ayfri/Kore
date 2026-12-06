@@ -235,9 +235,10 @@ Click events perform an action when the text is clicked. The action can be to:
 
 - Change the page of the book if reading a book
 - Copy some text to the clipboard
-- Open a file
 - Open a URL
 - Run a command
+- Send a custom payload to the server (`custom`)
+- Show a dialog
 - Suggest a command (insert the command in the chat but don't run it)
 
 ### Click Event Example

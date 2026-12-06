@@ -75,8 +75,8 @@ fun HoverEvent.showEntity(type: EntityTypeArgument, name: String? = null, uuid: 
 	contents = ContentsEntityIntArray(type.asString(), name?.let(::text), uuid)
 }
 
-/** Sets action to [HoverAction.SHOW_ITEM] displaying [item] with a specific stack [count]. */
-fun HoverEvent.showItem(item: ItemArgument, count: Int) = apply {
+/** Sets action to [HoverAction.SHOW_ITEM] displaying [item], with a stack [count] the game reads as 1 when omitted. */
+fun HoverEvent.showItem(item: ItemArgument, count: Int? = null) = apply {
 	action = HoverAction.SHOW_ITEM
 	contents = ContentsItem(item.asId(), count, item.components)
 }

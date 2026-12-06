@@ -308,6 +308,17 @@ fun chatComponentsTests() {
 		}
 	""".trimIndent()
 
+	textComponent("Hover me!") { hoverEvent { showItem(Items.STICK) } } assertsIsJson """
+		{
+			"type": "text",
+			"hover_event": {
+				"action": "show_item",
+				"id": "minecraft:stick"
+			},
+			"text": "Hover me!"
+		}
+	""".trimIndent()
+
 
 	dataPack("components_serialization") {
 		pretty()
