@@ -24,15 +24,7 @@ import java.nio.file.Files
 import kotlin.io.path.Path
 import kotlin.io.path.readText
 
-
-inline fun newTest(name: String, block: TestContext.() -> Unit) {
-	val context = TestContext(name)
-	try {
-		context.block()
-	} finally {
-		// context.delete()
-	}
-}
+inline fun newTest(name: String, block: TestContext.() -> Unit) = TestContext(name).block()
 
 fun testBasicFunctionExploration() = newTest("test") {
 	val pack = createDataPack("test_datapack") {
@@ -196,7 +188,6 @@ fun testMultipleNamespaces() = newTest("multinamespace") {
 	explored.functions.any { it.id == "namespace1:func1" } assertsIs true
 	explored.functions.any { it.id == "namespace2:func2" } assertsIs true
 
-	// Test code generation with multiple namespaces
 	val srcDir = srcDir()
 	writeFiles(explored, srcDir.toKotlinxIoPath())
 
@@ -205,26 +196,21 @@ fun testMultipleNamespaces() = newTest("multinamespace") {
 
 	val content = generatedFile.readText()
 
-	// Should have namespace objects
 	content.contains("data object Namespace1") assertsIs true
 	content.contains("data object Namespace2") assertsIs true
 
-	// Each namespace object should have its own NAMESPACE constant
 	val namespace1Section = content.substringAfter("data object Namespace1")
 	namespace1Section.contains("const val NAMESPACE: String = \"namespace1\"") assertsIs true
 
 	val namespace2Section = content.substringAfter("data object Namespace2")
 	namespace2Section.contains("const val NAMESPACE: String = \"namespace2\"") assertsIs true
 
-	// Each namespace should have its own Functions enum
 	namespace1Section.contains("enum class Functions") assertsIs true
 	namespace2Section.contains("enum class Functions") assertsIs true
 
-	// Each namespace should have its own Advancements enum
 	namespace1Section.contains("enum class Advancements") assertsIs true
 	namespace2Section.contains("enum class Advancements") assertsIs true
 
-	// Should NOT have a top-level NAMESPACE constant (only in namespace objects)
 	val beforeNamespace1 = content.substringBefore("data object Namespace1")
 	beforeNamespace1.contains("const val NAMESPACE") assertsIs false
 }
@@ -250,7 +236,6 @@ fun testDataDrivenResources() = newTest("resources") {
 			say("Test function")
 		}
 
-		// Create advancements using Kore DSL
 		advancement("simple_advancement") {
 			namespace = "mypack"
 			criteria {
@@ -266,7 +251,6 @@ fun testDataDrivenResources() = newTest("resources") {
 			}
 		}
 
-		// Create recipes using Kore DSL
 		recipes {
 			craftingShaped("simple_recipe") {
 				pattern(" D ", " S ", "   ")
@@ -274,7 +258,6 @@ fun testDataDrivenResources() = newTest("resources") {
 				key("S", Items.STICK)
 				result(Items.DIAMOND_SWORD)
 			}
-			// Set namespace on the RecipeFile that was created
 			recipes.last().namespace = "mypack"
 
 			craftingShaped("nested_recipe") {
@@ -286,7 +269,6 @@ fun testDataDrivenResources() = newTest("resources") {
 			recipes.last().fileName = "subfolder/nested_recipe"
 		}
 
-		// Create item modifiers using Kore DSL
 		itemModifier("simple_modifier") {
 			namespace = "mypack"
 			setCount(1)
@@ -303,29 +285,24 @@ fun testDataDrivenResources() = newTest("resources") {
 
 	val explored = explore(pack.path.toString())
 
-	// Verify functions
 	explored.functions.size assertsIs 1
 	explored.functions[0].id assertsIs "mypack:test_func"
 
-	// Verify advancements
 	explored.resources.containsKey("advancement") assertsIs true
 	explored.resources["advancement"]!!.size assertsIs 2
 	explored.resources["advancement"]!!.any { it.id == "mypack:simple_advancement" } assertsIs true
 	explored.resources["advancement"]!!.any { it.id == "mypack:nested/nested_advancement" } assertsIs true
 
-	// Verify recipes
 	explored.resources.containsKey("recipe") assertsIs true
 	explored.resources["recipe"]!!.size assertsIs 2
 	explored.resources["recipe"]!!.any { it.id == "mypack:simple_recipe" } assertsIs true
 	explored.resources["recipe"]!!.any { it.id == "mypack:subfolder/nested_recipe" } assertsIs true
 
-	// Verify item_modifiers
 	explored.resources.containsKey("item_modifier") assertsIs true
 	explored.resources["item_modifier"]!!.size assertsIs 2
 	explored.resources["item_modifier"]!!.any { it.id == "mypack:simple_modifier" } assertsIs true
 	explored.resources["item_modifier"]!!.any { it.id == "mypack:deep/nested_modifier" } assertsIs true
 
-	// Test code generation
 	val srcDir = srcDir()
 	writeFiles(explored, srcDir.toKotlinxIoPath())
 
@@ -334,17 +311,14 @@ fun testDataDrivenResources() = newTest("resources") {
 
 	val content = generatedFile.readText()
 
-	// Verify it contains sealed interfaces for each resource type (nested resources)
 	content.contains("sealed interface Advancements") assertsIs true
 	content.contains("sealed interface Recipes") assertsIs true
 	content.contains("sealed interface ItemModifiers") assertsIs true
 
-	// Verify it contains the resources (data objects for top-level, enums for nested)
 	val hasSimpleAdvancement = content.contains("SimpleAdvancement")
 	val hasSimpleRecipe = content.contains("SimpleRecipe")
 	val hasSimpleModifier = content.contains("SimpleModifier")
 
-	// Also verify nested resources are present as enums
 	val hasNestedAdvancement = content.contains("NESTED_ADVANCEMENT")
 	val hasNestedRecipe = content.contains("NESTED_RECIPE")
 	val hasNestedModifier = content.contains("NESTED_MODIFIER")
@@ -359,7 +333,6 @@ fun testDataDrivenResources() = newTest("resources") {
 
 fun testAutoDiscoveryAndWorldgen() = newTest("autodiscovery") {
 	val pack = createDataPack("autodiscovery_test") {
-		// Create some advancements
 		advancement("test_adv") {
 			namespace = "mypack"
 			criteria {
@@ -375,8 +348,6 @@ fun testAutoDiscoveryAndWorldgen() = newTest("autodiscovery") {
 			namespace = "mypack"
 		}
 
-		// Create some loot tables (new auto-discovered type)
-		// We'll create them by directly accessing the file structure
 		function("dummy", namespace = "mypack") {
 			say("dummy")
 		}
@@ -384,7 +355,6 @@ fun testAutoDiscoveryAndWorldgen() = newTest("autodiscovery") {
 
 	pack.generate()
 
-	// Manually add loot_table files to test auto-discovery
 	// Kore generates into a nested structure: packName/packName/data/...
 	// So we need to create our manual file in the same nested location
 	val packPath = Path(pack.path.toString())
@@ -398,23 +368,18 @@ fun testAutoDiscoveryAndWorldgen() = newTest("autodiscovery") {
 
 	val explored = explore(pack.path.toString())
 
-	// Verify auto-discovery found advancement
 	explored.resources.containsKey("advancement") assertsIs true
 	explored.resources["advancement"]!!.any { it.id == "mypack:test_adv" } assertsIs true
 
-	// Verify auto-discovery found dimension
 	explored.resources.containsKey("dimension") assertsIs true
 	explored.resources["dimension"]!!.any { it.id == "mypack:custom_dimension" } assertsIs true
 
-	// Verify auto-discovery found loot_table
 	explored.resources.containsKey("loot_table") assertsIs true
 	explored.resources["loot_table"]!!.any { it.id == "mypack:test_loot" } assertsIs true
 
-	// Verify auto-discovery found biome
 	explored.resources.containsKey("worldgen/biome") assertsIs true
 	explored.resources["worldgen/biome"]!!.any { it.id == "mypack:custom_biome" } assertsIs true
 
-	// Test code generation with auto-discovered types
 	val srcDir = srcDir()
 	writeFiles(explored, srcDir.toKotlinxIoPath())
 
@@ -423,7 +388,6 @@ fun testAutoDiscoveryAndWorldgen() = newTest("autodiscovery") {
 
 	val content = generatedFile.readText()
 
-	// Verify both resource types are generated
 	content.contains("Advancements : AdvancementArgument") assertsIs true
 	content.contains("Dimensions : DimensionArgument") assertsIs true
 	content.contains("LootTables : LootTableArgument") assertsIs true

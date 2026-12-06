@@ -21,7 +21,6 @@ private val configuration = dotenv {
 }
 
 fun testParsingLogic() = newTest("parsing-logic") {
-	// GitHub
 	val ghRef = GitHubDownloader.parseReference("user.repo:tag:asset.zip")
 	ghRef.owner assertsIs "user"
 	ghRef.repo assertsIs "repo"
@@ -49,7 +48,6 @@ fun testParsingLogic() = newTest("parsing-logic") {
 	config.requestBody assertsIs "{\"hello\":\"world\"}"
 	config.requestHeaders["Accept"] assertsIs "application/json"
 
-	// Modrinth
 	val mrRef = ModrinthDownloader.parseReference("slug:version")
 	mrRef.slug assertsIs "slug"
 	mrRef.version assertsIs "version"
@@ -58,7 +56,6 @@ fun testParsingLogic() = newTest("parsing-logic") {
 	mrRefLatest.slug assertsIs "slug"
 	mrRefLatest.version assertsIs null
 
-	// CurseForge
 	val cfRef = CurseForgeDownloader.parseReference("123:456")
 	cfRef.projectIdentifier assertsIs "123"
 	cfRef.fileId assertsIs "456"

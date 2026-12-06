@@ -64,7 +64,6 @@ fun testExploreOnly() = newTest("explore_only") {
 
 	pack.generate()
 
-	// Only explore, don't write
 	val datapacks = exploreDatapacks {
 		url(pack.path.toString())
 	}
@@ -74,7 +73,6 @@ fun testExploreOnly() = newTest("explore_only") {
 	datapacks[0].functions.any { it.id == "testpack:func1" } assertsIs true
 	datapacks[0].functions.any { it.id == "testpack:func2" } assertsIs true
 
-	// Verify no files were generated
 	srcDir().toFile().listFiles()?.isEmpty() assertsIs true
 }
 
@@ -287,18 +285,15 @@ fun testMultipleNamespacesInSinglePack() = newTest("multi_ns_single") {
 
 	val content = generatedFile.readText()
 
-	// Should have namespace objects
 	content.contains("data object Ns1") assertsIs true
 	content.contains("data object Ns2") assertsIs true
 
-	// Each namespace should have NAMESPACE constant
 	val ns1Section = content.substringAfter("data object Ns1")
 	ns1Section.contains("const val NAMESPACE: String = \"ns1\"") assertsIs true
 
 	val ns2Section = content.substringAfter("data object Ns2")
 	ns2Section.contains("const val NAMESPACE: String = \"ns2\"") assertsIs true
 
-	// Should NOT have a global NAMESPACE at the top level
 	val mainObject = content.substringBefore("data object Ns1")
 	mainObject.contains("const val NAMESPACE: String") assertsIs false
 }

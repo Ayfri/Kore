@@ -29,14 +29,12 @@ fun testSimpleBlockTags() = newTest("simple_block_tags") {
 	pack.generate()
 	val explored = explore(pack.path.toString())
 
-	// Verify tags are discovered
 	explored.resources["tags/block"]?.size assertsIs 1
 	explored.resources["tags/block"]?.get(0)?.id assertsIs "mypack:my_blocks"
 }
 
 fun testNestedEnchantmentTags() = newTest("nested_enchantment_tags") {
 	val pack = createDataPack("nested_tags_test") {
-		// Create nested tag structure: tags/enchantment/exclusive_set/custom.json
 		enchantmentTag("exclusive_set/custom", namespace = "mypack") {
 			this += "minecraft:sharpness"
 			this += "minecraft:smite"
@@ -50,7 +48,6 @@ fun testNestedEnchantmentTags() = newTest("nested_enchantment_tags") {
 	pack.generate()
 	val explored = explore(pack.path.toString())
 
-	// Verify nested tags
 	explored.resources["tags/enchantment"]?.size assertsIs 2
 	val tags = explored.resources["tags/enchantment"]!!.map { it.id }.sorted()
 	tags[0] assertsIs "mypack:exclusive_set/custom"
@@ -71,7 +68,6 @@ fun testMultipleTagTypes() = newTest("multiple_tag_types") {
 	pack.generate()
 	val explored = explore(pack.path.toString())
 
-	// Verify multiple tag types
 	explored.resources["tags/block"]?.size assertsIs 1
 	explored.resources["tags/item"]?.size assertsIs 1
 	explored.resources["tags/block"]?.get(0)?.id assertsIs "testpack:custom_blocks"
@@ -90,14 +86,12 @@ fun testWorldgenBiomeTags() = newTest("worldgen_biome_tags") {
 	pack.generate()
 	val explored = explore(pack.path.toString())
 
-	// Verify worldgen tags
 	explored.resources["tags/worldgen/biome"]?.size assertsIs 1
 	explored.resources["tags/worldgen/biome"]?.get(0)?.id assertsIs "mypack:custom_biomes"
 }
 
 fun testTagCodeGeneration() = newTest("tag_codegen") {
 	val pack = createDataPack("tag_codegen_test") {
-		// Create various tags for code generation testing
 		blockTag("custom_blocks", namespace = "tagpack") {
 			this += Blocks.STONE
 		}
@@ -118,7 +112,6 @@ fun testTagCodeGeneration() = newTest("tag_codegen") {
 	pack.generate()
 	val explored = explore(pack.path.toString())
 
-	// Test code generation
 	val srcDir = srcDir()
 	writeFiles(explored, srcDir.toKotlinxIoPath())
 
@@ -127,16 +120,13 @@ fun testTagCodeGeneration() = newTest("tag_codegen") {
 
 	val content = generatedFile.readText()
 
-	// Verify package and object structure
 	content.contains("package kore.dependencies.tagcodegentest") assertsIs true
 	content.contains("data object TagCodegenTest") assertsIs true
 	content.contains("const val NAMESPACE: String = \"tagpack\"") assertsIs true
 
-	// Verify Tags interface is generated
 	content.contains("sealed interface Tags") assertsIs true
 	content.contains("TagArgument") assertsIs true
 
-	// Verify specific tag enums are generated
 	content.contains("sealed interface Block") assertsIs true
 	content.contains("data object CustomBlocks") assertsIs true
 	content.contains("enum class Mineable") assertsIs true
@@ -148,7 +138,6 @@ fun testTagCodeGeneration() = newTest("tag_codegen") {
 	content.contains("enum class Enchantment") assertsIs true
 	content.contains("POWERFUL") assertsIs true
 
-	// Verify asId() uses # prefix for tags
 	content.contains("#\$NAMESPACE:") assertsIs true
 }
 
