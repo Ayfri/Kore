@@ -47,7 +47,7 @@ jobs:
           path: |
             .gradle/configuration-cache
             build-logic/convention/build
-          key: gradle-config-cache-publish-v1-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'build-logic/**/*.kt') }}
+          key: gradle-config-cache-publish-snapshot-v1-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'build-logic/**/*.kt') }}
 
       - name: Publish snapshot to Central Portal
         run: ./gradlew publishToMavenCentral -Pkore.publish.snapshot=true --stacktrace
