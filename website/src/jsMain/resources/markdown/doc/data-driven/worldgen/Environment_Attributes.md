@@ -21,7 +21,7 @@ neither declares separate `effects` or flag fields.
 
 ```kotlin
 attributes {
-	skyColor(0x78A7FF)
+	skyColor(color(0x78A7FF))
 	fogEndDistance(192.0f)
 	waterEvaporates(true)
 }
@@ -41,7 +41,7 @@ instead, and the JSON expands from a bare value to `{ "argument": ..., "modifier
 
 ```kotlin
 attributes {
-	skyColor(0x78A7FF)                                            // Override, the default.
+	skyColor(color(0x78A7FF))                                     // Override, the default.
 	fogEndDistance(0.85f, EnvironmentAttributeModifier.MULTIPLY)  // 85% of the dimension value.
 }
 ```
@@ -116,7 +116,7 @@ attributes {
 }
 ```
 
-Color builders take an `Int` hex literal, a `Color`, or an `rgb(r, g, b)` / `ARGB(a, r, g, b)` call. See
+Color builders take a `Color`: `color(0x78A7FF)`, `rgb(r, g, b)` or `argb(a, r, g, b)`. See
 [Colors](/docs/concepts/colors).
 
 ### Ambient Particles

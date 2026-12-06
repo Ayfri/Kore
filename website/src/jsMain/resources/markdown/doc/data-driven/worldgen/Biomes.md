@@ -22,8 +22,8 @@ val myBiome = dp.biome("my_biome") {
 	hasPrecipitation = true
 
 	attributes {
-		skyColor(0x78A7FF)
-		fogColor(0xC0D8FF)
+		skyColor(color(0x78A7FF))
+		fogColor(color(0xC0D8FF))
 	}
 
 	effects {
@@ -77,8 +77,8 @@ Two blocks share this job, and the split matters:
 
 ```kotlin
 attributes {
-	skyColor(0x78A7FF)
-	fogColor(0xC0D8FF, EnvironmentAttributeModifier.ADD)
+	skyColor(color(0x78A7FF))
+	fogColor(color(0xC0D8FF), EnvironmentAttributeModifier.ADD)
 }
 
 effects {
@@ -186,9 +186,9 @@ fun DataPack.highlandsBiome(treePlaced: PlacedFeatureArgument, orePlaced: Placed
 		hasPrecipitation = true
 
 		attributes {
-			fogColor(0xBFEFFF)
-			skyColor(0x99D9FF)
-			waterFogColor(0x0A2C4F)
+			fogColor(color(0xBFEFFF))
+			skyColor(color(0x99D9FF))
+			waterFogColor(color(0x0A2C4F))
 			naturalMobSpawns {
 				spawnsByCategory {
 					creature {

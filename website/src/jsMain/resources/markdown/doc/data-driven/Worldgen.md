@@ -160,8 +160,8 @@ fun DataPack.createCustomWorld() {
 		hasPrecipitation = true
 
 		attributes {
-			skyColor(0x78A7FF)
-			fogColor(0xC0D8FF)
+			skyColor(color(0x78A7FF))
+			fogColor(color(0xC0D8FF))
 		}
 	}
 
