@@ -22,7 +22,7 @@ fun blockTests() {
 	val blockWithNbt = block("test") {
 		this["key"] = "value"
 	}
-	blockWithNbt.asString() assertsIs "minecraft:test{key:\"value\"}"
+	blockWithNbt.asString() assertsIs "minecraft:test{key:value}"
 
 	val blockWithEmptyNbt = block("test") {}
 	blockWithEmptyNbt.asString() assertsIs "minecraft:test"

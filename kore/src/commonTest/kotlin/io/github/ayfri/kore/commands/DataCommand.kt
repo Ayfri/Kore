@@ -4,6 +4,7 @@ import io.github.ayfri.kore.arguments.chatcomponents.scoreComponent
 import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.arguments.types.literals.self
 import io.github.ayfri.kore.assertions.assertsIs
+import io.github.ayfri.kore.assertions.assertsThrows
 import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.load
@@ -102,9 +103,22 @@ fun Function.dataTests() {
 		remove("foo") assertsIs "data remove entity @s foo"
 
 		set("foo", "bar") assertsIs "data modify entity @s foo set value bar"
+
+		modify("foo") { set("Big Steve") } assertsIs """data modify entity @s foo set value "Big Steve""""
+		modify("foo") { append("Big Steve") } assertsIs """data modify entity @s foo append value "Big Steve""""
+		modify("foo") { prepend("1st") } assertsIs """data modify entity @s foo prepend value "1st""""
+		modify("foo") { insert(0, "a b") } assertsIs """data modify entity @s foo insert 0 value "a b""""
+		modify("foo") { set(5f) } assertsIs "data modify entity @s foo set value 5.0f"
+		modify("foo") { append(0.5f) } assertsIs "data modify entity @s foo append value 0.5f"
+		modify("foo") { prepend(2f) } assertsIs "data modify entity @s foo prepend value 2.0f"
+		modify("foo") { insert(1, 2f) } assertsIs "data modify entity @s foo insert 1 value 2.0f"
 	}
 
 	data(self())["foo"] assertsIs "data get entity @s foo"
+	data(self())["foo", 2.0] assertsIs "data get entity @s foo 2"
+	assertsThrows("data get only scales the value at a path, give a path with the scale.") {
+		data(self()).get(scale = 2.0)
+	}
 }
 
 class DataCommandTests : FunSpec({

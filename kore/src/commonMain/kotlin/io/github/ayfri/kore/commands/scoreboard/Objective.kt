@@ -148,8 +148,7 @@ class Objective(private val fn: Function, val objective: String) {
 
 	fun setRenderType(renderType: RenderType) = modifyRenderType(renderType)
 
-	fun add(target: ScoreHolderArgument, amount: Int) =
-		fn.addLine(command("scoreboard", literal("players"), literal("add"), target, literal(objective), int(amount)))
+	fun add(target: ScoreHolderArgument, amount: Int) = Players(fn).add(target, objective, amount)
 
 	fun enable(target: ScoreHolderArgument) =
 		fn.addLine(command("scoreboard", literal("players"), literal("enable"), target, literal(objective)))
@@ -173,16 +172,7 @@ class Objective(private val fn: Function, val objective: String) {
 			)
 		)
 
-	fun remove(target: ScoreHolderArgument, amount: Int) = fn.addLine(
-		command(
-			"scoreboard",
-			literal("players"),
-			literal("remove"),
-			target,
-			literal(objective),
-			int(amount)
-		)
-	)
+	fun remove(target: ScoreHolderArgument, amount: Int) = Players(fn).remove(target, objective, amount)
 
 	fun reset(target: ScoreHolderArgument) =
 		fn.addLine(command("scoreboard", literal("players"), literal("reset"), target, literal(objective)))

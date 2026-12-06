@@ -5,6 +5,7 @@ import io.github.ayfri.kore.arguments.types.BlockOrTagArgument
 import io.github.ayfri.kore.arguments.types.ResourceLocationArgument
 import io.github.ayfri.kore.serializers.ToStringSerializer
 import io.github.ayfri.kore.utils.nbt
+import io.github.ayfri.kore.utils.toSnbt
 import kotlinx.serialization.Serializable
 import net.benwoodworth.knbt.NbtCompound
 import net.benwoodworth.knbt.NbtCompoundBuilder
@@ -19,7 +20,7 @@ interface BlockArgument : ResourceLocationArgument, BlockOrTagArgument {
 			states.entries.isEmpty() -> ""
 			else -> states.entries.joinToString(",", prefix = "[", postfix = "]") { "${it.key}=${it.value}" }
 		}
-	}${if (!nbtData.isNullOrEmpty()) nbtData.toString() else ""}"
+	}${nbtData?.takeIf { it.isNotEmpty() }?.toSnbt().orEmpty()}"
 
 	operator fun invoke(states: Map<String, String> = mutableMapOf(), nbtData: NbtCompoundBuilder.() -> Unit = {}) = block(
 		block = asId().substringAfter(":"),

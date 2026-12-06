@@ -7,13 +7,27 @@ import io.github.ayfri.kore.arguments.colors.Color
 import io.github.ayfri.kore.arguments.types.ScoreHolderArgument
 import io.github.ayfri.kore.arguments.types.literals.int
 import io.github.ayfri.kore.arguments.types.literals.literal
+import io.github.ayfri.kore.commands.Command
 import io.github.ayfri.kore.commands.command
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.utils.encodeToSnbt
+import kotlin.math.abs
 
 class Players(private val fn: Function) {
-	fun add(target: ScoreHolderArgument, objective: String, score: Int) =
-		fn.addLine(command("scoreboard", literal("players"), literal("add"), target, literal(objective), int(score)))
+	/**
+	 * Adds [score] to the score of [target], a negative [score] being written as a `remove`, the game only taking positive amounts:
+	 * ```
+	 * add(self(), "kills", -2) // scoreboard players remove @s kills 2
+	 * ```
+	 */
+	fun add(target: ScoreHolderArgument, objective: String, score: Int) = change(target, objective, score, "add", "remove")
+
+	/** Writes `scoreboard players <positive|negative> <target> <objective> <|amount|>`, the game only taking amounts from `0`. */
+	private fun change(target: ScoreHolderArgument, objective: String, amount: Int, positive: String, negative: String): Command {
+		require(amount != Int.MIN_VALUE) { "scoreboard players $positive can't take ${Int.MIN_VALUE}, its opposite doesn't fit in an int." }
+		val subcommand = if (amount < 0) negative else positive
+		return fn.addLine(command("scoreboard", literal("players"), literal(subcommand), target, literal(objective), int(abs(amount))))
+	}
 
 	fun clearDisplayName(target: ScoreHolderArgument, objective: String) = fn.addLine(
 		command(
@@ -135,16 +149,8 @@ class Players(private val fn: Function) {
 		)
 	)
 
-	fun remove(target: ScoreHolderArgument, objective: String, score: Int) = fn.addLine(
-		command(
-			"scoreboard",
-			literal("players"),
-			literal("remove"),
-			target,
-			literal(objective),
-			int(score)
-		)
-	)
+	/** Removes [score] from the score of [target], a negative [score] being written as an `add`, see [add]. */
+	fun remove(target: ScoreHolderArgument, objective: String, score: Int) = change(target, objective, score, "remove", "add")
 
 	fun reset(target: ScoreHolderArgument, objective: String? = null) =
 		fn.addLine(command("scoreboard", literal("players"), literal("reset"), target, literal(objective)))

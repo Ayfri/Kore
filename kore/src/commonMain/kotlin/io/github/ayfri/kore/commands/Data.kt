@@ -1,7 +1,6 @@
 package io.github.ayfri.kore.commands
 
 import io.github.ayfri.kore.arguments.Argument
-import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.arguments.maths.Vec3
 import io.github.ayfri.kore.arguments.types.DataArgument
 import io.github.ayfri.kore.arguments.types.EntityArgument
@@ -25,6 +24,8 @@ import io.github.ayfri.kore.utils.nbt
 import io.github.ayfri.kore.utils.toSnbt
 import kotlinx.serialization.Serializable
 import net.benwoodworth.knbt.NbtCompoundBuilder
+import net.benwoodworth.knbt.NbtFloat
+import net.benwoodworth.knbt.NbtString
 import net.benwoodworth.knbt.NbtTag
 import kotlin.experimental.ExperimentalTypeInference
 import kotlin.jvm.JvmName
@@ -57,8 +58,8 @@ object DataModifyOperation {
 
 	fun append(value: NbtTag) = listOf(literal("append"), literal("value"), literal(value.toSnbt()))
 	fun append(value: Int) = listOf(literal("append"), literal("value"), int(value))
-	fun append(value: Float) = listOf(literal("append"), literal("value"), float(value))
-	fun append(value: String) = listOf(literal("append"), literal("value"), literal(value))
+	fun append(value: Float) = listOf(literal("append"), literal("value"), literal(NbtFloat(value).toSnbt()))
+	fun append(value: String) = listOf(literal("append"), literal("value"), literal(NbtString(value).toSnbt()))
 	fun append(value: Boolean) = listOf(literal("append"), literal("value"), bool(value))
 	inline fun <reified T : Any> append(value: @Serializable T) =
 		listOf(literal("append"), literal("value"), literal(encodeToSnbt(value)))
@@ -192,8 +193,8 @@ object DataModifyOperation {
 		listOf(literal("insert"), int(index), literal("value"), literal(value.toSnbt()))
 
 	fun insert(index: Int, value: Int) = listOf(literal("insert"), int(index), literal("value"), int(value))
-	fun insert(index: Int, value: Float) = listOf(literal("insert"), int(index), literal("value"), float(value))
-	fun insert(index: Int, value: String) = listOf(literal("insert"), int(index), literal("value"), literal(value))
+	fun insert(index: Int, value: Float) = listOf(literal("insert"), int(index), literal("value"), literal(NbtFloat(value).toSnbt()))
+	fun insert(index: Int, value: String) = listOf(literal("insert"), int(index), literal("value"), literal(NbtString(value).toSnbt()))
 	fun insert(index: Int, value: Boolean) = listOf(literal("insert"), int(index), literal("value"), bool(value))
 	inline fun <reified T : Any> insert(index: Int, value: @Serializable T) =
 		listOf(literal("insert"), int(index), literal("value"), literal(encodeToSnbt(value)))
@@ -216,8 +217,9 @@ object DataModifyOperation {
 
 	fun merge(value: NbtTag) = listOf(literal("merge"), literal("value"), literal(value.toSnbt()))
 	fun merge(value: Int) = listOf(literal("merge"), literal("value"), int(value))
-	fun merge(value: Float) = listOf(literal("merge"), literal("value"), float(value))
-	fun merge(value: String) = listOf(literal("merge"), literal("value"), literal(value))
+	fun merge(value: Float) = listOf(literal("merge"), literal("value"), literal(NbtFloat(value).toSnbt()))
+	@Deprecated("The game only merges a compound into a compound, a string always fails.", ReplaceWith("merge(value.toNbt())", "io.github.ayfri.kore.utils.toNbt"))
+	fun merge(value: String) = listOf(literal("merge"), literal("value"), literal(NbtString(value).toSnbt()))
 	fun merge(value: Boolean) = listOf(literal("merge"), literal("value"), bool(value))
 	inline fun <reified T : Any> merge(value: @Serializable T) =
 		listOf(literal("merge"), literal("value"), literal(encodeToSnbt(value)))
@@ -240,8 +242,8 @@ object DataModifyOperation {
 
 	fun prepend(value: NbtTag) = listOf(literal("prepend"), literal("value"), literal(value.toSnbt()))
 	fun prepend(value: Int) = listOf(literal("prepend"), literal("value"), int(value))
-	fun prepend(value: Float) = listOf(literal("prepend"), literal("value"), float(value))
-	fun prepend(value: String) = listOf(literal("prepend"), literal("value"), literal(value))
+	fun prepend(value: Float) = listOf(literal("prepend"), literal("value"), literal(NbtFloat(value).toSnbt()))
+	fun prepend(value: String) = listOf(literal("prepend"), literal("value"), literal(NbtString(value).toSnbt()))
 	fun prepend(value: Boolean) = listOf(literal("prepend"), literal("value"), bool(value))
 	inline fun <reified T : Any> prepend(value: @Serializable T) =
 		listOf(literal("prepend"), literal("value"), literal(encodeToSnbt(value)))
@@ -256,8 +258,8 @@ object DataModifyOperation {
 
 	fun set(value: NbtTag) = listOf(literal("set"), literal("value"), literal(value.toSnbt()))
 	fun set(value: Int) = listOf(literal("set"), literal("value"), int(value))
-	fun set(value: Float) = listOf(literal("set"), literal("value"), float(value))
-	fun set(value: String) = listOf(literal("set"), literal("value"), textComponent(value))
+	fun set(value: Float) = listOf(literal("set"), literal("value"), literal(NbtFloat(value).toSnbt()))
+	fun set(value: String) = listOf(literal("set"), literal("value"), literal(NbtString(value).toSnbt()))
 	fun set(value: Boolean) = listOf(literal("set"), literal("value"), bool(value))
 	inline fun <reified T : Any> set(value: @Serializable T) =
 		listOf(literal("set"), literal("value"), literal(encodeToSnbt(value)))
@@ -276,8 +278,10 @@ class Data(val fn: Function, val target: DataArgument) {
 	 *
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/data)
 	 */
-	operator fun get(path: String? = null, scale: Double? = null) =
-		fn.addLine(command("data", literal("get"), literal(target.literalName), target, literal(path), float(scale)))
+	operator fun get(path: String? = null, scale: Double? = null): Command {
+		require(path != null || scale == null) { "data get only scales the value at a path, give a path with the scale." }
+		return fn.addLine(command("data", literal("get"), literal(target.literalName), target, literal(path), float(scale)))
+	}
 
 	/**
 	 * Merges [data] into the bound target.

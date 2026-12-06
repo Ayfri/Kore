@@ -1070,6 +1070,9 @@ function("scoreboard_examples") {
 }
 ```
 
+The game only adds or removes amounts from `0`, so a negative amount switches to the other subcommand:
+`add(self(), "kills", -2)` writes `scoreboard players remove @s kills 2`.
+
 Criteria come from the `ScoreboardCriteria` enum, or from the builders for compound criteria:
 `criteriaKilled(EntityTypes.ZOMBIE)`, `criteriaMined(Blocks.STONE)`, `criteriaTeamKill(FormattingColor.RED)`,
 `criteriaCustom(...)`, and friends. Passing a raw string does not compile - `ScoreboardCriterion` is an interface.

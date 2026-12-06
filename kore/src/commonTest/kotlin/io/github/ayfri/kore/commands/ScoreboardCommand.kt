@@ -119,6 +119,8 @@ fun Function.scoreboardTests() {
 				"test"
 			) assertsIs "scoreboard players operation @s test += @s test"
 			remove(self(), "test", 5) assertsIs "scoreboard players remove @s test 5"
+			add(self(), "test", -3) assertsIs "scoreboard players remove @s test 3"
+			remove(self(), "test", -3) assertsIs "scoreboard players add @s test 3"
 			reset(self()) assertsIs "scoreboard players reset @s"
 			reset(self(), "test") assertsIs "scoreboard players reset @s test"
 			set(self(), "test", 5) assertsIs "scoreboard players set @s test 5"
@@ -156,6 +158,7 @@ fun Function.scoreboardTests() {
 			get(self()) assertsIs "scoreboard players get @s test"
 			operation(self(), Operation.ADD, self(), "test") assertsIs "scoreboard players operation @s test += @s test"
 			remove(self(), 5) assertsIs "scoreboard players remove @s test 5"
+			add(self(), -5) assertsIs "scoreboard players remove @s test 5"
 			reset(self()) assertsIs "scoreboard players reset @s test"
 			set(self(), 5) assertsIs "scoreboard players set @s test 5"
 
@@ -166,6 +169,7 @@ fun Function.scoreboardTests() {
 				operation(Operation.ADD, self(), "test") assertsIs "scoreboard players operation @s test += @s test"
 				operation(Operation.ADD, this) assertsIs "scoreboard players operation @s test += @s test"
 				remove(5) assertsIs "scoreboard players remove @s test 5"
+				remove(-1) assertsIs "scoreboard players add @s test 1"
 				reset() assertsIs "scoreboard players reset @s test"
 				set(5) assertsIs "scoreboard players set @s test 5"
 			}
