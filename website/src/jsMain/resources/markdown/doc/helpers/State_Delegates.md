@@ -98,8 +98,14 @@ function("storage_demo") {
 }
 ```
 
-`storage(...)` accepts `Int`, `Float`, `String`, and `Boolean` directly; other values are stringified before being
-written.
+`storage(...)` writes each value with its NBT type, picked from the type of `default`:
+
+```kotlin
+var speed by player.storage("my_namespace:data", "speed", default = 0.0)
+speed = 2.5 // data modify storage my_namespace:data speed set value 2.5d
+```
+
+It takes a `Boolean`, `Double` (`2.5d`), `Float` (`2.5f`), `Int`, `Long` (`3L`), `String` or any `NbtTag`.
 
 ## Mixing delegates with other helpers
 

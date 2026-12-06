@@ -11,6 +11,7 @@ import io.github.ayfri.kore.scoreboard.minusAssign
 import io.github.ayfri.kore.scoreboard.plusAssign
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import net.benwoodworth.knbt.NbtInt
 
 class StateDelegateTests : FunSpec({
 	test("scoreboard delegates mix direct set and relative scoreboard operations") {
@@ -61,6 +62,33 @@ class StateDelegateTests : FunSpec({
 			scoreboard players add @e[limit=1] combo 4
 			data modify storage helpers:state session.status set value charged
 			data modify storage helpers:state session.has_shield set value true
+		""".trimIndent()
+	}
+
+	test("storage delegates write each number type with its NBT type") {
+		val datapack = dataPack("helpers_tests") {}
+
+		val stateFunction = datapack.function("state_delegate_numbers") {
+			val player = entity()
+			var speed by player.storage("helpers:state", "speed", default = 0.0)
+			var scale by player.storage("helpers:state", "scale", default = 0f)
+			var level by player.storage("helpers:state", "level", default = 0)
+			var seed by player.storage("helpers:state", "seed", default = 0L)
+			var payload by player.storage("helpers:state", "payload", default = NbtInt(0))
+
+			speed = 2.0
+			scale = 2f
+			level = 2
+			seed = 2L
+			payload = NbtInt(2)
+		}
+
+		stateFunction.toString() assertsIs """
+			data modify storage helpers:state speed set value 2.0d
+			data modify storage helpers:state scale set value 2.0f
+			data modify storage helpers:state level set value 2
+			data modify storage helpers:state seed set value 2L
+			data modify storage helpers:state payload set value 2
 		""".trimIndent()
 	}
 

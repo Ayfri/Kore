@@ -7,6 +7,7 @@ import io.github.ayfri.kore.arguments.scores.ScoreboardCriteria
 import io.github.ayfri.kore.arguments.scores.ScoreboardCriterion
 import io.github.ayfri.kore.arguments.types.resources.FunctionArgument
 import io.github.ayfri.kore.arguments.types.resources.StorageArgument
+import io.github.ayfri.kore.commands.Command
 import io.github.ayfri.kore.commands.Data
 import io.github.ayfri.kore.commands.data
 import io.github.ayfri.kore.commands.execute.ExecuteCondition
@@ -18,6 +19,9 @@ import io.github.ayfri.kore.functions.generatedFunction
 import io.github.ayfri.kore.scoreboard.*
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
+import net.benwoodworth.knbt.NbtDouble
+import net.benwoodworth.knbt.NbtLong
+import net.benwoodworth.knbt.NbtTag
 
 /**
  * A Kotlin property delegate that maps a scoreboard objective to a simple `var`.
@@ -268,12 +272,15 @@ fun repeat(
  * @property path The NBT path inside the storage (e.g. `"customTag"`).
  * @property fn The function context used to emit commands.
  * @property default The compile-time default value (actual runtime value lives in storage).
+ * @property write Emits the `data modify ... set value` of a value. Each [storage] overload picks it from the value's
+ * static type, as Kotlin/JS can't tell an `Int` from a `Double` at runtime.
  */
 class StorageDelegate<T : Any>(
 	val storageId: String,
 	val path: String,
 	val fn: Function,
 	val default: T,
+	private val write: Data.(path: String, value: T) -> Command,
 ) : ReadWriteProperty<Any?, T> {
 	private val storage: StorageArgument by lazy {
 		val parts = storageId.split(":")
@@ -286,14 +293,7 @@ class StorageDelegate<T : Any>(
 
 	/** Emits a `/data modify storage` command. */
 	override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) {
-		val data: Data = fn.data(storage)
-		when (value) {
-			is Int -> data.modify(path, value)
-			is Float -> data.modify(path, value)
-			is String -> data.modify(path, value)
-			is Boolean -> data.modify(path, value)
-			else -> data.modify(path, value.toString())
-		}
+		fn.data(storage).write(path, value)
 	}
 }
 
@@ -341,16 +341,39 @@ fun Entity.scoreboardEntity(objectiveName: String) = ScoreboardEntity(objectiveN
  * customTag = "world" // emits: /data modify storage my_namespace:data customTag set value world
  * ```
  *
+ * The overloads write each type with its NBT type: `true`, `2.5d`, `2.5f`, `3`, `3L`, a string, or any [NbtTag].
+ *
  * @param storageId The storage resource location in format `"namespace:name"`.
  * @param path The NBT path inside the storage.
  * @param default The compile-time default value.
  */
 context(fn: Function)
-fun <T : Any> Entity.storage(
-	storageId: String,
-	path: String,
-	default: T,
-) = StorageDelegate(storageId, path, fn, default)
+fun Entity.storage(storageId: String, path: String, default: Boolean) =
+	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at,value) }
+
+context(fn: Function)
+fun Entity.storage(storageId: String, path: String, default: Double) =
+	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at,NbtDouble(value)) }
+
+context(fn: Function)
+fun Entity.storage(storageId: String, path: String, default: Float) =
+	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at,value) }
+
+context(fn: Function)
+fun Entity.storage(storageId: String, path: String, default: Int) =
+	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at,value) }
+
+context(fn: Function)
+fun Entity.storage(storageId: String, path: String, default: Long) =
+	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at,NbtLong(value)) }
+
+context(fn: Function)
+fun <T : NbtTag> Entity.storage(storageId: String, path: String, default: T) =
+	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at,value) }
+
+context(fn: Function)
+fun Entity.storage(storageId: String, path: String, default: String) =
+	StorageDelegate(storageId, path, fn, default) { at, value -> modify(at,value) }
 
 /** Emits `... += <other>` between two delegated scores. */
 context(fn: Function)
