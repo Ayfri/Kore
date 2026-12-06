@@ -131,7 +131,7 @@ fun generateSimpleResourceEnum(resources: List<Resource>, typeInfo: ResourceType
 		kind = KtTypeKind.ENUM,
 		name = typeInfo.pluralName,
 		annotations = listOf(createSerializableAnnotation()),
-		superinterfaces = listOf(KtRef(typeInfo.argumentPackage, typeInfo.argumentInterface)),
+		superinterfaces = listOf(typeInfo.argument),
 		properties = listOf(createNamespaceProperty(namespace)),
 		functions = listOf(createMappedAsIdFunction(entries)),
 		enumConstants = entries.map { it.first },
@@ -270,7 +270,7 @@ fun generateResourceEnumTree(
 	datapackObjectName: String,
 	namespace: String,
 ): KtTypeSpec {
-	val supertypeRef = KtRef(typeInfo.argumentPackage, typeInfo.argumentInterface)
+	val supertypeRef = typeInfo.argument
 	val selfRef = KtRef(packageName, "$datapackObjectName.${typeInfo.pluralName}")
 
 	val sealedInterface = MutableTypeNode(
@@ -385,10 +385,7 @@ fun generateWorldgenObject(resources: List<Resource>, namespace: String): KtType
 		modifiers = setOf(KtModifier.DATA),
 	)
 
-	// Group worldgen resources by category (e.g., "biome", "dimension", etc.)
-	val resourcesByCategory = resources.groupBy { it.type.substringAfter("worldgen/") }
-
-	resourcesByCategory.forEach { (category, categoryResources) ->
+	resources.groupBy { it.type }.forEach { (category, categoryResources) ->
 		val typeInfo = getResourceTypeInfo(category)
 		val hasNestedResources = categoryResources.any { "/" in it.id.substringAfter(":") }
 

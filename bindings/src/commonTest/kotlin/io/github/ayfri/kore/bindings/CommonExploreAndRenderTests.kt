@@ -112,11 +112,17 @@ fun testResourceAndTagBindingIdentifiers() {
 			"data/mypack/tags/item/mineable/1_2.json" to "{}",
 			"data/mypack/tags/item/_3div.json" to "{}",
 			"data/mypack/tags/item/only/deep/value.json" to "{}",
+			"data/mypack/worldgen/biome/plains.json" to "{}",
 		)
 	)
 
 	val explored = explore(datapack, "resource_edge_cases", Path("resource_edge_cases"))
 	val (_, source) = renderDatapackFile(explored, remappings = RemappingState())
+
+	source.contains("import io.github.ayfri.kore.generated.arguments.types.RecipeArgument\n") assertsIs true
+	source.contains("import io.github.ayfri.kore.generated.arguments.worldgen.types.BiomeArgument\n") assertsIs true
+	source.contains("enum class Biomes : BiomeArgument") assertsIs true
+	source.contains("import io.github.ayfri.kore.generation.") assertsIs false
 
 	source.contains("interface Recipes : RecipeArgument {\n\t\toverride val namespace: String = NAMESPACE") assertsIs false
 	source.contains("interface Recipes : RecipeArgument {\n\t\toverride val namespace: String\n\t\t\tget() = NAMESPACE") assertsIs true

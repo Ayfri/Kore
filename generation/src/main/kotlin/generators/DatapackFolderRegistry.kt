@@ -5,8 +5,11 @@ import com.squareup.kotlinpoet.MAP
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.STRING
+import GENERATED_PACKAGE
+import argumentClassName
 import generateFile
 import logGenerated
+import splitArgumentTypePrefix
 
 /** [Generator.fileName] is a download-list identifier, not always identical to the real datapack folder name. */
 private val FOLDER_NAME_OVERRIDES = mapOf("dimensions" to "dimension")
@@ -18,16 +21,13 @@ private val FOLDER_NAME_OVERRIDES = mapOf("dimensions" to "dimension")
  * necessary rather than falling back to a full hand-maintained list.
  */
 private val MANUAL_ADDITIONS = mapOf(
-	"item_modifier" to "ItemModifierArgument",
-	"predicate" to "PredicateArgument",
+	"item_modifier" to "$GENERATED_PACKAGE.arguments.types.ItemModifierArgument",
+	"predicate" to "$GENERATED_PACKAGE.arguments.types.PredicateArgument",
 )
 
 /**
- * Emits `DATAPACK_FOLDER_TO_ARGUMENT`: a map from datapack folder name (e.g. `"enchantment"`,
- * `"worldgen/biome"`, `"tags/block"`) to the simple name of the `*Argument` interface it maps to.
- * Derived directly from the same [Generator] definitions used to generate the `*Argument` types
- * themselves, so it never drifts out of sync with the current Minecraft version - no separate
- * hand-maintained list, no runtime network fetch needed by consumers (e.g. `bindings`).
+ * Emits `DATAPACK_FOLDER_TO_ARGUMENT`: a map from datapack folder name (e.g. `"enchantment"`, `"worldgen/biome"`, `"tags/block"`) to the
+ * fully qualified name of the `*Argument` interface it maps to, the supertype `bindings` gives the enums it generates.
  */
 fun generateDatapackFolderRegistry(allGenerators: List<Generator>) {
 	val mapping = sortedMapOf<String, String>()
@@ -36,15 +36,14 @@ fun generateDatapackFolderRegistry(allGenerators: List<Generator>) {
 	for (generator in allGenerators) {
 		val rawFolder = generator.fileName.removeSuffix(".txt")
 		val folder = FOLDER_NAME_OVERRIDES[rawFolder] ?: rawFolder
-		val parentArgumentType = generator.getParentArgumentType() ?: continue
-		if (parentArgumentType.isBlank()) continue
-		val simpleName = parentArgumentType.substringBefore(" ").substringAfterLast(".")
-		mapping[folder] = "${simpleName}Argument"
+		val parentArgumentType = generator.getParentArgumentType()?.takeIf(String::isNotBlank) ?: continue
+		val (prefix, argumentTypeName) = splitArgumentTypePrefix(parentArgumentType)
+		mapping[folder] = argumentClassName("${prefix}types.$argumentTypeName").canonicalName
 	}
 
-	val tagsGenerator = allGenerators.firstOrNull { it.name == "Tags" }
-	tagsGenerator?.tagsParents?.keys?.forEach { tagFolder ->
-		mapping["tags/$tagFolder"] = "TagArgument"
+	val tagArgument = argumentClassName("types.Tag M").canonicalName
+	allGenerators.firstOrNull { it.name == "Tags" }?.tagsParents?.keys?.forEach { tagFolder ->
+		mapping["tags/$tagFolder"] = tagArgument
 	}
 
 	val initializer = CodeBlock.builder().apply {

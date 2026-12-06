@@ -8,23 +8,12 @@ fun splitArgumentTypePrefix(qualifiedName: String): Pair<String, String> {
 
 /** Resolves the `*Argument` interface a generated enum/enum-tree should implement. A `" M"` suffix routes to a hand-written interface. */
 fun argumentClassName(argument: String): ClassName {
-	val manual = argument.endsWith(" M")
 	val argumentName = argument.substringBefore(" ")
+	val subpackage = argumentName.substringBeforeLast(".", "")
+	val packageName = when {
+		argument.endsWith(" M") -> listOf("$CODE_PACKAGE.arguments.types.resources", subpackage.removeSuffix("types").removeSuffix("."))
+		else -> listOf("$GENERATED_PACKAGE.arguments", subpackage)
+	}.filter(String::isNotEmpty).joinToString(".")
 
-	val packageSuffix = when {
-		"." in argument -> ".${argument.substringBeforeLast(".")}"
-		else -> ""
-	}
-
-	if (manual) {
-		return ClassName(
-			packageName = "$CODE_PACKAGE.arguments.types.resources.$packageSuffix".removeSuffix(".types"),
-			"${argumentName.substringAfterLast(".")}Argument"
-		)
-	}
-
-	return ClassName(
-		packageName = "$GENERATED_PACKAGE.arguments.$packageSuffix",
-		"${argumentName.substringAfterLast(".")}Argument"
-	)
+	return ClassName(packageName, "${argumentName.substringAfterLast(".")}Argument")
 }
