@@ -36,9 +36,12 @@ fun scoreboard(name: String, entity: Entity, init: ScoreboardEntity.() -> Unit =
  */
 fun ExecuteCondition.score(score: ScoreboardEntity, range: IntRangeOrInt) = hasScore(score.entity, score.name, range)
 
-/** Compares [left] with [right] through [relation], `if score <left> <relation> <right>`. */
-fun ExecuteCondition.score(left: ScoreboardEntity, relation: Relation, right: ScoreboardEntity) =
+/** Compares [left] with [right] through [relation], `if score <left> <relation> <right>`, both reading a single score holder. */
+fun ExecuteCondition.score(left: ScoreboardEntity, relation: Relation, right: ScoreboardEntity) {
+	left.entity.requireSingle("execute if score")
+	right.entity.requireSingle("execute if score")
 	score(left.entity.asScoreHolder(), left.name, right.entity.asScoreHolder(), right.name, relation)
+}
 
 context(fn: Function)
 fun ScoreboardEntity.add(value: Int) = fn.scoreboard {
@@ -47,10 +50,15 @@ fun ScoreboardEntity.add(value: Int) = fn.scoreboard {
 	}
 }
 
+/** Same as [subtract], named after the game's `scoreboard players remove`. Without a value, [remove] deletes the whole objective. */
 context(fn: Function)
-fun ScoreboardEntity.remove(value: Int) = fn.scoreboard {
+fun ScoreboardEntity.remove(value: Int) = subtract(value)
+
+/** Subtracts [value] from this score, `scoreboard players remove`. */
+context(fn: Function)
+fun ScoreboardEntity.subtract(value: Int) = fn.scoreboard {
 	objective(entity.asScoreHolder(), name) {
-		remove(value)
+		subtract(value)
 	}
 }
 
@@ -171,7 +179,7 @@ operator fun ScoreboardEntity.plusAssign(value: Int) {
 
 context(fn: Function)
 operator fun ScoreboardEntity.minusAssign(value: Int) {
-	remove(value)
+	subtract(value)
 }
 
 context(fn: Function)

@@ -115,7 +115,6 @@ fun Entity.batch(name: String, block: Function.() -> Unit): FunctionArgument {
 }
 
 /** Returns a scoreboard handle tied to this entity. */
-context(fn: Function)
 fun Entity.getScoreEntity(name: String) = ScoreboardEntity(name, this)
 
 /** Stores how many entities currently match this selector into [score]. */

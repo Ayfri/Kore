@@ -97,6 +97,18 @@ class ScoreHolderTests : FunSpec({
 			"if entity @e[scores={game=1},team=red] run say go"
 	}
 
+	test("comparing the score of several entities fails, the game reads a single holder on each side") {
+		dataPack("oop_tests") {
+			function("group_comparison") {
+				val wave = ScoreboardEntity("game", fakePlayer("wave"))
+				val team = ScoreboardEntity("game", entity(limitToOne = false) { team = "red" })
+				shouldThrow<IllegalArgumentException> {
+					execute { ifCondition { score(team, Relation.GREATER_THAN, wave) } }
+				}
+			}
+		}
+	}
+
 	test("item stacks expose the item nbt compound used by data commands") {
 		val stack = itemStack(Items.DIAMOND_SWORD, 3) {
 			enchantments {

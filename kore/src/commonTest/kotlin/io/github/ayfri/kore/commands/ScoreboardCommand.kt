@@ -172,6 +172,7 @@ fun Function.scoreboardTests() {
 				remove(-1) assertsIs "scoreboard players add @s test 1"
 				reset() assertsIs "scoreboard players reset @s test"
 				set(5) assertsIs "scoreboard players set @s test 5"
+				subtract(5) assertsIs "scoreboard players remove @s test 5"
 			}
 		}
 	}

@@ -19,11 +19,9 @@ open class Scoreboard(val name: String)
 fun scoreboard(name: String, init: Scoreboard.() -> Unit = {}) = Scoreboard(name).apply(init)
 
 /** Returns a score handle scoped to [entity] for this scoreboard objective. */
-context(fn: Function)
 fun Scoreboard.getScore(entity: Entity) = ScoreboardEntity(name, entity)
 
 /** Returns a score handle scoped to all current members of [team]. */
-context(fn: Function)
 fun Scoreboard.getScore(team: Team) = getScore(team.members())
 
 /** Emits the command that creates this objective. */
@@ -34,7 +32,10 @@ fun Scoreboard.create(criteria: ScoreboardCriterion = ScoreboardCriteria.DUMMY) 
 	}
 }
 
-/** Removes this objective from the scoreboard system. */
+/**
+ * Removes this whole objective, with the scores of every holder. On a [ScoreboardEntity] too: `score.remove()` deletes the
+ * objective, `score.reset()` clears only that score and `score.remove(2)` subtracts from it.
+ */
 context(fn: Function)
 fun Scoreboard.remove() = fn.scoreboard {
 	objectives {

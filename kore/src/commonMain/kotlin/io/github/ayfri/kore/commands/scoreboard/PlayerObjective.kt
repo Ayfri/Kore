@@ -38,16 +38,20 @@ class PlayerObjective(fn: Function, val target: ScoreHolderArgument, val objecti
 	fun operation(operation: Operation, source: PlayerObjective) =
 		players.operation(target, objective, operation, source.target, source.objective)
 
-	fun remove(score: Int) = players.remove(target, objective, score)
+	/** Same as [subtract], named after the game's `scoreboard players remove`. */
+	fun remove(score: Int) = subtract(score)
 	fun reset() = players.reset(target, objective)
 	fun set(score: Int) = players.set(target, objective, score)
+
+	/** Subtracts [score] from this score, `scoreboard players remove`. */
+	fun subtract(score: Int) = players.remove(target, objective, score)
 
 	operator fun plusAssign(score: Int) {
 		add(score)
 	}
 
 	operator fun minusAssign(score: Int) {
-		remove(score)
+		subtract(score)
 	}
 
 	operator fun inc() = apply { add(1) }

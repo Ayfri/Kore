@@ -28,10 +28,11 @@ That split mirrors how vanilla splits `scoreboard objectives ...` from `scoreboa
 | Create/remove an objective, set its display slot  | `scoreboard("name")` → `Scoreboard`                      |
 | Read or write an OOP `Entity`'s score             | `entity.getScoreEntity("obj")` or `scoreboard.getScore(entity)` |
 | Read or write a whole team's score                | `scoreboard.getScore(team)`                              |
-| Read or write the score of `@s`, or any raw selector | `scoreboard.objective(selector, "obj")` - see [Raw selectors](#raw-selectors-and--s) |
+| Read or write the score of `@s`                   | `selfEntity().getScoreEntity("obj")`                     |
+| Read or write the score of any raw selector       | `scoreboard.objective(selector, "obj")` - see [Raw selectors](#raw-selectors-and--s) |
 
-`ScoreboardEntity`, `getScoreEntity`, and `getScore` all require a `Function` context, so call them **inside** a
-`function { }` block, not at datapack top level.
+A handle can be created anywhere, at datapack top level too. Its operations write commands, so they run **inside** a
+`function { }` block.
 
 ## Objectives
 
@@ -69,7 +70,7 @@ function("score_ops") {
 
 	fromEntity.set(10)
 	fromEntity.add(5)
-	fromEntity.remove(2)
+	fromEntity.subtract(2)
 	fromEntity.reset()
 }
 ```
@@ -78,8 +79,9 @@ function("score_ops") {
 |-----------------------|-------------------------------------------------------------------------|
 | `set`                 | Set score to a value                                                    |
 | `add`                 | Add to the score                                                        |
-| `remove`              | Subtract from the score                                                 |
-| `reset`               | Reset the score                                                         |
+| `subtract`            | Subtract from the score (`remove(n)` is the same, named after the game) |
+| `remove()`            | Delete the **whole objective**, every holder's score included           |
+| `reset`               | Clear this score only                                                   |
 | `copyTo`              | Copy this score to another holder/objective, or into entity/storage NBT |
 | `copyFrom`            | Copy from another holder/objective                                      |
 | `copyDataFrom`        | Store a numeric NBT value (entity or storage) into this score           |
@@ -152,7 +154,8 @@ function("reward") {
 }
 ```
 
-A handle on several entities holds when one of them matches.
+A range test on a handle of several entities holds when one of them matches. A comparison between two scores reads a
+single holder on each side, so a handle that can match several entities throws when the pack is built.
 
 ### Fake players
 
@@ -284,7 +287,7 @@ function("charge_up") {
 
 This emits `scoreboard players add @s last_crystal_charge 10`.
 
-`PlayerObjective` covers `set`, `add`, `remove`, `reset`, `get`, `enable`, `operation`, the `+=` / `-=` / `++` / `--`
+`PlayerObjective` covers `set`, `add`, `subtract`, `reset`, `get`, `enable`, `operation`, the `+=` / `-=` / `++` / `--`
 operators (`++` / `--` need a `var`, Kotlin reassigns the variable), and the `min` / `max` infix operations:
 
 ```kotlin
