@@ -102,17 +102,6 @@ Decoding support varies by serializer:
 **generated files** under `path` / zip. For contributors extending serializers, see
 [Arguments](/docs/contributing/arguments) and the relevant feature docs.
 
-### Custom components and `@SerialName`
-
-**Category:** Kore limitation
-
-When you define **[custom components](/docs/concepts/components)** backed by NBT, property names sometimes need an
-explicit **`@SerialName("vanilla_json_key")`** because the **KNBT** stack does not always follow the same naming path as
-Kore's JSON `namingStrategy` for that shape. The guide shows this in context (for example the `UseComponent` example
-with `durability_damages`).
-
-**Workaround:** Copy patterns from [Item Components](/docs/concepts/components) and match the keys your target **pack format** expects (use Minecraft's registry JSON or Kore's generators as reference, not guesswork).
-
 ---
 
 ## Documented DSL / helper caps

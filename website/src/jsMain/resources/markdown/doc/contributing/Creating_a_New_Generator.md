@@ -135,12 +135,11 @@ For a simple resource, the test usually follows this shape:
 package io.github.ayfri.kore.features
 
 import io.github.ayfri.kore.DataPack
-import io.github.ayfri.kore.assertions.assertGeneratorsGenerated
 import io.github.ayfri.kore.assertions.assertsIs
+import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.features.customrewards.customReward
 import io.github.ayfri.kore.generated.LootTables
 import io.github.ayfri.kore.utils.pretty
-import io.github.ayfri.kore.utils.testDataPack
 import io.kotest.core.spec.style.FunSpec
 
 fun DataPack.customRewardTests() {
@@ -159,16 +158,16 @@ fun DataPack.customRewardTests() {
 
 class CustomRewardTests : FunSpec({
 	test("custom reward") {
-		testDataPack("custom_reward") {
+		dataPack("custom_reward") {
 			pretty()
 			customRewardTests()
-		}.apply {
-			assertGeneratorsGenerated()
-			generate()
 		}
 	}
 })
 ```
+
+`assertsIs` checks right away, so this runs on the JVM and on JS. To also check the written files, the JVM-only
+`testDataPack(...)` and `assertGeneratorsGenerated()` of `common-tests` go in a `jvmTest` spec, with `generate()` last.
 
 At minimum, validate:
 

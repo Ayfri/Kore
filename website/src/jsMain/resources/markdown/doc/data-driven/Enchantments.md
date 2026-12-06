@@ -101,7 +101,7 @@ enchantment("test") {
 
 ### Supported and Primary Items
 
-Both accept items and item tags, mixed freely:
+Both take one item tag, or one or more items (a tag inside a list throws, since the game refuses it):
 
 ```kotlin
 enchantment("bow_enchant") {
@@ -394,7 +394,7 @@ applyMobEffect(Effects.SLOWNESS) {
 damageEntity(DamageTypes.MAGIC, minDamage = 1, maxDamage = 5)
 ```
 
-### Damage Item
+### Change Item Damage
 
 ```kotlin
 changeItemDamage(1)  // durability removed from the enchanted item
