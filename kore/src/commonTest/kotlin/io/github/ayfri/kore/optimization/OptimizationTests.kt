@@ -397,6 +397,8 @@ class OptimizationTests : FunSpec({
 
 		HoistConditionsIntoSelectorsPass.hoist("execute as @e[scores={obj=2}] if score @s obj matches 1 run say hi") shouldBe null
 		HoistConditionsIntoSelectorsPass.hoist("execute as @a on owner if score @s obj matches 1 run say hi") shouldBe null
+		HoistConditionsIntoSelectorsPass.hoist("execute as @a if function ns:tick if score @s obj matches 1 run say hi") shouldBe null
+		HoistConditionsIntoSelectorsPass.hoist("execute as @a unless function ns:tick if score @s obj matches 1 run say hi") shouldBe null
 		HoistConditionsIntoSelectorsPass.hoist("execute if score @s obj matches 1 run say hi") shouldBe null
 		HoistConditionsIntoSelectorsPass.hoist("execute as @e[sort=nearest,limit=1] if score @s obj matches 1 run say hi") shouldBe null
 		HoistConditionsIntoSelectorsPass.hoist("execute as @p if score @s obj matches 1 run say hi") shouldBe null

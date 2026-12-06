@@ -9,6 +9,8 @@ import io.github.ayfri.kore.optimization.utils.rewriteLines
 
 private val CONDITION = Regex("""^if score @s (\S+) matches (\S+)$""")
 private val EXECUTOR_CHANGERS = setOf("as", "on", "store", "summon")
+/** A function condition runs once per entity before the score test, and can change the score it tests or have side effects. */
+private val FUNCTION_CONDITION = Regex("""^(if|unless) function .*""")
 /** `@p`, `@r` and `@n` carry an implicit `limit=1`, which picks one entity before the hoisted condition would filter. */
 private val SELECTOR = Regex("""^as @[aes](\[.*\])?$""")
 /** A `limit` applies after the filters, and the game keeps only the last value of an objective repeated in `scores`. */
@@ -22,7 +24,7 @@ private val UNMERGEABLE_ARGUMENTS = setOf("limit", "scores")
  * per marker, and one less command node in the chain. The range syntax is the same on both sides, so the rewrite is a
  * move, not a translation.
  *
- * A condition is only hoisted while nothing between the `as` and the condition can change the executor, only into an
+ * A condition is only hoisted while nothing between the `as` and the condition can change the executor or run a function, only into an
  * `@a`, `@e` or `@s` selector carrying neither `scores` nor `limit`, and only once per objective.
  *
  * Docs: https://kore.ayfri.com/docs/guides/optimization
@@ -43,7 +45,7 @@ data object HoistConditionsIntoSelectorsPass : DataPackPass {
 			val removed = mutableListOf<Int>()
 
 			for (next in index + 1 until clauses.size) {
-				if (clauses[next].substringBefore(' ') in EXECUTOR_CHANGERS) break
+				if (clauses[next].substringBefore(' ') in EXECUTOR_CHANGERS || FUNCTION_CONDITION.matches(clauses[next])) break
 				val (objective, range) = CONDITION.matchEntire(clauses[next])?.destructured ?: continue
 				if (objective in scores) continue
 				scores[objective] = range
