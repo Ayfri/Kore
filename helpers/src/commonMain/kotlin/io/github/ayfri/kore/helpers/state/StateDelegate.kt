@@ -14,6 +14,7 @@ import io.github.ayfri.kore.commands.execute.ExecuteCondition
 import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.scoreboard.scoreboard
 import io.github.ayfri.kore.entities.Entity
+import io.github.ayfri.kore.entities.getScoreEntity
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.generatedFunction
 import io.github.ayfri.kore.scoreboard.*
@@ -43,7 +44,7 @@ data class ScoreboardDelegate(
 	val default: Int = 0,
 	val criterion: ScoreboardCriterion = ScoreboardCriteria.DUMMY,
 ) : ReadWriteProperty<Any?, Int> {
-	/** Lazily ensure the scoreboard objective exists once per datapack. */
+	/** Whether this delegate already wrote its `scoreboard objectives add`, in [fn], each delegate writing it once. */
 	private var initialized = false
 
 	private fun ensureObjective() {
@@ -89,66 +90,57 @@ data class ScoreboardDelegate(
 
 typealias ScoreRunCondition = ExecuteCondition.() -> Unit
 
-private fun scoreRelationCondition(left: ExecuteScore, relation: Relation, right: ExecuteScore): ScoreRunCondition = {
-	score(left.target, left.objective, right.target, right.objective, relation)
+private fun ScoreboardDelegate.condition(relation: Relation, other: ScoreboardDelegate): ScoreRunCondition {
+	val left = scoreboardEntity()
+	val right = other.scoreboardEntity()
+	return { score(left, relation, right) }
 }
 
-private fun scoreValueCondition(left: ExecuteScore, relation: Relation, value: Int): ScoreRunCondition = {
-	score(left.target, left.objective, relation.applyAsRange(value))
-}
-
-private fun scoreRangeCondition(left: ExecuteScore, value: IntRangeOrInt): ScoreRunCondition = {
-	score(left.target, left.objective, value)
+private fun ScoreboardDelegate.condition(range: IntRangeOrInt): ScoreRunCondition {
+	val entity = scoreboardEntity()
+	return { score(entity, range) }
 }
 
 private fun inverted(condition: ScoreRunCondition): ScoreRunCondition = { inverted(condition) }
 
 /** Builds an `execute if score ... = <value>` style condition from a scoreboard delegate. */
-infix fun ScoreboardDelegate.equalTo(value: Int) = scoreValueCondition(asExecuteScore(), Relation.EQUAL_TO, value)
+infix fun ScoreboardDelegate.equalTo(value: Int) = condition(Relation.EQUAL_TO.applyAsRange(value))
 
 /** Builds an `execute unless score ... matches <value>` condition from a scoreboard delegate. */
 infix fun ScoreboardDelegate.notEqualTo(value: Int) = inverted(equalTo(value))
 
 /** Builds an `execute if score ... < <value>` style condition from a scoreboard delegate. */
-infix fun ScoreboardDelegate.lessThan(value: Int) = scoreValueCondition(asExecuteScore(), Relation.LESS_THAN, value)
+infix fun ScoreboardDelegate.lessThan(value: Int) = condition(Relation.LESS_THAN.applyAsRange(value))
 
 /** Builds an `execute if score ... <= <value>` style condition from a scoreboard delegate. */
-infix fun ScoreboardDelegate.lessThanOrEqualTo(value: Int) =
-	scoreValueCondition(asExecuteScore(), Relation.LESS_THAN_OR_EQUAL_TO, value)
+infix fun ScoreboardDelegate.lessThanOrEqualTo(value: Int) = condition(Relation.LESS_THAN_OR_EQUAL_TO.applyAsRange(value))
 
 /** Builds an `execute if score ... > <value>` style condition from a scoreboard delegate. */
-infix fun ScoreboardDelegate.greaterThan(value: Int) =
-	scoreValueCondition(asExecuteScore(), Relation.GREATER_THAN, value)
+infix fun ScoreboardDelegate.greaterThan(value: Int) = condition(Relation.GREATER_THAN.applyAsRange(value))
 
 /** Builds an `execute if score ... >= <value>` style condition from a scoreboard delegate. */
-infix fun ScoreboardDelegate.greaterThanOrEqualTo(value: Int) =
-	scoreValueCondition(asExecuteScore(), Relation.GREATER_THAN_OR_EQUAL_TO, value)
+infix fun ScoreboardDelegate.greaterThanOrEqualTo(value: Int) = condition(Relation.GREATER_THAN_OR_EQUAL_TO.applyAsRange(value))
 
 /** Builds an `execute if score ... matches <range>` condition from a scoreboard delegate. */
-infix fun ScoreboardDelegate.matches(value: IntRangeOrInt) = scoreRangeCondition(asExecuteScore(), value)
+infix fun ScoreboardDelegate.matches(value: IntRangeOrInt) = condition(value)
 
 /** Builds an `execute if score <left> = <right>` condition between two scoreboard delegates. */
-infix fun ScoreboardDelegate.equalTo(other: ScoreboardDelegate) =
-	scoreRelationCondition(asExecuteScore(), Relation.EQUAL_TO, other.asExecuteScore())
+infix fun ScoreboardDelegate.equalTo(other: ScoreboardDelegate) = condition(Relation.EQUAL_TO, other)
 
 /** Builds an `execute unless score <left> = <right>` condition between two scoreboard delegates. */
 infix fun ScoreboardDelegate.notEqualTo(other: ScoreboardDelegate) = inverted(equalTo(other))
 
 /** Builds an `execute if score <left> < <right>` condition between two scoreboard delegates. */
-infix fun ScoreboardDelegate.lessThan(other: ScoreboardDelegate) =
-	scoreRelationCondition(asExecuteScore(), Relation.LESS_THAN, other.asExecuteScore())
+infix fun ScoreboardDelegate.lessThan(other: ScoreboardDelegate) = condition(Relation.LESS_THAN, other)
 
 /** Builds an `execute if score <left> <= <right>` condition between two scoreboard delegates. */
-infix fun ScoreboardDelegate.lessThanOrEqualTo(other: ScoreboardDelegate) =
-	scoreRelationCondition(asExecuteScore(), Relation.LESS_THAN_OR_EQUAL_TO, other.asExecuteScore())
+infix fun ScoreboardDelegate.lessThanOrEqualTo(other: ScoreboardDelegate) = condition(Relation.LESS_THAN_OR_EQUAL_TO, other)
 
 /** Builds an `execute if score <left> > <right>` condition between two scoreboard delegates. */
-infix fun ScoreboardDelegate.greaterThan(other: ScoreboardDelegate) =
-	scoreRelationCondition(asExecuteScore(), Relation.GREATER_THAN, other.asExecuteScore())
+infix fun ScoreboardDelegate.greaterThan(other: ScoreboardDelegate) = condition(Relation.GREATER_THAN, other)
 
 /** Builds an `execute if score <left> >= <right>` condition between two scoreboard delegates. */
-infix fun ScoreboardDelegate.greaterThanOrEqualTo(other: ScoreboardDelegate) =
-	scoreRelationCondition(asExecuteScore(), Relation.GREATER_THAN_OR_EQUAL_TO, other.asExecuteScore())
+infix fun ScoreboardDelegate.greaterThanOrEqualTo(other: ScoreboardDelegate) = condition(Relation.GREATER_THAN_OR_EQUAL_TO, other)
 
 /**
  * Runs [block] inside a generated function only if [condition] matches.
@@ -317,20 +309,12 @@ fun Entity.scoreboard(
 	criterion: ScoreboardCriterion = ScoreboardCriteria.DUMMY,
 ) = ScoreboardDelegate(objectiveName, this, fn, default, criterion)
 
-/**
- * Creates a scoreboard entity handle from a delegate. Provides access to `+=` and `-=` operators.
- *
- * Usage:
- * ```kotlin
- * val manaObj by player.scoreboardEntity("mana_obj")
- * manaObj += 10   // emits: /scoreboard players add <player> mana_obj 10
- * manaObj -= 20   // emits: /scoreboard players remove <player> mana_obj 20
- * ```
- *
- * @param objectiveName The name of the scoreboard objective to manipulate.
- */
+@Deprecated(
+	"Use oop's getScoreEntity. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
+	ReplaceWith("getScoreEntity(objectiveName)", "io.github.ayfri.kore.entities.getScoreEntity"),
+)
 context(fn: Function)
-fun Entity.scoreboardEntity(objectiveName: String) = ScoreboardEntity(objectiveName, this)
+fun Entity.scoreboardEntity(objectiveName: String) = getScoreEntity(objectiveName)
 
 /**
  * Creates a storage delegate for an entity, mapping a NBT storage path to a `var`.

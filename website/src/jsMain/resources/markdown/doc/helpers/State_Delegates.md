@@ -5,7 +5,7 @@ nav-title: State Delegates
 description: Kotlin property delegates that map scoreboard objectives or NBT storage to simple var properties with the Kore helpers module.
 keywords: minecraft, datapack, kore, helpers, state, delegate, scoreboard, storage, nbt, property, operators, fake player
 date-created: 2026-03-03
-date-modified: 2026-11-11
+date-modified: 2026-12-06
 routeOverride: /docs/helpers/state-delegates
 ---
 
@@ -40,17 +40,17 @@ live synchronized Kotlin variable.
 
 The objective is created lazily the first time the property is accessed or assigned, and it uses `dummy` by default.
 
-If you need relative changes instead of absolute sets, use the paired scoreboard entity handle:
+If you need relative changes instead of absolute sets, use the OOP score handle of the entity:
 
 ```kotlin
 function("mana_delta") {
-	val manaObj = player.scoreboardEntity("mana_obj")
+	val manaObj = player.getScoreEntity("mana_obj")
 	manaObj += 10
 	manaObj -= 20
 }
 ```
 
-`scoreboardEntity(...)` returns a `ScoreboardEntity`, which exposes the same intent in command form:
+`getScoreEntity(...)` returns a `ScoreboardEntity`, which exposes the same intent in command form:
 
 - `set(value)` for absolute updates.
 - `add(value)` and `remove(value)` for relative updates.
@@ -116,7 +116,7 @@ is to keep an integer on a scoreboard for arithmetic, while richer UI or session
 function("combat_state") {
   val player = entity()
   var combo by player.scoreboard("combo", default = 0)
-  val comboScore = player.scoreboardEntity("combo")
+  val comboScore = player.getScoreEntity("combo")
   var phase by player.storage("my_namespace:state", "combat.phase", default = "idle")
   var shieldReady by player.storage("my_namespace:state", "combat.shield_ready", default = false)
 
@@ -133,7 +133,7 @@ This emits concise vanilla commands while keeping your Kotlin code expressive:
 
 - `combo` stays easy to reuse with other scoreboard-based helpers such as cooldowns, timers, selectors, or math.
 - `phase` and `shieldReady` live in storage, which fits better for descriptive or boolean state.
-- `scoreboardEntity(...)` keeps relative changes (`+=`, `-=`) readable next to direct assignments.
+- `getScoreEntity(...)` keeps relative changes (`+=`, `-=`) readable next to direct assignments.
 
 You can also combine scoreboard-backed delegates with selector-heavy flows. For example, use a delegated score for the
 canonical state, then feed the same objective into `execute if score`, inventory listeners, or scheduler callbacks.
@@ -264,7 +264,7 @@ function("combo_loops") {
 
 - Use **`scoreboard(...)`** for integers that must participate in score comparisons, timers, cooldowns, or arithmetic.
 - Use **`storage(...)`** for richer state that fits naturally in NBT-backed data trees.
-- Use **`scoreboardEntity(...)`** when you want concise `+=` / `-=` style operations instead of direct assignment.
+- Use the **`ScoreboardEntity`** handle when you want concise `+=` / `-=` style operations instead of direct assignment.
 - Mix **`scoreboard(...)`** and **`storage(...)`** when you need both arithmetic-friendly counters and descriptive
   session data in the same workflow.
 
@@ -273,7 +273,7 @@ function("combo_loops") {
 | Function / type                              | Purpose                                                                                           |
 |----------------------------------------------|---------------------------------------------------------------------------------------------------|
 | `scoreboard(...)`                            | Create a scoreboard-backed delegate for an entity.                                                |
-| `scoreboardEntity(...)`                      | Create a score handle for relative arithmetic.                                                    |
+| `scoreboardEntity()`                         | The score handle of a delegate, for relative arithmetic.                                          |
 | `runIf(...)`                                 | Run a block when a delegated score condition matches.                                             |
 | `runUnless(...)`                             | Run a block when a delegated score condition doesn't match.                                       |
 | `runWhile(...)`                              | Re-run a block while a delegated score condition stays true.                                      |

@@ -4,6 +4,7 @@ import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.say
 import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.entities.entity
+import io.github.ayfri.kore.entities.getScoreEntity
 import io.github.ayfri.kore.functions.function
 import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.helpers.state.*
@@ -20,7 +21,7 @@ class StateDelegateTests : FunSpec({
 		val stateFunction = datapack.function("state_delegate_scoreboard") {
 			val player = entity()
 			var mana by player.scoreboard("mana_obj", default = 100)
-			val manaScore = player.scoreboardEntity("mana_obj")
+			val manaScore = player.getScoreEntity("mana_obj")
 
 			mana shouldBe 100
 			mana = 80
@@ -42,7 +43,7 @@ class StateDelegateTests : FunSpec({
 		val stateFunction = datapack.function("state_delegate_storage") {
 			val player = entity()
 			var combo by player.scoreboard("combo")
-			val comboScore = player.scoreboardEntity("combo")
+			val comboScore = player.getScoreEntity("combo")
 			var status by player.storage("helpers:state", "session.status", default = "idle")
 			var hasShield by player.storage("helpers:state", "session.has_shield", default = false)
 
