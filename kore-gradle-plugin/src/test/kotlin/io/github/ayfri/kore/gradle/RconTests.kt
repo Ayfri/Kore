@@ -32,6 +32,17 @@ class RconTests : FunSpec({
 		}
 	}
 
+	test("commands and answers are UTF-8, like the server reads and writes them") {
+		val server = startServer("mot de passe é") { "✓".repeat(4_096) }
+
+		try {
+			Rcon.send("localhost", server.port, "mot de passe é", "say Bientôt ✓", timeoutMillis = 5_000) shouldBe "✓".repeat(4_096)
+			server.receivedCommands shouldBe listOf("say Bientôt ✓")
+		} finally {
+			server.close()
+		}
+	}
+
 	test("a rejected password fails with an actionable message") {
 		val server = startServer("secret") { "" }
 
@@ -50,7 +61,7 @@ class RconTests : FunSpec({
 	}
 
 	test("an oversized packet is refused instead of being buffered") {
-		val server = startServer("secret") { "x".repeat(8_192) }
+		val server = startServer("secret") { "x".repeat(16_384) }
 
 		try {
 			shouldThrow<RconException> { Rcon.send("localhost", server.port, "secret", "reload", timeoutMillis = 5_000) }
@@ -94,11 +105,11 @@ private class FakeRconServer(private val expectedPassword: String, private val a
 		val buffer = ByteBuffer.wrap(payload).order(ByteOrder.LITTLE_ENDIAN)
 		val id = buffer.int
 		val type = buffer.int
-		return Triple(id, type, String(payload, 8, length - 10, Charsets.US_ASCII))
+		return Triple(id, type, String(payload, 8, length - 10, Charsets.UTF_8))
 	}
 
 	private fun write(output: DataOutputStream, id: Int, type: Int, body: String) {
-		val payload = body.toByteArray(Charsets.US_ASCII)
+		val payload = body.toByteArray(Charsets.UTF_8)
 		val buffer = ByteBuffer.allocate(12 + payload.size + 2).order(ByteOrder.LITTLE_ENDIAN)
 		buffer.putInt(10 + payload.size)
 		buffer.putInt(id)

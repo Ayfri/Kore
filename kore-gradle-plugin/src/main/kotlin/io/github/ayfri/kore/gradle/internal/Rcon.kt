@@ -28,8 +28,11 @@ object Rcon {
 	private const val COMMAND_ID = 2
 	private const val AUTH_FAILURE_ID = -1
 
-	/** Answers larger than this are almost certainly a desynchronized stream rather than a real response. */
-	private const val MAX_PACKET_SIZE = 4_096 + HEADER_SIZE + TRAILER_SIZE
+	/**
+	 * The server splits an answer into packets of 4,096 characters, at most 3 UTF-8 bytes each, so a larger packet is
+	 * almost certainly a desynchronized stream rather than a real response.
+	 */
+	private const val MAX_PACKET_SIZE = 4_096 * 3 + HEADER_SIZE + TRAILER_SIZE
 
 	fun send(host: String, port: Int, password: String, command: String, timeoutMillis: Int): String {
 		require(password.isNotEmpty()) { "An RCON password is required, the server rejects empty ones." }
@@ -52,7 +55,7 @@ object Rcon {
 	}
 
 	private fun write(output: DataOutputStream, id: Int, type: Int, body: String) {
-		val payload = body.toByteArray(Charsets.US_ASCII)
+		val payload = body.toByteArray(Charsets.UTF_8)
 		val buffer = ByteBuffer.allocate(4 + HEADER_SIZE + payload.size + TRAILER_SIZE).order(ByteOrder.LITTLE_ENDIAN)
 		buffer.putInt(HEADER_SIZE + payload.size + TRAILER_SIZE)
 		buffer.putInt(id)
@@ -74,7 +77,7 @@ object Rcon {
 	/** Reads one packet and returns its body, stripping the two trailing null bytes. */
 	private fun readBody(input: DataInputStream): String {
 		val payload = readPacket(input)
-		return String(payload, HEADER_SIZE, payload.size - HEADER_SIZE - TRAILER_SIZE, Charsets.US_ASCII)
+		return String(payload, HEADER_SIZE, payload.size - HEADER_SIZE - TRAILER_SIZE, Charsets.UTF_8)
 	}
 
 	private fun readPacket(input: DataInputStream): ByteArray {
