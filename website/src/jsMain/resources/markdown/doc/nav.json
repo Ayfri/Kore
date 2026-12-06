@@ -1,39 +1,74 @@
 {
 	"sections": [
 		{
+			"groups": [
+				{
+					"description": "Install Kore, write a first pack and learn how its logic runs in game.",
+					"pages": [
+						"/docs/home",
+						"/docs/getting-started",
+						"/docs/guides/creating-a-datapack",
+						"/docs/concepts/runtime-logic",
+						"/docs/guides/cookbook"
+					],
+					"sprite": "item/book",
+					"title": "Learn"
+				},
+				{
+					"description": "Why Kore, how it maps to hand-written packs, its versions and its modules.",
+					"pages": [
+						"/docs/guides/why-kore",
+						"/docs/guides/from-datapacks-to-kore",
+						"/docs/guides/version-support",
+						"/docs/oop/oop-utilities",
+						"/docs/helpers/utilities"
+					],
+					"sprite": "item/map",
+					"title": "Coming to Kore"
+				}
+			],
 			"icon": "Rocket",
 			"id": "start",
-			"pages": [
-				"/docs/home",
-				"/docs/getting-started",
-				"/docs/concepts/runtime-logic",
-				"/docs/guides/creating-a-datapack",
-				"/docs/guides/cookbook",
-				"/docs/oop/oop-utilities",
-				"/docs/helpers/utilities",
-				"/docs/guides/from-datapacks-to-kore",
-				"/docs/guides/why-kore",
-				"/docs/guides/version-support"
-			],
 			"title": "Get started"
 		},
 		{
+			"groups": [
+				{
+					"description": "Build, run and publish a pack, on the JVM or in JavaScript.",
+					"pages": [
+						"/docs/guides/gradle-plugin",
+						"/docs/guides/configuration",
+						"/docs/advanced/multiplatform",
+						"/docs/advanced/github-actions-publishing"
+					],
+					"sprite": "block/crafting_table_front",
+					"title": "Build & ship"
+				},
+				{
+					"description": "Catch mistakes before the game does, trace them in game and make the pack faster.",
+					"pages": [
+						"/docs/guides/validation",
+						"/docs/guides/debugging",
+						"/docs/guides/optimization",
+						"/docs/advanced/test-features",
+						"/docs/advanced/known-issues"
+					],
+					"sprite": "item/spyglass",
+					"title": "Check & debug"
+				},
+				{
+					"description": "Call other datapacks and follow the load and mod loader conventions.",
+					"pages": [
+						"/docs/advanced/bindings",
+						"/docs/guides/lantern-load",
+						"/docs/guides/fabric-resource-conditions"
+					],
+					"sprite": "item/chest_minecart",
+					"title": "Work with other packs"
+				}
+			],
 			"icon": "BookOpen",
 			"id": "guides",
-			"pages": [
-				"/docs/guides/gradle-plugin",
-				"/docs/guides/configuration",
-				"/docs/guides/debugging",
-				"/docs/guides/optimization",
-				"/docs/guides/validation",
-				"/docs/advanced/test-features",
-				"/docs/advanced/github-actions-publishing",
-				"/docs/advanced/bindings",
-				"/docs/guides/lantern-load",
-				"/docs/guides/fabric-resource-conditions",
-				"/docs/advanced/multiplatform",
-				"/docs/advanced/known-issues"
-			],
 			"title": "Guides"
 		},
 		{
