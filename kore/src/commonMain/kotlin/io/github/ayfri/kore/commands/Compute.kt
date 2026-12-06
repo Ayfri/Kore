@@ -11,7 +11,6 @@ import io.github.ayfri.kore.features.predicates.providers.ContextFloatProvider
 import io.github.ayfri.kore.features.predicates.providers.ContextFloatProviderReference
 import io.github.ayfri.kore.features.predicates.providers.ContextIntProvider
 import io.github.ayfri.kore.features.predicates.providers.ContextIntProviderReference
-import io.github.ayfri.kore.features.predicates.providers.DefaultNumberProviderScope
 import io.github.ayfri.kore.features.predicates.providers.NumberProviderScope
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.generated.arguments.types.ContextFloatProviderArgument
@@ -80,8 +79,8 @@ internal fun ContextIntProvider.asArguments() = listOf(literal("integer"), asArg
 
 internal fun ContextFloatProvider.asArguments() = listOf(literal("float"), asArgument())
 
-private fun Function.addCompute(target: ComputeTarget, provider: List<Argument>, scale: Float? = null) =
-	addLine(command("compute", *target.arguments.toTypedArray(), *provider.toTypedArray(), float(scale)))
+private fun Function.addCompute(source: ComputeSource, scale: Float? = null) =
+	addLine(command("compute", *source.target.arguments.toTypedArray(), *source.provider.toTypedArray(), float(scale)))
 
 /**
  * Evaluates a context int provider in `integer` mode and stores the result as the command result. With no target the
@@ -102,45 +101,45 @@ private fun Function.addCompute(target: ComputeTarget, provider: List<Argument>,
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/compute)
  */
 fun Function.compute(provider: ContextIntProviderArgument) =
-	addCompute(ComputeTarget.default(), ContextIntProviderReference(provider).asArguments())
+	addCompute(DataModifyOperation.compute(provider))
 
 /** Evaluates the context int provider [provider] at the block at [pos], see [compute]. */
 fun Function.compute(pos: Vec3, provider: ContextIntProviderArgument) =
-	addCompute(ComputeTarget.block(pos), ContextIntProviderReference(provider).asArguments())
+	addCompute(DataModifyOperation.compute(pos, provider))
 
 /** Evaluates the context int provider [provider] on the single entity [entity], see [compute]. */
 fun Function.compute(entity: EntityArgument, provider: ContextIntProviderArgument) =
-	addCompute(ComputeTarget.entity(entity), ContextIntProviderReference(provider).asArguments())
+	addCompute(DataModifyOperation.compute(entity, provider))
 
 /** Evaluates the constant [provider] in `integer` mode, see [compute]. */
 fun Function.compute(provider: Int) =
-	addCompute(ComputeTarget.default(), ConstantContextIntProvider(provider).asArguments())
+	addCompute(DataModifyOperation.compute(provider))
 
 /** Evaluates the constant [provider] at the block at [pos] in `integer` mode, see [compute]. */
 fun Function.compute(pos: Vec3, provider: Int) =
-	addCompute(ComputeTarget.block(pos), ConstantContextIntProvider(provider).asArguments())
+	addCompute(DataModifyOperation.compute(pos, provider))
 
 /** Evaluates the constant [provider] on the single entity [entity] in `integer` mode, see [compute]. */
 fun Function.compute(entity: EntityArgument, provider: Int) =
-	addCompute(ComputeTarget.entity(entity), ConstantContextIntProvider(provider).asArguments())
+	addCompute(DataModifyOperation.compute(entity, provider))
 
 /** Evaluates the context int provider built by [provider], see [compute]. */
 @OptIn(ExperimentalTypeInference::class)
 @OverloadResolutionByLambdaReturnType
 fun Function.compute(provider: NumberProviderScope.() -> ContextIntProvider) =
-	addCompute(ComputeTarget.default(), DefaultNumberProviderScope.provider().asArguments())
+	addCompute(DataModifyOperation.compute(provider))
 
 /** Evaluates the context int provider built by [provider] at the block at [pos], see [compute]. */
 @OptIn(ExperimentalTypeInference::class)
 @OverloadResolutionByLambdaReturnType
 fun Function.compute(pos: Vec3, provider: NumberProviderScope.() -> ContextIntProvider) =
-	addCompute(ComputeTarget.block(pos), DefaultNumberProviderScope.provider().asArguments())
+	addCompute(DataModifyOperation.compute(pos, provider))
 
 /** Evaluates the context int provider built by [provider] on the single entity [entity], see [compute]. */
 @OptIn(ExperimentalTypeInference::class)
 @OverloadResolutionByLambdaReturnType
 fun Function.compute(entity: EntityArgument, provider: NumberProviderScope.() -> ContextIntProvider) =
-	addCompute(ComputeTarget.entity(entity), DefaultNumberProviderScope.provider().asArguments())
+	addCompute(DataModifyOperation.compute(entity, provider))
 
 /**
  * Evaluates a context float provider in `float` mode and stores the result, multiplied by [scale] and rounded down, as the
@@ -157,36 +156,36 @@ fun Function.compute(entity: EntityArgument, provider: NumberProviderScope.() ->
  * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/compute)
  */
 fun Function.compute(provider: ContextFloatProviderArgument, scale: Float? = null) =
-	addCompute(ComputeTarget.default(), ContextFloatProviderReference(provider).asArguments(), scale)
+	addCompute(DataModifyOperation.compute(provider), scale)
 
 /** Evaluates the context float provider [provider] at the block at [pos], see the float [compute]. */
 fun Function.compute(pos: Vec3, provider: ContextFloatProviderArgument, scale: Float? = null) =
-	addCompute(ComputeTarget.block(pos), ContextFloatProviderReference(provider).asArguments(), scale)
+	addCompute(DataModifyOperation.compute(pos, provider), scale)
 
 /** Evaluates the context float provider [provider] on the single entity [entity], see the float [compute]. */
 fun Function.compute(entity: EntityArgument, provider: ContextFloatProviderArgument, scale: Float? = null) =
-	addCompute(ComputeTarget.entity(entity), ContextFloatProviderReference(provider).asArguments(), scale)
+	addCompute(DataModifyOperation.compute(entity, provider), scale)
 
 /** Evaluates the constant [provider] in `float` mode, see the float [compute]. */
 fun Function.compute(provider: Float, scale: Float? = null) =
-	addCompute(ComputeTarget.default(), ConstantContextFloatProvider(provider).asArguments(), scale)
+	addCompute(DataModifyOperation.compute(provider), scale)
 
 /** Evaluates the constant [provider] at the block at [pos] in `float` mode, see the float [compute]. */
 fun Function.compute(pos: Vec3, provider: Float, scale: Float? = null) =
-	addCompute(ComputeTarget.block(pos), ConstantContextFloatProvider(provider).asArguments(), scale)
+	addCompute(DataModifyOperation.compute(pos, provider), scale)
 
 /** Evaluates the constant [provider] on the single entity [entity] in `float` mode, see the float [compute]. */
 fun Function.compute(entity: EntityArgument, provider: Float, scale: Float? = null) =
-	addCompute(ComputeTarget.entity(entity), ConstantContextFloatProvider(provider).asArguments(), scale)
+	addCompute(DataModifyOperation.compute(entity, provider), scale)
 
 /** Evaluates the context float provider built by [provider], see the float [compute]. */
 fun Function.compute(scale: Float? = null, provider: NumberProviderScope.() -> ContextFloatProvider) =
-	addCompute(ComputeTarget.default(), DefaultNumberProviderScope.provider().asArguments(), scale)
+	addCompute(DataModifyOperation.compute(provider), scale)
 
 /** Evaluates the context float provider built by [provider] at the block at [pos], see the float [compute]. */
 fun Function.compute(pos: Vec3, scale: Float? = null, provider: NumberProviderScope.() -> ContextFloatProvider) =
-	addCompute(ComputeTarget.block(pos), DefaultNumberProviderScope.provider().asArguments(), scale)
+	addCompute(DataModifyOperation.compute(pos, provider), scale)
 
 /** Evaluates the context float provider built by [provider] on the single entity [entity], see the float [compute]. */
 fun Function.compute(entity: EntityArgument, scale: Float? = null, provider: NumberProviderScope.() -> ContextFloatProvider) =
-	addCompute(ComputeTarget.entity(entity), DefaultNumberProviderScope.provider().asArguments(), scale)
+	addCompute(DataModifyOperation.compute(entity, provider), scale)
