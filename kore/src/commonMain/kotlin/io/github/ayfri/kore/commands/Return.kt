@@ -135,7 +135,11 @@ fun Function.returnUnless(returnValue: Int, vararg predicates: PredicateArgument
 fun Function.returnRun(block: Function.() -> Command): Command {
 	val function = runScope().apply { block() }
 
-	if (function.lines.size == 1) return addLine(command("return", literal("run"), literal(function.lines[0])))
+	if (function.lines.size == 1) {
+		val line = function.lines[0]
+		if (line.startsWith('$')) nextLineHasMacro = true
+		return addLine(command("return", literal("run"), literal(line.removePrefix("$"))))
+	}
 
 	val generatedFunction = generatedRunFunction(function.lines)
 

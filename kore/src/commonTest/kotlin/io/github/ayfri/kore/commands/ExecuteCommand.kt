@@ -343,6 +343,40 @@ fun Function.executeTests() {
 	""".trimIndent()
 
 	execute {
+		asTarget(allEntities(true) { tag = "a" })
+		run { kill(allEntities(true) { tag = "a" }) }
+	} assertsIs "execute as @e[limit=1,tag=a] run kill @s"
+
+	execute {
+		asTarget(allEntities(true))
+		run { kill(allPlayers(true)) }
+	} assertsIs "execute as @e[limit=1] run kill @a[limit=1]"
+
+	execute {
+		asTarget(allEntities(true) { sort = Sort.NEAREST })
+		at(allEntities(true) { sort = Sort.NEAREST })
+		run { kill(allEntities(true) { sort = Sort.NEAREST }) }
+	} assertsIs "execute as @e[limit=1,sort=nearest] at @s run kill @e[limit=1,sort=nearest]"
+
+	execute {
+		asTarget(allEntities(true))
+		positioned(vec3(0, 64, 0))
+		run { kill(allEntities(true)) }
+	} assertsIs "execute as @e[limit=1] positioned 0 64 0 run kill @s"
+
+	execute {
+		asTarget(allEntities(true))
+		on(Relation.OWNER)
+		run { kill(allEntities(true)) }
+	} assertsIs "execute as @e[limit=1] on owner run kill @e[limit=1]"
+
+	execute {
+		asTarget(uuid("00000000-0000-0000-0000-000000000000"))
+		summon(EntityTypes.PIG)
+		run { kill(uuid("00000000-0000-0000-0000-000000000000")) }
+	} assertsIs "execute as 00000000-0000-0000-0000-000000000000 summon minecraft:pig run kill 00000000-0000-0000-0000-000000000000"
+
+	execute {
 		asTarget(uuid("00000000-0000-0000-0000-000000000000"))
 
 		run {

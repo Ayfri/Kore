@@ -1,9 +1,13 @@
 package io.github.ayfri.kore.commands.special
 
 import io.github.ayfri.kore.DataPack
+import io.github.ayfri.kore.arguments.types.literals.allEntities
+import io.github.ayfri.kore.arguments.types.literals.self
 import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.assertions.assertsThrows
+import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.commands.function
+import io.github.ayfri.kore.commands.returnRun
 import io.github.ayfri.kore.commands.say
 import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.functions.*
@@ -40,6 +44,37 @@ fun DataPack.testMacros() {
 
 		val fakeCall = macros.myMacro.replace("$", "")
 		say("fake macro usage: $fakeCall") assertsIs "say fake macro usage: (my_macro)"
+
+		execute {
+			asTarget(allEntities())
+			run { say(macros.myMacro) }
+		}
+		lines.last() assertsIs $$"$execute as @e run say $(my_macro)"
+	}
+
+	function("macro_in_run") {
+		execute {
+			asTarget(allEntities())
+			run { say(macro("name")) }
+		}
+		lines.last() assertsIs $$"$execute as @e run say $(name)"
+
+		execute {
+			asTarget(allEntities())
+			run {
+				execute {
+					at(self())
+					run { say(macro("name")) }
+				}
+			}
+		}
+		lines.last() assertsIs $$"$execute as @e run execute at @s run say $(name)"
+
+		returnRun { say(macro("name")) }
+		lines.last() assertsIs $$"$return run say $(name)"
+
+		say("no macro")
+		lines.last() assertsIs "say no macro"
 	}
 
 	load {

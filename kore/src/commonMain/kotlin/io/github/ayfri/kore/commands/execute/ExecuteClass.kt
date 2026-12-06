@@ -54,19 +54,32 @@ class Execute {
 
 	private fun <T> MutableList<T>.addAll(vararg args: T?) = addAll(args.filterNotNull())
 
+	/** The single entity the chain runs as, `null` once `on`, `summon` or a move of the position may select another one. */
 	private var asArg: EntityArgument? = null
 
+	/**
+	 * [arg] as `@s` when it selects the entity the chain already runs as:
+	 * ```
+	 * execute { asTarget(allEntities(true)); run { kill(allEntities(true)) } } // execute as @e[limit=1] run kill @s
+	 * execute { asTarget(allEntities(true)); run { kill(allPlayers(true)) } }  // kill @a[limit=1], another base
+	 * ```
+	 */
 	internal fun targetArg(arg: Argument) = when {
 		asArg is UUIDArgument && arg is UUIDArgument && asArg == arg -> self()
 
 		(asArg as? SelectorArgument)?.selector?.let {
-			val nbtData = it.nbtData
-			val otherSel = (arg as? SelectorArgument)?.selector
-			val otherNbtData = otherSel?.nbtData
-			nbtData.limit == 1 && nbtData.sort != Sort.RANDOM && nbtData == otherNbtData
+			it.nbtData.limit == 1 && it.nbtData.sort != Sort.RANDOM && it.toString() == (arg as? SelectorArgument)?.selector?.toString()
 		} == true -> self()
 
 		else -> arg
+	}
+
+	/** Forgets [asArg] when it picks its entity from the execution position, about to change. */
+	private fun moveExecutionPosition() {
+		val arguments = (asArg as? SelectorArgument)?.selector?.nbtData ?: return
+		val usesPosition = listOf(arguments.x, arguments.y, arguments.z, arguments.dx, arguments.dy, arguments.dz, arguments.distance)
+			.any { it != null } || arguments.sort == Sort.NEAREST || arguments.sort == Sort.FURTHEST
+		if (usesPosition) asArg = null
 	}
 
 	/** Returns the accumulated execute arguments as an array. */
@@ -79,7 +92,7 @@ class Execute {
 	 * execute { align(Axes.XZ); run { say("hi") } } // execute align xz run say hi
 	 * ```
 	 */
-	fun align(axis: Axes) = array.addAll(literal("align"), axis)
+	fun align(axis: Axes) = array.addAll(literal("align"), axis).also { moveExecutionPosition() }
 
 	/**
 	 * Sets the execution anchor (`FEET` or `EYES`), affecting `^ ^ ^` local coordinates and `facing` behavior.
@@ -94,7 +107,7 @@ class Execute {
 	fun asTarget(target: EntityArgument) = array.addAll(literal("as"), target).also { asArg = target }
 
 	/** Executes at the given target, changing the position, rotation and dimension to the target's. */
-	fun at(target: EntityArgument) = array.addAll(literal("at"), targetArg(target))
+	fun at(target: EntityArgument) = array.addAll(literal("at"), targetArg(target)).also { moveExecutionPosition() }
 
 	/**
 	 * Rotates the execution to face the given absolute position.
@@ -122,11 +135,11 @@ class Execute {
 	 * execute { inDimension(Dimensions.THE_END); run { say("hi") } } // execute in minecraft:the_end run say hi
 	 * ```
 	 */
-	fun inDimension(dimension: DimensionArgument) = array.addAll(literal("in"), dimension)
+	fun inDimension(dimension: DimensionArgument) = array.addAll(literal("in"), dimension).also { moveExecutionPosition() }
 
 	/** Sets the execution dimension to a custom dimension, identified by [customDimension] and [namespace]. */
 	fun inDimension(customDimension: String, namespace: String = "minecraft") =
-		array.addAll(literal("in"), DimensionArgument(customDimension, namespace))
+		inDimension(DimensionArgument(customDimension, namespace))
 
 	/**
 	 * Sets the execution position to the given absolute position.
@@ -136,10 +149,11 @@ class Execute {
 	 * execute { positioned(vec3(0, 0, 1).local); run { say("hi") } } // execute positioned ^ ^ ^1 run say hi
 	 * ```
 	 */
-	fun positioned(pos: Vec3) = array.addAll(literal("positioned"), pos)
+	fun positioned(pos: Vec3) = array.addAll(literal("positioned"), pos).also { moveExecutionPosition() }
 
 	/** Sets the execution position to the given target's position. */
-	fun positionedAs(target: EntityArgument) = array.addAll(literal("positioned"), literal("as"), targetArg(target))
+	fun positionedAs(target: EntityArgument) =
+		array.addAll(literal("positioned"), literal("as"), targetArg(target)).also { moveExecutionPosition() }
 
 	/**
 	 * Sets the execution rotation to the given rotation.
@@ -168,7 +182,7 @@ class Execute {
 		array.addAll(ExecuteCondition(this, true).apply { predicates.forEach(::predicate) }.arguments)
 
 	/** Executes the command as/at an entity derived from the current executor via the given [relation] (e.g. `OWNER`, `VEHICLE`, `TARGET`). */
-	fun on(relation: Relation) = array.addAll(literal("on"), relation)
+	fun on(relation: Relation) = array.addAll(literal("on"), relation).also { asArg = null }
 
 	/**
 	 * Sets the execution Y position to the top block matching the given heightmap at the current X/Z.
@@ -177,7 +191,8 @@ class Execute {
 	 * execute { positionedOver(HeightMap.WORLD_SURFACE); run { say("hi") } } // execute positioned over world_surface run say hi
 	 * ```
 	 */
-	fun positionedOver(heightMap: HeightMap) = array.addAll(literal("positioned"), literal("over"), heightMap)
+	fun positionedOver(heightMap: HeightMap) =
+		array.addAll(literal("positioned"), literal("over"), heightMap).also { moveExecutionPosition() }
 
 	/** Stores the return value of the chained command into the destination defined in [block]. */
 	fun storeResult(block: ExecuteStore.() -> List<Argument>) =
@@ -188,7 +203,7 @@ class Execute {
 		array.addAll(literal("store"), literal("success"), *ExecuteStore(this).block().toTypedArray())
 
 	/** Summons a new entity of the given type and executes the chained command as/at it. */
-	fun summon(entity: EntityTypeArgument) = array.addAll(literal("summon"), entity)
+	fun summon(entity: EntityTypeArgument) = array.addAll(literal("summon"), entity).also { asArg = null }
 
 	/** Rewrites the entity arguments of a command inlined into the chain, so a selector equal to the `as` target becomes `@s`. */
 	private fun inlineTargets(command: Command) = command.arguments.indices.forEach { index ->
@@ -215,6 +230,10 @@ class Execute {
 
 		if (function.commands.size == 1 && commandLineCount == 1) {
 			val command = function.commands.single().also(::inlineTargets)
+			if (command.hasMacro) {
+				command.hasMacro = false
+				fn.nextLineHasMacro = true
+			}
 			run = emptyFunction(fn.datapack) { addLine(command) }
 			return run
 		}
