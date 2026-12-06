@@ -189,6 +189,9 @@ fun MarkdownLayout(@Suppress("UNUSED_PARAMETER") content: @Composable () -> Unit
 	}
 }
 
+/** The class of the inline code long enough to wrap, see `LONG_CODE_LENGTH`. */
+const val LONG_CODE_CLASS = "long-code"
+
 object MarkdownLayoutStyle : StyleSheet() {
 	init {
 		id("root") style {
@@ -240,9 +243,15 @@ object MarkdownLayoutStyle : StyleSheet() {
 			borderRadius(GlobalStyle.roundingButton)
 			fontFamily(*CodeThemeStyle.fonts)
 			fontSize(0.85.cssRem)
-			overflowWrap(OverflowWrap.Anywhere)
 			paddingX(0.2.cssRem)
 			paddingY(0.1.cssRem)
+			whiteSpace(WhiteSpace.NoWrap)
+		}
+
+		/** Same specificity as the rule above, declared after it so a long snippet wraps again. */
+		"code.$LONG_CODE_CLASS" style {
+			overflowWrap(OverflowWrap.Anywhere)
+			whiteSpace(WhiteSpace.Normal)
 		}
 
 		"pre" style {

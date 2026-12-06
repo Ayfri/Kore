@@ -32,6 +32,12 @@ private class DocCallout(val type: String, val children: List<DocNode>) : DocNod
 
 private class DocCell(val tag: String, val align: String, val children: List<DocNode>) : DocNode()
 
+/**
+ * Inline code up to this length stays on one line, past it it may break anywhere: a table column would otherwise shrink below a short id
+ * (`helper`/`s`), or a long snippet like a full particle command would widen it.
+ */
+private const val LONG_CODE_LENGTH = 30
+
 private class DocCode(val text: String) : DocNode()
 
 private class DocCodeBlock(val text: String, val lang: String?) : DocNode()
@@ -112,7 +118,7 @@ private fun DocView(node: DocNode) {
 			node.children.forEach { DocView(it) }
 		}
 
-		is DocCode -> Code { Text(node.text) }
+		is DocCode -> Code({ if (node.text.length > LONG_CODE_LENGTH) classes(LONG_CODE_CLASS) }) { Text(node.text) }
 		/**
 		 * The `language-none` class keeps a fence without a language out of `MarkdownLayoutStyle`'s `code:not([class*=language])` inline code
 		 * style. `none` is the name Prism labels "Plain text", any other one shows up capitalized in the block header.
