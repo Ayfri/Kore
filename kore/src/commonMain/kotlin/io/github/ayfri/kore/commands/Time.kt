@@ -59,11 +59,11 @@ data class TimeWithClock(private val fn: Function, private val clock: WorldClock
 	fun pause() =
 		fn.addLine(command("time", literal("of"), clock, literal("pause")))
 
-	/**
-	 * Queries the current time on this clock using the token mapped by [type].
-	 *
-	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/time)
-	 */
+	/** Writes `time of <clock> query day|second|tick`, the last two being refused by the game, which reads `day` as the `minecraft:day` timeline. */
+	@Deprecated(
+		"The game only queries a timeline or the time, the elapsed days being the repetitions of the day timeline.",
+		ReplaceWith("queryRepetitions(Timelines.DAY)", "io.github.ayfri.kore.generated.Timelines"),
+	)
 	fun query(type: TimeType) =
 		fn.addLine(command("time", literal("of"), clock, literal("query"), literal(type.commandName)))
 
@@ -84,7 +84,7 @@ data class TimeWithClock(private val fn: Function, private val clock: WorldClock
 		fn.addLine(command("time", literal("of"), clock, literal("query"), timeline, literal("repetition")))
 
 	/**
-	 * Queries the current absolute game time on this clock as an integer.
+	 * Queries the total ticks of this clock.
 	 *
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/time)
 	 */
@@ -176,12 +176,22 @@ data class Time(private val fn: Function) {
 	 */
 	fun pause() = fn.addLine(command("time", literal("pause")))
 
+	/** Writes `time query day|second|tick`, the last two being refused by the game, which reads `day` as the `minecraft:day` timeline. */
+	@Deprecated(
+		"The game only queries a timeline, the time or the game time, the elapsed days being the repetitions of the day timeline.",
+		ReplaceWith("queryRepetitions(Timelines.DAY)", "io.github.ayfri.kore.generated.Timelines"),
+	)
+	fun query(type: TimeType) = fn.addLine(command("time", literal("query"), literal(type.commandName)))
+
 	/**
-	 * Queries the current time using the token mapped by [type].
+	 * Queries the game time, the ticks the world has run for, which no clock pauses or speeds up.
+	 * ```
+	 * time.queryGameTime() // time query gametime
+	 * ```
 	 *
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/time)
 	 */
-	fun query(type: TimeType) = fn.addLine(command("time", literal("query"), literal(type.commandName)))
+	fun queryGameTime() = fn.addLine(command("time", literal("query"), literal("gametime")))
 
 	/**
 	 * Queries the progress of a [timeline].
@@ -199,7 +209,7 @@ data class Time(private val fn: Function) {
 		fn.addLine(command("time", literal("query"), timeline, literal("repetition")))
 
 	/**
-	 * Queries the current absolute game time as an integer.
+	 * Queries the total ticks of the default clock, see [queryGameTime] for the ticks of the world.
 	 *
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/time)
 	 */

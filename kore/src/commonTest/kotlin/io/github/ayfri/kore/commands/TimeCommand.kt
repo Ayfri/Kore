@@ -1,6 +1,5 @@
 package io.github.ayfri.kore.commands
 
-import io.github.ayfri.kore.arguments.numbers.TimeType
 import io.github.ayfri.kore.arguments.numbers.days
 import io.github.ayfri.kore.arguments.numbers.seconds
 import io.github.ayfri.kore.arguments.types.resources.timeMarker
@@ -16,7 +15,7 @@ fun Function.timeTests() {
 	time {
 		add(1) assertsIs "time add 1"
 		add(1.seconds) assertsIs "time add 1s"
-		query(TimeType.DAYS) assertsIs "time query day"
+		queryGameTime() assertsIs "time query gametime"
 		set(1) assertsIs "time set 1"
 		set(TimePeriod.DAY) assertsIs "time set day"
 	}
@@ -36,7 +35,6 @@ fun Function.timeTests() {
 	time.of(clock).add(1.seconds) assertsIs "time of minecraft:overworld add 1s"
 	time.of(clock).pause() assertsIs "time of minecraft:overworld pause"
 	time.of(clock).resume() assertsIs "time of minecraft:overworld resume"
-	time.of(clock).query(TimeType.DAYS) assertsIs "time of minecraft:overworld query day"
 	time.of(clock).query(Timelines.DAY) assertsIs "time of minecraft:overworld query minecraft:day"
 	time.of(clock)
 		.queryRepetitions(Timelines.DAY) assertsIs "time of minecraft:overworld query minecraft:day repetition"

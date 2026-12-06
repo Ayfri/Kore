@@ -104,7 +104,7 @@ property on any `Function`:
 function("my_func") {
 	time.add(1000)
 	time.set(TimePeriod.NOON)
-	time.query(TimeType.DAYS)
+	time.queryRepetitions(Timelines.DAY)
 }
 ```
 
@@ -119,10 +119,10 @@ function("my_func") {
 | `time.set(6000)`               | `time set 6000`                    | Jump to tick 6000                             |
 | `time.set(TimePeriod.NOON)`    | `time set noon`                    | Jump to noon                                  |
 | `time.set(marker)`             | `time set <ns>:<name>`             | Jump to a named time marker                   |
-| `time.query(TimeType.DAYS)`    | `time query day`                   | Output the clock time in days                 |
 | `time.query(timeline)`         | `time query <ns>:<timeline>`       | Output progress through a timeline            |
 | `time.queryRepetitions(tl)`    | `time query <ns>:<tl> repetition`  | Output how many times the timeline has looped |
-| `time.queryTime()`             | `time query time`                  | Output absolute game time                     |
+| `time.queryTime()`             | `time query time`                  | Output the total ticks of the clock           |
+| `time.queryGameTime()`         | `time query gametime`              | Output the ticks the world has run for        |
 
 ### Targeting a Specific Clock with `time.of(clock)`
 
@@ -133,7 +133,7 @@ subcommand to that specific clock:
 function("advance_season") {
 	time.of(seasonClock).add(6000)
 	time.of(seasonClock).set(timeMarker("summer", "mymod"))
-	time.of(seasonClock).query(TimeType.DAYS)
+	time.of(seasonClock).queryRepetitions(Timelines.DAY)
 }
 ```
 
@@ -143,12 +143,13 @@ Or use the builder form to avoid repeating `of(seasonClock)`:
 function("advance_season") {
 	val seasonTime = time.of(seasonClock)
 	seasonTime.add(6000)
-	seasonTime.query(TimeType.DAYS)
+	seasonTime.queryRepetitions(Timelines.DAY)
 }
 ```
 
 `time.of(clock)` returns a `TimeWithClock` instance. It supports the same `add`, `pause`,
-`resume`, `set`, `query`, `queryRepetitions`, and `queryTime` methods as the default `Time` DSL.
+`resume`, `set`, `query`, `queryRepetitions`, and `queryTime` methods as the default `Time` DSL. `queryGameTime` isn't
+possible on a clock because the game time belongs to the world, not to a clock.
 
 ---
 
@@ -259,7 +260,7 @@ dataPack("my_mod") {
 	// 6. Command: advance the season clock
 	function("tick_season") {
 		time.of(season).add(1)
-		time.of(season).query(TimeType.DAYS)
+		time.of(season).queryRepetitions(Timelines.DAY)
 	}
 }
 ```

@@ -189,8 +189,9 @@ function("time_control") {
 	time.resume()
 	time.set(TimePeriod.DAY) // jump to a named moment instead of a raw tick
 	time.set(6000)
-	time.query(TimeType.DAYS)
-	time.queryTime()         // total ticks since the world was created
+	time.queryRepetitions(Timelines.DAY) // days elapsed, the loops of the day timeline
+	time.queryTime()                     // total ticks of the clock
+	time.queryGameTime()                 // total ticks since the world was created
 }
 ```
 
@@ -203,8 +204,9 @@ time pause
 time resume
 time set day
 time set 6000
-time query day
+time query minecraft:day repetition
 time query time
+time query gametime
 ```
 
 #### Querying Timelines
@@ -280,7 +282,6 @@ function("season_control") {
 	time.of(seasonClock).resume()
 	time.of(seasonClock).set(TimePeriod.DAY)
 	time.of(seasonClock).set(timeMarker("summer", "mymod"))
-	time.of(seasonClock).query(TimeType.DAYS)
 	time.of(seasonClock).query(Timelines.DAY)
 	time.of(seasonClock).queryRepetitions(Timelines.DAY)
 	time.of(seasonClock).queryTime()
@@ -296,7 +297,6 @@ time of my_datapack:season pause
 time of my_datapack:season resume
 time of my_datapack:season set day
 time of my_datapack:season set mymod:summer
-time of my_datapack:season query day
 time of my_datapack:season query minecraft:day
 time of my_datapack:season query minecraft:day repetition
 time of my_datapack:season query time
@@ -891,7 +891,7 @@ function("execute_store") {
 		}
 
 		run {
-			time.query(TimeType.DAYS)
+			time.queryRepetitions(Timelines.DAY)
 		}
 	}
 }
@@ -900,7 +900,7 @@ function("execute_store") {
 Generated output:
 
 ```mcfunction
-execute store result score @s my_score run time query day
+execute store result score @s my_score run time query minecraft:day repetition
 ```
 
 ### Data Command
