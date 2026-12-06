@@ -14,6 +14,7 @@ import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.commands.items
 import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.features.itemmodifiers.formulas.BinomialWithBonusCount
+import io.github.ayfri.kore.features.itemmodifiers.formulas.UniformBonusCount
 import io.github.ayfri.kore.features.itemmodifiers.ItemModifier
 import io.github.ayfri.kore.features.itemmodifiers.functions.*
 import io.github.ayfri.kore.features.itemmodifiers.itemModifier
@@ -66,6 +67,21 @@ fun DataPack.itemModifierTests() {
 			"parameters": {
 				"extra": 1,
 				"probability": 0.5
+			}
+		}
+	""".trimIndent()
+
+	itemModifier("apply_bonus_uniform") {
+		applyBonus(Enchantments.FORTUNE, UniformBonusCount(bonusMultiplier = 2))
+	}
+
+	itemModifiers.last() assertsIs """
+		{
+			"type": "minecraft:apply_bonus",
+			"enchantment": "minecraft:fortune",
+			"formula": "minecraft:uniform_bonus_count",
+			"parameters": {
+				"bonusMultiplier": 2
 			}
 		}
 	""".trimIndent()
@@ -736,6 +752,46 @@ fun DataPack.itemModifierTests() {
 		}
 	""".trimIndent()
 
+	itemModifier("set_attributes_any_slot") {
+		setAttributes {
+			attribute(Attributes.SCALE, "test", 0.5f)
+		}
+	}
+
+	itemModifiers.last() assertsIs """
+		{
+			"type": "minecraft:set_attributes",
+			"modifiers": [
+				{
+					"attribute": "minecraft:scale",
+					"amount": 0.5,
+					"id": "test",
+					"operation": "add_value",
+					"slot": "any"
+				}
+			]
+		}
+	""".trimIndent()
+
+	itemModifier("set_banner_pattern_replace") {
+		setBannerPattern {
+			bannerPattern(BannerPatterns.CREEPER, FormattingColor.BLACK)
+		}
+	}
+
+	itemModifiers.last() assertsIs """
+		{
+			"type": "minecraft:set_banner_pattern",
+			"patterns": [
+				{
+					"pattern": "minecraft:creeper",
+					"color": "black"
+				}
+			],
+			"append": false
+		}
+	""".trimIndent()
+
 	itemModifier("set_banner_pattern") {
 		setBannerPattern(append = true) {
 			bannerPattern(BannerPatterns.CREEPER, FormattingColor.BLACK)
@@ -1281,8 +1337,8 @@ fun DataPack.itemModifierTests() {
 			"fade_colors": [
 				5592575
 			],
-			"has_trail": true,
-			"has_twinkle": true
+			"trail": true,
+			"twinkle": true
 		}
 	""".trimIndent()
 

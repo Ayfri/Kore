@@ -41,7 +41,7 @@ fun SetAttributes.attribute(
 	id: String,
 	amount: ContextFloatProvider = constant(0f),
 	operation: AttributeModifierOperation = AttributeModifierOperation.ADD_VALUE,
-	slot: List<EquipmentSlot>? = null,
+	slot: List<EquipmentSlot> = listOf(EquipmentSlot.ANY),
 	block: AttributeModifier.() -> Unit = {},
 ) = apply {
 	modifiers += AttributeModifier(attribute, amount, id, operation, slot).apply(block)
@@ -52,6 +52,6 @@ fun SetAttributes.attribute(
 	id: String,
 	amount: Float,
 	operation: AttributeModifierOperation = AttributeModifierOperation.ADD_VALUE,
-	slot: List<EquipmentSlot>? = null,
+	slot: List<EquipmentSlot> = listOf(EquipmentSlot.ANY),
 	block: AttributeModifier.() -> Unit = {},
 ) = attribute(attribute, id, constant(amount), operation, slot, block)

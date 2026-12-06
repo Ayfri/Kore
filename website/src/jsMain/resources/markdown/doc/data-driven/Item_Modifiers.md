@@ -790,7 +790,7 @@ itemModifier("fortune") {
 	applyBonus(Enchantments.FORTUNE, OreDrops)
 
 	// Uniform bonus
-	applyBonus(Enchantments.FORTUNE, UniformBonusCount(bonusMultiplier = 1f))
+	applyBonus(Enchantments.FORTUNE, UniformBonusCount(bonusMultiplier = 1))
 
 	// Binomial distribution
 	applyBonus(Enchantments.FORTUNE, BinomialWithBonusCount(extra = 3, probability = 0.5f))

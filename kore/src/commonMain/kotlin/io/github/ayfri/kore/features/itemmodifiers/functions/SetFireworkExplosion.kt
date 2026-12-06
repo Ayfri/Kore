@@ -4,7 +4,7 @@ import io.github.ayfri.kore.arguments.colors.RGB
 import io.github.ayfri.kore.arguments.components.item.FireworkExplosionShape
 import io.github.ayfri.kore.features.itemmodifiers.ItemModifier
 import io.github.ayfri.kore.features.predicates.conditions.PredicateCondition
-import kotlinx.serialization.SerialName
+import io.github.ayfri.kore.serializers.JsonSerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -19,8 +19,9 @@ data class SetFireworkExplosion(
 	var shape: FireworkExplosionShape,
 	var colors: List<@Serializable(RGB.Companion.ColorAsDecimalSerializer::class) RGB>? = null,
 	var fadeColors: List<@Serializable(RGB.Companion.ColorAsDecimalSerializer::class) RGB>? = null,
+	@JsonSerialName("trail")
 	var hasTrail: Boolean? = null,
-	@SerialName("has_twinkle")
+	@JsonSerialName("twinkle")
 	var hasTwinkle: Boolean? = null,
 ) : ItemFunction()
 
