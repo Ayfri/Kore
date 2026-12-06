@@ -176,7 +176,6 @@ class DatapackImportDsl {
  * ```kotlin
  * importDatapacks {
  *     configuration {
- *         generateSingleFile = true
  *         outputPath("src/main/kotlin")
  *         packagePrefix("com.example.datapacks")
  *     }

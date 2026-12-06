@@ -224,7 +224,6 @@ Defined in the `configuration {}` block:
 |----------------------|---------------------------------|--------------------------------------------------|
 | `outputPath`         | `build/generated/kore/imported` | Directory where Kotlin files will be generated.  |
 | `packagePrefix`      | `kore.dependencies`             | Base package for all generated bindings.         |
-| `generateSingleFile` | `true`                          | If true, generates one Kotlin file per datapack. |
 | `skipCache`          | `false`                         | If true, re-downloads even if already in cache.  |
 | `debug`              | `false`                         | Prints extra information during the process.     |
 

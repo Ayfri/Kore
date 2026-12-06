@@ -8,6 +8,7 @@ import kotlinx.io.files.Path
  */
 data class ImportConfiguration(
 	var debug: Boolean = false,
+	@Deprecated("Has no effect: each datapack always generates one Kotlin file.")
 	var generateSingleFile: Boolean = true,
 	var outputPath: Path = Path("build/generated/kore/imported"),
 	var packagePrefix: String = "kore.dependencies",
