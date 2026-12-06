@@ -21,13 +21,14 @@ patterns.
 
 Most entity variants support spawn conditions that control when and where the variant appears. Available condition types:
 
-- **add(priority)**: Base condition with just a priority
+- **add(priority)**: No condition, always matches: the fallback
 - **biome(priority, biomes...)**: Spawn in specific biomes or biome tags
 - **moonBrightness(priority, value)**: Spawn based on moon brightness (single value)
 - **moonBrightness(priority, min, max)**: Spawn based on moon brightness (range)
-- **structures(priority, structures...)**: Spawn near specific structures or structure tags
+- **structures(priority, structures...)**: Spawn inside a piece of specific structures or structure tags
 
-Higher priority values take precedence when multiple conditions match.
+The game picks the variant of the highest priority entry that matches. A variant without any entry never spawns naturally,
+so give the variant meant as the default an `add(0)`.
 
 ### Cat Variants
 

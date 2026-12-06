@@ -32,7 +32,7 @@ fun <T : SpawnConditionsHolder> T.spawnConditions(block: SpawnConditions.() -> U
 	spawnConditions = SpawnConditions().apply(block).entries
 }
 
-/** Adds a variant spawn entry without any condition. */
+/** Adds a variant spawn entry without any condition, which always matches: the fallback, at a low [priority]. */
 fun SpawnConditions.add(priority: Int) = apply {
 	entries += VariantSpawnEntry(priority)
 }
@@ -47,22 +47,22 @@ fun SpawnConditions.biome(priority: Int, vararg biomes: BiomeOrTagArgument) = ap
 	entries += VariantSpawnEntry(priority, Biome(biomes.toList()))
 }
 
-/** Adds a [MoonBrightness] variant spawn entry to the list, meaning entities will spawn in the given biomes. */
+/** Adds a [MoonBrightness] variant spawn entry, matching while the moon brightness is between [minBrightness] and [maxBrightness]. */
 fun SpawnConditions.moonBrightness(priority: Int, minBrightness: Double, maxBrightness: Double) = apply {
 	entries += VariantSpawnEntry(priority, MoonBrightness(rangeOrDouble(minBrightness, maxBrightness)))
 }
 
-/** Adds a [MoonBrightness] variant spawn entry to the list, meaning entities will spawn in the given biomes. */
+/** Adds a [MoonBrightness] variant spawn entry, matching while the moon brightness is exactly [brightness]. */
 fun SpawnConditions.moonBrightness(priority: Int, brightness: Double) = apply {
 	entries += VariantSpawnEntry(priority, MoonBrightness(rangeOrDouble(brightness)))
 }
 
-/** Adds a [Structure] variant spawn entry to the list, meaning entities will spawn in structures. */
+/** Adds a [Structure] variant spawn entry, matching inside a piece of one of [structures]. */
 fun SpawnConditions.structures(priority: Int, structures: List<ConfiguredStructureOrTagArgument>) = apply {
 	entries += VariantSpawnEntry(priority, Structure(structures))
 }
 
-/** Adds a [Structure] variant spawn entry to the list, meaning entities will spawn in structures. */
+/** Adds a [Structure] variant spawn entry, matching inside a piece of one of [structures]. */
 fun SpawnConditions.structures(priority: Int, vararg structures: ConfiguredStructureOrTagArgument) = apply {
 	entries += VariantSpawnEntry(priority, Structure(structures.toList()))
 }

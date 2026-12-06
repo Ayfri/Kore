@@ -83,10 +83,10 @@ private fun Function.addCompute(source: ComputeSource, scale: Float? = null) =
 	addLine(command("compute", *source.target.arguments.toTypedArray(), *source.provider.toTypedArray(), float(scale)))
 
 /**
- * Evaluates a context int provider in `integer` mode and stores the result as the command result. With no target the
- * provider has no position and no entity, with a [pos] it runs at that block, with an [entity] it runs on that single
- * entity. The provider is an ID, a plain `Int` constant or a lambda building it (`compute { myProvider }` for one you
- * already hold). The command fails when the provider fails (a division by zero, an overflow).
+ * Evaluates a context int provider in `integer` mode and stores the result as the command result. The provider reads the
+ * execution position and the executing entity, a [pos] adds that block, an [entity] adds that single entity as target.
+ * The provider is an ID, a plain `Int` constant or a lambda building it (`compute { myProvider }` for one you already
+ * hold). The command fails when the provider fails (a division by zero, an overflow).
  *
  * ```
  * compute(bonus)                                 // compute default integer my_pack:bonus

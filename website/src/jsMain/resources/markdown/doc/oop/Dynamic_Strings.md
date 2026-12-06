@@ -135,9 +135,9 @@ val word = greeting[0..3]   // "mine"
 val tail = greeting[4..<9]  // "craft"
 ```
 
-The named forms write into an explicit target (defaulting to `this`) instead of allocating one, with
-`kotlin.String.substring` semantics (`start` inclusive, `end` exclusive, `end = null` meaning "to the end"). All of them
-compile down to a single `data modify ... set string`:
+`substring` slices in place; the other named forms write into an explicit target (defaulting to `this`) instead of
+allocating one. They follow `kotlin.String.substring` semantics (`start` inclusive, `end` exclusive, `end = null` meaning
+"to the end"), and all but `takeLast` and `dropLast` compile down to a single `data modify ... set string`:
 
 ```kotlin
 greeting.substring(0, 4)             // "mine", in place

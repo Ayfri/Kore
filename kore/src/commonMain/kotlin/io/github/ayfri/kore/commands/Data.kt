@@ -65,7 +65,7 @@ object DataModifyOperation {
 		listOf(literal("append"), literal("value"), literal(encodeToSnbt(value)))
 
 	/**
-	 * Reads the context int provider [provider] with no position and no entity, as a source of an operation.
+	 * Reads the context int provider [provider] at the execution position, as a source of an operation.
 	 *
 	 * ```
 	 * data(storage("foo")) {
@@ -88,7 +88,7 @@ object DataModifyOperation {
 	fun compute(entity: EntityArgument, provider: ContextIntProviderArgument) =
 		ComputeSource(ComputeTarget.entity(entity), ContextIntProviderReference(provider).asArguments())
 
-	/** Reads the context float provider [provider] with no position and no entity, see [compute]. */
+	/** Reads the context float provider [provider] at the execution position, see [compute]. */
 	fun compute(provider: ContextFloatProviderArgument) =
 		ComputeSource(ComputeTarget.default(), ContextFloatProviderReference(provider).asArguments())
 
@@ -101,7 +101,7 @@ object DataModifyOperation {
 		ComputeSource(ComputeTarget.entity(entity), ContextFloatProviderReference(provider).asArguments())
 
 	/**
-	 * Reads the constant [provider] with no position and no entity in `integer` mode, see [compute].
+	 * Reads the constant [provider] at the execution position in `integer` mode, see [compute].
 	 *
 	 * ```
 	 * modify("bar") { append(compute(5)) }
@@ -118,7 +118,7 @@ object DataModifyOperation {
 	fun compute(entity: EntityArgument, provider: Int) =
 		ComputeSource(ComputeTarget.entity(entity), ConstantContextIntProvider(provider).asArguments())
 
-	/** Reads the constant [provider] with no position and no entity in `float` mode, see [compute]. */
+	/** Reads the constant [provider] at the execution position in `float` mode, see [compute]. */
 	fun compute(provider: Float) =
 		ComputeSource(ComputeTarget.default(), ConstantContextFloatProvider(provider).asArguments())
 
@@ -339,7 +339,7 @@ class Data(val fn: Function, val target: DataArgument) {
 	inline fun <reified T : Any> modify(path: String, value: @Serializable T) = modify(path) { set(value) }
 
 	/**
-	 * Writes the result of the context int provider [provider], read with no position and no entity, into [path].
+	 * Writes the result of the context int provider [provider], read at the execution position, into [path].
 	 *
 	 * ```
 	 * data(storage("foo")).compute("bar", bonus)
@@ -362,7 +362,7 @@ class Data(val fn: Function, val target: DataArgument) {
 	fun compute(path: String, entity: EntityArgument, provider: ContextIntProviderArgument) =
 		modify(path) { set(compute(entity, provider)) }
 
-	/** Writes the result of the context float provider [provider], read with no position and no entity, into [path], see [compute]. */
+	/** Writes the result of the context float provider [provider], read at the execution position, into [path], see [compute]. */
 	fun compute(path: String, provider: ContextFloatProviderArgument) = modify(path) { set(compute(provider)) }
 
 	/** Writes the result of the context float provider [provider], read at the block at [pos], into [path], see [compute]. */
@@ -374,7 +374,7 @@ class Data(val fn: Function, val target: DataArgument) {
 		modify(path) { set(compute(entity, provider)) }
 
 	/**
-	 * Writes the constant [provider] into [path], read with no position and no entity in `integer` mode, see [compute].
+	 * Writes the constant [provider] into [path], read at the execution position in `integer` mode, see [compute].
 	 *
 	 * ```
 	 * data(storage("foo")).compute("bar", 5)
@@ -390,7 +390,7 @@ class Data(val fn: Function, val target: DataArgument) {
 	fun compute(path: String, entity: EntityArgument, provider: Int) = modify(path) { set(compute(entity, provider)) }
 
 	/**
-	 * Writes the constant [provider] into [path], read with no position and no entity in `float` mode, see [compute].
+	 * Writes the constant [provider] into [path], read at the execution position in `float` mode, see [compute].
 	 *
 	 * ```
 	 * data(storage("foo")).compute("bar", 2.5f)

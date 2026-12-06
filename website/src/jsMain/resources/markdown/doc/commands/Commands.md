@@ -571,8 +571,9 @@ The `compute` command evaluates a [context provider](/docs/data-driven/loot-tabl
 command result, so it can feed `execute store`. It needs permission level gamemasters. The game syntax is
 `/compute <default | block <pos> | entity <target>> integer <provider>` and `... float <provider> [<scale>]`.
 
-The first argument decides what the provider can read: nothing gives it no position and no entity, a position (`vec3(...)`) a block
-entity and a block state, and an entity (`self()`) a target entity (a single entity, not a selector matching several).
+The provider always reads the execution position (`origin`) and the entity running the command (`this`, when there is one).
+The first argument adds to them: a position (`vec3(...)`) a block state and a block entity, an entity (`self()`) a target entity
+(a single entity, not a selector matching several).
 
 The provider decides the mode. An `Int`, a context int provider ID or a lambda returning an int provider runs the `integer` mode,
 which takes no scale. A `Float`, a context float provider ID or a lambda returning a float provider runs the `float` mode, which multiplies
