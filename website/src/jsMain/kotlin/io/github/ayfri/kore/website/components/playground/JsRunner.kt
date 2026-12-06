@@ -87,7 +87,7 @@ private fun chunkRef(name: String, url: String): dynamic {
  * 16 MB of JavaScript and, with the backend's anchor module, byte-identical from one compile to the next, so they are
  * evaluated once per worker and each run only evaluates the snippet's own chunk: a few milliseconds instead of the
  * ~1 s of parsing 16 MB again. A pack generated this way is identical to one from a fresh worker, checked across the
- * examples; Kore keeps no global state between two `dataPack` calls beyond the public `Configuration.DEFAULT`.
+ * examples; Kore keeps no global state between two `dataPack` calls.
  *
  * A worker rather than an iframe: the run is isolated from the page, the UI stays responsive while a heavy pack
  * builds, and Kore needs no DOM. The watchdog terminates the worker when a step exceeds its budget, the snippet's own

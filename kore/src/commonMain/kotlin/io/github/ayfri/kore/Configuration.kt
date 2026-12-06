@@ -17,22 +17,15 @@ import io.github.ayfri.kore.validation.Validation
 * @property validation - The checks run over the finished pack before writing, enabled by default
 */
 data class Configuration(
-	var generateCommentOfGeneratedFunctionCall: Boolean = DEFAULT.generateCommentOfGeneratedFunctionCall,
-	var generatedFunctionsFolder: String = DEFAULT.generatedFunctionsFolder,
+	var generateCommentOfGeneratedFunctionCall: Boolean = false,
+	var generatedFunctionsFolder: String = DataPack.DEFAULT_GENERATED_FUNCTIONS_FOLDER,
 	var optimization: Optimization = Optimization(),
-	var prettyPrint: Boolean = DEFAULT.prettyPrint,
-	var prettyPrintIndent: String = DEFAULT.prettyPrintIndent,
+	var prettyPrint: Boolean = false,
+	var prettyPrintIndent: String = "\t",
 	var validation: Validation = Validation(),
 ) {
 	companion object {
 		/** Default configuration instance. */
-		val DEFAULT = Configuration(
-			generateCommentOfGeneratedFunctionCall = false,
-			generatedFunctionsFolder = DataPack.DEFAULT_GENERATED_FUNCTIONS_FOLDER,
-			optimization = Optimization(),
-			prettyPrint = false,
-			prettyPrintIndent = "\t",
-			validation = Validation(),
-		)
+		val DEFAULT = Configuration()
 	}
 }
