@@ -100,6 +100,8 @@ fun mathScalarTests() = dataPack("math_tests") {
 	}
 
 	registerMath() assertsIs math
+	registerMath("other_math")
+	generated(HelpersConstants.mathInitFunctionName("other_math")).lines().first() assertsIs "scoreboard objectives add other_math dummy"
 	shouldThrow<IllegalArgumentException> {
 		function("too_fine") { math.sin(score("angle"), score("sin"), angleScale = 46_604) }
 	}

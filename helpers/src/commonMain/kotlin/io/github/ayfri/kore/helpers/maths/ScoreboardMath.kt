@@ -85,7 +85,7 @@ class MathHandle internal constructor(val datapack: DataPack, val objective: Str
 	private val constants = mutableSetOf<Int>()
 	private var entitiesReady = false
 	private val functions = mutableMapOf<String, FunctionArgument>()
-	private val init = datapack.load(HelpersConstants.mathInitFunction) {
+	private val init = datapack.load(HelpersConstants.mathInitFunctionName(objective)) {
 		scoreboard.objectives.add(objective)
 	} as Function
 	private val objectives = mutableSetOf(objective)
@@ -344,7 +344,8 @@ context(_: Function, math: MathHandle)
 infix fun ScoreboardDelegate.sqrtTo(output: ScoreboardDelegate) = math.sqrt(this, output)
 
 /**
- * Returns the [MathHandle] of this datapack for [objective], creating its `kore_math_init` load function the first time.
+ * Returns the [MathHandle] of this datapack for [objective], creating its `kore_math_init` load function the first time
+ * (`kore_math_init_<objective>` for another objective than the default one).
  * Calling it again returns the same handle.
  */
 fun DataPack.registerMath(objective: String = HelpersConstants.mathObjective) =

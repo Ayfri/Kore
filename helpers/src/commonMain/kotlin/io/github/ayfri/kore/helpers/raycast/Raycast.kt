@@ -14,7 +14,7 @@ import io.github.ayfri.kore.commands.scoreboard.scoreboard
 import io.github.ayfri.kore.commands.tag
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.load
-import io.github.ayfri.kore.generated.Blocks
+import io.github.ayfri.kore.generated.Tags
 import io.github.ayfri.kore.helpers.HelpersConstants
 import io.github.ayfri.kore.commands.function as functionCommand
 
@@ -47,13 +47,16 @@ data class RaycastHandle(
 
 /**
  * Adds a named generated function bypassing content-based deduplication.
- * Two functions with the same name and namespace are treated as one (idempotent re-registration),
- * but two functions that share body content but differ in name are kept separate.
+ * Registering the same name again with the same body returns the existing function, with another body it throws,
+ * since two raycasts sharing a name would run each other's callbacks.
  */
 private fun DataPack.raycastFunction(name: String, block: Function.() -> Unit): Function {
-	generatedFunctions.find { it.name == name && it.namespace == this.name }?.let { return it }
-	return Function(name, this.name, configuration.generatedFunctionsFolder, this).apply(block)
-		.also { generatedFunctions += it }
+	val function = Function(name, this.name, configuration.generatedFunctionsFolder, this).apply(block)
+	generatedFunctions.find { it.name == name && it.namespace == this.name }?.let {
+		require(it.lines == function.lines) { "A raycast already generates '$name' with other callbacks, give this one another name." }
+		return it
+	}
+	return function.also { generatedFunctions += it }
 }
 
 /** Ensures the shared scoreboard objective required by raycasts exists once per datapack. */
@@ -109,7 +112,7 @@ fun DataPack.raycast(config: RaycastConfig): RaycastHandle {
 		}
 
 		execute {
-			unlessCondition { block(here, Blocks.AIR) }
+			unlessCondition { block(here, Tags.Block.AIR) }
 			run { functionCommand(onHitFn) }
 		}
 

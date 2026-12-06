@@ -7,6 +7,7 @@ import io.github.ayfri.kore.functions.function
 import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.helpers.raycast.RaycastConfig
 import io.github.ayfri.kore.helpers.raycast.raycast
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 
 fun raycastTests() = dataPack("raycast_tests") {
@@ -42,7 +43,7 @@ fun raycastTests() = dataPack("raycast_tests") {
 
 	val basicStep = generatedFunctions.first { it.name == HelpersConstants.raycastStepFunctionName("basic") }
 	basicStep.lines[0] assertsIs "scoreboard players add @s kore_raycast 1"
-	basicStep.lines[1] assertsIs "execute unless block ~ ~ ~ minecraft:air run function raycast_tests:generated_scopes/raycast_basic_hit"
+	basicStep.lines[1] assertsIs "execute unless block ~ ~ ~ #minecraft:air run function raycast_tests:generated_scopes/raycast_basic_hit"
 	basicStep.lines[2] assertsIs "execute if score @s kore_raycast matches 50 run tag @s remove kore_raycasting"
 	basicStep.lines[3] assertsIs "execute if entity @s[tag=kore_raycasting] positioned ^ ^ ^0.5 run function raycast_tests:generated_scopes/raycast_basic_step"
 	basicStep.lines.size assertsIs 4
@@ -61,7 +62,7 @@ fun raycastTests() = dataPack("raycast_tests") {
 	val fullStep = generatedFunctions.first { it.name == HelpersConstants.raycastStepFunctionName("full") }
 	fullStep.lines[0] assertsIs "say Step..."
 	fullStep.lines[1] assertsIs "scoreboard players add @s kore_raycast 1"
-	fullStep.lines[2] assertsIs "execute unless block ~ ~ ~ minecraft:air run function raycast_tests:generated_scopes/raycast_full_hit"
+	fullStep.lines[2] assertsIs "execute unless block ~ ~ ~ #minecraft:air run function raycast_tests:generated_scopes/raycast_full_hit"
 	fullStep.lines[3] assertsIs "execute if score @s kore_raycast matches 100 run function raycast_tests:generated_scopes/raycast_full_max"
 	fullStep.lines[4] assertsIs "execute if entity @s[tag=kore_raycasting] positioned ^ ^ ^0.25 run function raycast_tests:generated_scopes/raycast_full_step"
 	fullStep.lines.size assertsIs 5
@@ -94,5 +95,13 @@ fun raycastTests() = dataPack("raycast_tests") {
 class RaycastTests : FunSpec({
 	test("raycast") {
 		raycastTests()
+	}
+
+	test("two raycasts sharing a name with other callbacks throw") {
+		dataPack("raycast_names") {
+			raycast { onHitBlock = { say("one") } }
+			raycast { onHitBlock = { say("one") } }
+			shouldThrow<IllegalArgumentException> { raycast { onHitBlock = { say("two") } } }
+		}
 	}
 })

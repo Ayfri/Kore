@@ -16,6 +16,8 @@ object HelpersConstants {
 	var raycastTag = "kore_raycasting"
 
 	fun blockIdTagName(bit: Int) = "$blockIdName/bit_$bit"
+	/** The default objective keeps the bare name, another one gets its own load function. */
+	fun mathInitFunctionName(objective: String) = if (objective == mathObjective) mathInitFunction else "${mathInitFunction}_$objective"
 	fun conversationAdvanceFunctionName(name: String) = "conversation_${name}_advance"
 	fun conversationAdvancementName(name: String) = "$conversationAdvancementFolder/$name"
 	fun conversationChoiceDialogName(name: String, id: Int) = "conversation_${name}_choice_$id"

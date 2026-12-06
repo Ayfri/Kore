@@ -11,8 +11,8 @@ routeOverride: /docs/helpers/raycasts
 
 # Raycasts
 
-Raycasts generate a set of recursive functions that step forward from the entity's eyes until they hit a block or reach
-max distance. Each step is a local-coordinate [`execute positioned`](https://minecraft.wiki/w/Commands/execute) call, so
+Raycasts generate a set of recursive functions that step forward from the entity's eyes until they hit a block (any
+block outside `#minecraft:air`, so cave air doesn't stop them) or reach their maximum number of steps. Each step is a local-coordinate [`execute positioned`](https://minecraft.wiki/w/Commands/execute) call, so
 precision scales with the step size.
 
 They are ideal for "look at" interactions, custom tools, line-of-sight checks, or visual debugging because the helper
@@ -24,7 +24,7 @@ pre-builds the recursive command chain for you.
 > - **Entities:** none. The caster carries the `kore_raycasting` tag while its ray runs, removed on hit or at max distance.
 > - **Forceloaded chunks:** none.
 > - **Every tick:** no, a cast runs within the tick it starts in.
-> - **Load and files:** `kore_raycast_init` creates the objective, and each ray gets `raycast_<name>_start`, `_step`, `_hit` and `_max`.
+> - **Load and files:** `kore_raycast_init` creates the objective, and each ray gets `raycast_<name>_start`, `_step` and `_hit`, plus `_max` with `onMaxDistance`.
 
 ## API overview
 
@@ -38,8 +38,8 @@ context.
 
 `RaycastConfig` defaults:
 
-- `name = "raycast"`
-- `maxDistance = 100`
+- `name = "raycast"`: two rays need different names, a second ray with the same name and other callbacks throws
+- `maxDistance = 100`: a number of steps, so 50 blocks at the default `step`
 - `step = 0.5`
 - `onHitBlock = {}`
 - `onStep = null`
