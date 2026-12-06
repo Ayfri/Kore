@@ -1,6 +1,8 @@
 package io.github.ayfri.kore.validation.utils
 
 import io.github.ayfri.kore.optimization.utils.Selectors
+import io.github.ayfri.kore.optimization.utils.namespacedIdToken
+import io.github.ayfri.kore.optimization.utils.resourceLocation
 import io.github.ayfri.kore.validation.ResourceKinds
 
 internal enum class SymbolKind { BOSSBAR, OBJECTIVE, TEAM }
@@ -44,10 +46,6 @@ internal class ParsedLine(
 		val EMPTY = ParsedLine(null, emptyList(), emptyList())
 	}
 }
-
-internal val idPattern = Regex("[a-z0-9_.-]+:[a-z0-9_./-]+")
-
-private val bossbarPattern = Regex("([a-z0-9_.-]+:)?[a-z0-9_./-]+")
 
 /** The words after which a command creates a symbol, the first word of `scoreboard objectives add` left out. */
 private val declarations = mapOf("bossbar add" to SymbolKind.BOSSBAR, "objectives add" to SymbolKind.OBJECTIVE, "team add" to SymbolKind.TEAM)
@@ -136,7 +134,7 @@ internal fun readUses(parts: List<CommandPart>, isMacro: Boolean, parse: (String
 	var isStored = false
 
 	fun reference(kind: String, id: String, arguments: String? = null) {
-		if (idPattern.matches(id)) references += Reference(arguments, id, kind)
+		if (namespacedIdToken.matches(id)) references += Reference(arguments, id, kind)
 	}
 
 	fun registry(kind: String, word: String) {
@@ -147,7 +145,7 @@ internal fun readUses(parts: List<CommandPart>, isMacro: Boolean, parse: (String
 		if (isRemoval) return
 		when {
 			isDeclaration && "\$(" in name -> symbols += Symbol(kind, null, isDeclaration = true)
-			if (kind == SymbolKind.BOSSBAR) bossbarPattern.matches(name) else isName(name) -> symbols += Symbol(kind, if (kind == SymbolKind.BOSSBAR && ':' !in name) "minecraft:$name" else name, isDeclaration)
+			if (kind == SymbolKind.BOSSBAR) resourceLocation.matches(name) else isName(name) -> symbols += Symbol(kind, if (kind == SymbolKind.BOSSBAR && ':' !in name) "minecraft:$name" else name, isDeclaration)
 		}
 	}
 

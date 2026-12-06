@@ -72,6 +72,7 @@ import io.github.ayfri.kore.generation.DataPackJarGenerationOptions
 import io.github.ayfri.kore.generation.DatapackGenerationMode
 import io.github.ayfri.kore.generation.platform.runSuspendBlocking
 import io.github.ayfri.kore.optimization.runOptimizationPasses
+import io.github.ayfri.kore.optimization.utils.namespacedIdToken
 import io.github.ayfri.kore.pack.*
 import io.github.ayfri.kore.serializers.DataPackJson
 import io.github.ayfri.kore.serializers.JsonNamingSnakeCaseStrategy
@@ -444,7 +445,7 @@ internal fun DataPack.packFiles(): PackFiles {
 	return PackFiles(files, suppressed)
 }
 
-private val functionReference = Regex("""\bfunction ([a-z0-9_.-]+:[a-z0-9_./-]+)""")
+private val functionReference = Regex("""\bfunction (${namespacedIdToken.pattern})""")
 
 /** Maps each function id to the ids of the functions calling it, in pack order. */
 private fun DataPack.functionCallers() = buildMap<String, MutableSet<String>> {

@@ -1,6 +1,7 @@
 package io.github.ayfri.kore.validation.utils
 
 import io.github.ayfri.kore.generated.GeneratedVanillaIds
+import io.github.ayfri.kore.optimization.utils.resourceLocation
 
 /**
  * An id of the `minecraft` namespace written where a registry of the game is the only thing that can be.
@@ -9,8 +10,6 @@ import io.github.ayfri.kore.generated.GeneratedVanillaIds
  * @property path the id without its namespace, and without the `#` of a tag
  */
 internal data class RegistryId(val kind: String, val path: String)
-
-private val registryIdPattern = Regex("([a-z0-9_.-]+:)?[a-z0-9_./-]+")
 
 /**
  * The [RegistryId] a [word] of a command or a JSON file names, `null` when it can't be one or isn't in the `minecraft` namespace,
@@ -24,7 +23,7 @@ private val registryIdPattern = Regex("([a-z0-9_.-]+:)?[a-z0-9_./-]+")
 internal fun registryId(kind: String, word: String): RegistryId? {
 	val isTag = word.startsWith('#')
 	val id = word.removePrefix("#")
-	if (!registryIdPattern.matches(id)) return null
+	if (!resourceLocation.matches(id)) return null
 
 	val path = id.removePrefix("minecraft:")
 	return if (':' in path) null else RegistryId(if (isTag) "tags/$kind" else kind, path)

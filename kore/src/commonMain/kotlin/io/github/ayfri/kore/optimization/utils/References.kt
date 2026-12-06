@@ -3,8 +3,23 @@ package io.github.ayfri.kore.optimization.utils
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.functions.Function
 
-/** A whole `namespace:path` token, so `ns:foo` never matches inside `ns:foo/bar` or `xns:foo`. */
-internal val namespacedIdToken = Regex("""[\w.-]+:[\w/.-]+""")
+private const val NAMESPACE = "[a-z0-9_.-]+"
+private const val PATH = "[a-z0-9_./-]+"
+
+/** The characters the game takes in a namespace, lowercase only. */
+internal val namespacePattern = Regex(NAMESPACE)
+
+/** The characters the game takes in the path of an id, lowercase only. */
+internal val pathPattern = Regex(PATH)
+
+/** An id whose namespace may be left out for `minecraft`, e.g. `stone` or `mod:ruby`. */
+internal val resourceLocation = Regex("($NAMESPACE:)?$PATH")
+
+/**
+ * A whole `namespace:path` id, as matched in full or found in a text: `ns:foo` never matches inside `ns:foo/bar`, `xns:foo` or
+ * `ns:fooBar`, the game reading no uppercase id.
+ */
+internal val namespacedIdToken = Regex("""(?<![\w.-])$NAMESPACE:$PATH(?![\w/.-])""")
 
 /** Every namespaced id mentioned in [text]. */
 internal fun mentionedIds(text: String) = namespacedIdToken.findAll(text).map { it.value }

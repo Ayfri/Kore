@@ -1,5 +1,6 @@
 package io.github.ayfri.kore.validation.utils
 
+import io.github.ayfri.kore.optimization.utils.namespacedIdToken
 import io.github.ayfri.kore.validation.ResourceKinds
 import io.github.ayfri.kore.validation.ValidatedResource
 import kotlinx.serialization.json.JsonArray
@@ -42,7 +43,7 @@ internal object ResourceScanner {
 		fun ids(kind: String, element: JsonElement?, tagKind: String? = null, isRequired: Boolean = true) {
 			(element as? JsonArray ?: listOfNotNull(element)).mapNotNull { it.string() }.forEach {
 				if (tagKind != null && it.startsWith('#')) references += Reference(null, it.drop(1), tagKind, isRequired)
-				else if (idPattern.matches(it)) references += Reference(null, it, kind, isRequired)
+				else if (namespacedIdToken.matches(it)) references += Reference(null, it, kind, isRequired)
 			}
 		}
 

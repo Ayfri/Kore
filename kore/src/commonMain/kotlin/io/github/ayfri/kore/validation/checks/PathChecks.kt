@@ -1,13 +1,12 @@
 package io.github.ayfri.kore.validation.checks
 
+import io.github.ayfri.kore.optimization.utils.namespacePattern
+import io.github.ayfri.kore.optimization.utils.pathPattern
 import io.github.ayfri.kore.validation.Diagnostic
 import io.github.ayfri.kore.validation.DiagnosticLocation
 import io.github.ayfri.kore.validation.PackCheck
 import io.github.ayfri.kore.validation.PackIndex
 import io.github.ayfri.kore.validation.Severity
-
-private val namespacePattern = Regex("[a-z0-9_.-]+")
-private val pathPattern = Regex("[a-z0-9_./-]+")
 
 /**
  * A namespace or a path of a function or a resource with a character outside `a-z 0-9 _ . -` (and `/` in a path): the game

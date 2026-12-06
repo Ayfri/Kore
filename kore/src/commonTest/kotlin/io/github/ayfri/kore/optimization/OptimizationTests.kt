@@ -18,6 +18,7 @@ import io.github.ayfri.kore.functions.generatedFunction
 import io.github.ayfri.kore.optimization.passes.DedupeFunctionsPass
 import io.github.ayfri.kore.optimization.utils.ExecuteChain
 import io.github.ayfri.kore.optimization.utils.Selectors
+import io.github.ayfri.kore.optimization.utils.mentionedIds
 import io.github.ayfri.kore.optimization.passes.HoistConditionsIntoSelectorsPass
 import io.github.ayfri.kore.optimization.passes.PruneEmptyFunctionsPass
 import io.github.ayfri.kore.optimization.passes.ReorderSelectorArgumentsPass
@@ -427,6 +428,10 @@ class OptimizationTests : FunSpec({
 				"function ${second.asId()}/nested",
 			)
 		}
+	}
+
+	test("only whole lowercase ids count as mentioned") {
+		mentionedIds("function ns:a/b ns:fooBar Xns:foo ns:Foo xns:foo {id:\"ns:c\"}").toList() shouldBe listOf("ns:a/b", "xns:foo", "ns:c")
 	}
 
 	test("user functions are only merged when the pass is asked to") {

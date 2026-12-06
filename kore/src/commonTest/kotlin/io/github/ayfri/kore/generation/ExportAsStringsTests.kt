@@ -100,6 +100,30 @@ class ExportAsStringsTests : FunSpec({
 		on["data/callers_test/function/b.mcfunction"] shouldBe "return run function callers_test:$name"
 	}
 
+	test("a longer or uppercase id after `function` isn't a call of the generated function") {
+		val name = "generated_scopes/${generatedFunctionName("a", listOf("say one", "say two"))}"
+		val files = dataPack("callers_test") {
+			configuration {
+				generateCommentOfGeneratedFunctionCall = true
+			}
+
+			function("a") {
+				execute {
+					asTarget(allPlayers())
+					run {
+						say("one")
+						say("two")
+					}
+				}
+			}
+			function("b") {
+				say("function callers_test:${name}Z function callers_test:$name/other")
+			}
+		}.exportAsStrings()
+
+		files["data/callers_test/function/$name.mcfunction"] shouldBe "# Called by callers_test:a\nsay one\nsay two"
+	}
+
 	test("asInvariantPathSeparator normalizes backslashes without reading the system separator") {
 		Path("a\\b").asInvariantPathSeparator shouldBe "a/b"
 		Path("a/b").asInvariantPathSeparator shouldBe "a/b"
