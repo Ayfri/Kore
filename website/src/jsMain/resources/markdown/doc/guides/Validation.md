@@ -51,6 +51,7 @@ The same rules run on a pack that wasn't built with Kore, a folder or a `.zip`:
 
 ```kotlin
 val diagnostics = Validation.validatePack("my_pack.zip")
+diagnostics.log() // prints them like the build does
 ```
 
 It also takes a `Path` or, for the browser, a `Map<String, String>` of path to content, and a [settings](#settings) lambda.
@@ -69,6 +70,7 @@ default, and a rule at `OFF` doesn't run, see the [opt-in rules](#opt-in-rules).
 | `merged-pack`         | yes | A pack given to `mergeWithPacks` whose data formats don't overlap the pack's, which Kore skips                                 |
 | `outdated-shape`      | yes | SNBT written in a shape older versions read: an inline modifier or predicate without `type`, an entity block state with `Name` |
 | `pack-mcmeta`         | yes | A `pack.mcmeta` the game can't read, or a decimal format it truncates (a warning in every mode)                                |
+| `target-version`      | yes | A `pack.mcmeta` whose data formats don't include the targeted Minecraft version, which the game lists as incompatible          |
 | `undeclared-symbol`   | yes | A scoreboard objective, team or bossbar that is used and never created                                                         |
 | `undefined-reference` | yes | A function, tag, advancement, predicate, loot table, item modifier, recipe, context provider or dialog the pack never defines  |
 | `unknown-command`     | no  | A command word the game doesn't have, at the start of a line or after `run`                                                    |

@@ -24,6 +24,8 @@ private val files = mapOf(
 private val expected get() = listOf(
 	"[command-syntax] file pack.mcmeta: declares data formats 1-1, which don't include ${DataPack.DEFAULT_PACK_FORMAT.major} " +
 		"(Minecraft $MINECRAFT_VERSION), so the command syntax isn't checked",
+	"[target-version] file pack.mcmeta: declares data formats 1-1, which don't include ${DataPack.DEFAULT_PACK_FORMAT.major} " +
+		"(Minecraft $MINECRAFT_VERSION), so the game lists the pack as incompatible",
 	"[undefined-reference] function v:main, line 1: calls `v:missing`, which the pack never defines",
 	"[undefined-reference] advancement v:a: uses the advancement `v:typo`, which the pack never defines",
 )

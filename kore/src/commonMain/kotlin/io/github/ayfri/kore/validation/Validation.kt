@@ -6,7 +6,6 @@ import io.github.ayfri.kore.PackFiles
 import io.github.ayfri.kore.generation.parsePackFilePath
 import io.github.ayfri.kore.generation.readPackFiles
 import io.github.ayfri.kore.packFiles
-import io.github.ayfri.kore.utils.KoreLogger
 import io.github.ayfri.kore.validation.checks.CommandSyntaxCheck
 import io.github.ayfri.kore.validation.checks.InvalidJsonCheck
 import io.github.ayfri.kore.validation.checks.InvalidPathCheck
@@ -14,6 +13,7 @@ import io.github.ayfri.kore.validation.checks.MacroCheck
 import io.github.ayfri.kore.validation.checks.MergedPackCheck
 import io.github.ayfri.kore.validation.checks.OutdatedShapeCheck
 import io.github.ayfri.kore.validation.checks.PackMcMetaCheck
+import io.github.ayfri.kore.validation.checks.TargetVersionCheck
 import io.github.ayfri.kore.validation.checks.UndeclaredSymbolCheck
 import io.github.ayfri.kore.validation.checks.UndefinedReferenceCheck
 import io.github.ayfri.kore.validation.checks.UnknownCommandCheck
@@ -97,6 +97,7 @@ data class Validation(
 			MergedPackCheck,
 			OutdatedShapeCheck,
 			PackMcMetaCheck,
+			TargetVersionCheck,
 			UndeclaredSymbolCheck,
 			UndefinedReferenceCheck,
 			UnknownCommandCheck,
@@ -166,13 +167,7 @@ internal fun DataPack.runValidation(packFiles: PackFiles = packFiles(), mergedPa
 	if (!validation.enabled) return
 
 	val diagnostics = validation.collect(packFiles, mergedPacks)
-	diagnostics.forEach {
-		when (it.severity) {
-			Severity.ERROR -> KoreLogger.error(it.toString())
-			Severity.INFO -> KoreLogger.info(it.toString())
-			else -> KoreLogger.warn(it.toString())
-		}
-	}
+	diagnostics.log()
 
 	val errors = diagnostics.filter { it.severity == Severity.ERROR }
 	if (errors.isNotEmpty()) throw PackValidationException(name, errors)

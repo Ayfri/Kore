@@ -1,11 +1,16 @@
 package io.github.ayfri.kore.validation
 
+import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.dataPack
+import io.github.ayfri.kore.generated.DEFAULT_PACK_FORMAT
+import io.github.ayfri.kore.generated.MINECRAFT_VERSION
 import io.github.ayfri.kore.pack.maxFormat
 import io.github.ayfri.kore.pack.minFormat
 import io.github.ayfri.kore.pack.overlays
 import io.github.ayfri.kore.pack.pack
+import io.github.ayfri.kore.validation.checks.CommandSyntaxCheck
 import io.github.ayfri.kore.validation.checks.PackMcMetaCheck
+import io.github.ayfri.kore.validation.checks.TargetVersionCheck
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -156,5 +161,25 @@ class PackMcMetaTests : FunSpec({
 				maxFormat(99)
 			}
 		}.validate().map { it.message } shouldBe listOf("has a `min_format` greater than its `max_format`, $INCOMPATIBLE")
+	}
+
+	test("a pack whose formats don't include the targeted version's is reported by target-version") {
+		val target = DataPack.DEFAULT_PACK_FORMAT.major
+		fun targetVersion(content: String) = Validation.validatePack(mapOf("pack.mcmeta" to content)) {
+			checks.clear()
+			checks += TargetVersionCheck
+		}
+
+		targetVersion("""{"pack":{"description":"x","min_format":48,"max_format":48}}""").map { it.toString() } shouldBe listOf(
+			"[target-version] file pack.mcmeta: declares data formats 48-48, which don't include $target (Minecraft $MINECRAFT_VERSION), so the game lists the pack as incompatible",
+		)
+		targetVersion("""{"pack":{"description":"x","min_format":48,"max_format":999}}""").shouldBeEmpty()
+		targetVersion("""{"pack":{"description":"x","pack_format":48}}""").single().check shouldBe TargetVersionCheck
+		dataPack("v") {
+			pack {
+				minFormat(48)
+				maxFormat(48)
+			}
+		}.validate().map { it.check } shouldBe listOf(CommandSyntaxCheck, TargetVersionCheck)
 	}
 })

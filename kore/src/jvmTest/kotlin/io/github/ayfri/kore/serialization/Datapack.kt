@@ -42,6 +42,7 @@ import io.github.ayfri.kore.utils.*
 import io.github.ayfri.kore.validation.Severity
 import io.github.ayfri.kore.validation.checks.InvalidPathCheck
 import io.github.ayfri.kore.validation.checks.MergedPackCheck
+import io.github.ayfri.kore.validation.checks.TargetVersionCheck
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.io.files.Path
@@ -93,12 +94,14 @@ fun mergeDatapacksTests() {
 
 	val dp3 = generatePack("dp3") {
 		configuration.validation[MergedPackCheck] = Severity.WARNING
+		configuration.validation[TargetVersionCheck] = Severity.OFF
 		pack {
 			minFormat = packFormat(10)
 			maxFormat = packFormat(10)
 		}
 	}
 	val dp4 = generatePack("dp4") {
+		configuration.validation[TargetVersionCheck] = Severity.OFF
 		pack {
 			minFormat = packFormat(11)
 			maxFormat = packFormat(11)
@@ -110,6 +113,7 @@ fun mergeDatapacksTests() {
 	}
 
 	val dp5 = generatePack("dp5") {
+		configuration.validation[TargetVersionCheck] = Severity.OFF
 		pack {
 			minFormat = packFormat(10)
 			maxFormat = packFormat(12)
@@ -117,6 +121,7 @@ fun mergeDatapacksTests() {
 	}
 
 	val dp6 = generatePack("dp6") {
+		configuration.validation[TargetVersionCheck] = Severity.OFF
 		pack {
 			minFormat = packFormat(11)
 			maxFormat = packFormat(13)
@@ -254,6 +259,7 @@ fun jarTests() {
 
 fun packMCMetaTests() = testDataPack("test") {
 	pretty()
+	configuration.validation[TargetVersionCheck] = Severity.OFF
 
 	pack {
 		minFormat = packFormat(16)

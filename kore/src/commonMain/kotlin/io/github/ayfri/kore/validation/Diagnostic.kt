@@ -1,5 +1,7 @@
 package io.github.ayfri.kore.validation
 
+import io.github.ayfri.kore.utils.KoreLogger
+
 /**
  * Where a [Diagnostic] was found.
  *
@@ -39,4 +41,19 @@ data class Diagnostic(
 	val severity: Severity = check.defaultSeverity,
 ) {
 	override fun toString() = "[${check.id}] $location: $message"
+}
+
+/**
+ * Logs each diagnostic through [KoreLogger] at its severity, as the validation of a pack being written does.
+ *
+ * ```
+ * Validation.validatePack(Path("downloads/some_pack.zip")).log()
+ * ```
+ */
+fun Iterable<Diagnostic>.log() = forEach {
+	when (it.severity) {
+		Severity.ERROR -> KoreLogger.error(it.toString())
+		Severity.INFO -> KoreLogger.info(it.toString())
+		else -> KoreLogger.warn(it.toString())
+	}
 }
