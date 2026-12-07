@@ -138,10 +138,11 @@ class NpcTests : FunSpec({
 			}
 
 			val lines = functions.single().lines.drop(2)
-			lines[0] shouldMatch Regex("""kill @e\[limit=1,nbt=\{UUID:\[I;.*?\]\},type=minecraft:mannequin\]""")
-			lines[1] shouldMatch Regex("""kill @e\[limit=1,nbt=\{UUID:\[I;.*?\]\},type=minecraft:interaction\]""")
-			lines[2] shouldMatch Regex("""teleport @e\[limit=1,nbt=\{UUID:\[I;.*?\]\},type=minecraft:mannequin\] 0 64 5 90 0""")
-			lines[3] shouldMatch Regex("""teleport @e\[limit=1,nbt=\{UUID:\[I;.*?\]\},type=minecraft:interaction\] 0 64 5""")
+			lines[0] shouldMatch Regex("""kill [0-9a-f-]{36}""")
+			lines[1] shouldMatch Regex("""kill [0-9a-f-]{36}""")
+			lines[2] shouldMatch Regex("""teleport [0-9a-f-]{36} 0 64 5 90 0""")
+			lines[3] shouldMatch Regex("""teleport [0-9a-f-]{36} 0 64 5""")
+			(lines[0].substringAfter(' ') != lines[1].substringAfter(' ')) assertsIs true
 			lines shouldHaveSize 4
 		}
 	}

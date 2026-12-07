@@ -5,7 +5,7 @@ nav-title: Mannequins
 description: Summon a Minecraft mannequin NPC wearing any player's skin and armor, then set its pose, name, layers and description, as a /summon command or in Kotlin.
 keywords: minecraft mannequin, summon mannequin, mannequin player skin, mannequin profile, mannequin pose, minecraft npc, player statue, datapack, kore
 date-created: 2026-01-25
-date-modified: 2026-11-11
+date-modified: 2026-12-07
 routeOverride: /docs/helpers/mannequins
 ---
 
@@ -313,7 +313,7 @@ handle.kill()
 handle.teleportTo(0, 64, 5)
 ```
 
-The generated selector is `@e[limit=1,nbt={UUID:[I;...]},type=minecraft:mannequin]`, uniquely targeting the spawned instance.
+The handle targets the spawned instance by its UUID, which the game looks up directly: `kill 299c4a94-640b-8b80-ad8d-93638291a0ff`.
 
 `MannequinEntity` lives in the `oop` module and extends `Entity`, so every entity-scoped extension applies to it -
 see [Entities & Players](/docs/oop/entities-and-players) for the full list.

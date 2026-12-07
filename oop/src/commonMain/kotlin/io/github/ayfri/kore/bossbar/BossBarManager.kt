@@ -52,7 +52,7 @@ data class BossBarHandle(val config: BossBarConfig) {
 
 	/** Sets the players that should currently see this boss bar. */
 	context(fn: Function)
-	fun setPlayers(entity: Entity) = fn.bossBar(argument) { setPlayers(entity.asSelector()) }
+	fun setPlayers(entity: Entity) = fn.bossBar(argument) { setPlayers(entity.asArgument()) }
 
 	/** Sets the players that should currently see this boss bar from all members of [team]. */
 	context(fn: Function)

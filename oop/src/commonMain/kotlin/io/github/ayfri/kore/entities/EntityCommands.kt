@@ -17,17 +17,17 @@ import io.github.ayfri.kore.generated.arguments.types.DamageTypeArgument
 import io.github.ayfri.kore.generated.arguments.types.SoundEventArgument
 
 context(fn: Function)
-fun Entity.addTag(tag: String) = fn.tag(asSelector()) { add(tag) }
+fun Entity.addTag(tag: String) = fn.tag(asArgument()) { add(tag) }
 
 context(fn: Function)
-fun Entity.clearItems(item: ItemArgument? = null, maxCount: Int? = null) = fn.clear(asSelector(), item, maxCount)
+fun Entity.clearItems(item: ItemArgument? = null, maxCount: Int? = null) = fn.clear(asArgument(), item, maxCount)
 
 /** Runs [command] on this entity, for a command taking a single target: each of several entities runs it on itself. */
 context(fn: Function)
 private fun Entity.runOnEach(command: Function.(target: EntityArgument) -> Command) =
-	if (limitToOne) fn.command(asSelector())
+	if (limitToOne) fn.command(asArgument())
 	else fn.execute {
-		asTarget(asSelector())
+		asTarget(asArgument())
 		run { command(self()) }
 	}
 
@@ -40,16 +40,16 @@ context(fn: Function)
 fun Entity.dismount() = runOnEach { rideDismount(it) }
 
 context(fn: Function)
-fun Entity.giveXp(amount: Xp) = fn.experience(asSelector()) { add(amount) }
+fun Entity.giveXp(amount: Xp) = fn.experience(asArgument()) { add(amount) }
 
 context(fn: Function)
-fun Entity.kill() = fn.kill(asSelector())
+fun Entity.kill() = fn.kill(asArgument())
 
 /** Makes the entity ride [vehicle], which must be a single entity. Each of several entities rides it from itself. */
 context(fn: Function)
 fun Entity.mount(vehicle: Entity): Command {
 	vehicle.requireSingle("mount")
-	return runOnEach { rideMount(it, vehicle.asSelector()) }
+	return runOnEach { rideMount(it, vehicle.asArgument()) }
 }
 
 context(fn: Function)
@@ -60,33 +60,33 @@ fun Entity.playSound(
 	volume: Double? = null,
 	pitch: Double? = null
 ) =
-	fn.playSound(sound, source, asSelector(), pos, volume, pitch)
+	fn.playSound(sound, source, asArgument(), pos, volume, pitch)
 
 context(fn: Function)
-fun Entity.removeTag(tag: String) = fn.tag(asSelector()) { remove(tag) }
+fun Entity.removeTag(tag: String) = fn.tag(asArgument()) { remove(tag) }
 
 context(fn: Function)
-fun Entity.sendMessage(message: ChatComponents) = fn.tellraw(asSelector(), message)
+fun Entity.sendMessage(message: ChatComponents) = fn.tellraw(asArgument(), message)
 
 context(fn: Function)
-fun Entity.sendMessage(message: String) = fn.tellraw(asSelector(), message)
+fun Entity.sendMessage(message: String) = fn.tellraw(asArgument(), message)
 
 context(fn: Function)
-fun Entity.setGamemode(gamemode: Gamemode) = fn.gamemode(gamemode, asSelector())
+fun Entity.setGamemode(gamemode: Gamemode) = fn.gamemode(gamemode, asArgument())
 
 context(fn: Function)
-fun Entity.setXp(amount: Xp) = fn.experience(asSelector()) { set(amount) }
+fun Entity.setXp(amount: Xp) = fn.experience(asArgument()) { set(amount) }
 
 context(fn: Function)
-fun Entity.showActionBar(message: ChatComponents) = fn.title(asSelector(), TitleLocation.ACTIONBAR, message)
+fun Entity.showActionBar(message: ChatComponents) = fn.title(asArgument(), TitleLocation.ACTIONBAR, message)
 
 context(fn: Function)
 fun Entity.showActionBar(message: String) = showActionBar(textComponent(message))
 
 context(fn: Function)
 fun Entity.showTitle(title: ChatComponents, subtitle: ChatComponents? = null) {
-	fn.title(asSelector(), TitleLocation.TITLE, title)
-	if (subtitle != null) fn.title(asSelector(), TitleLocation.SUBTITLE, subtitle)
+	fn.title(asArgument(), TitleLocation.TITLE, title)
+	if (subtitle != null) fn.title(asArgument(), TitleLocation.SUBTITLE, subtitle)
 }
 
 context(fn: Function)
@@ -95,8 +95,8 @@ fun Entity.showTitle(title: String, subtitle: String? = null) {
 }
 
 context(fn: Function)
-fun Entity.swing(hand: SwingHand) = fn.swing(asSelector(), hand)
+fun Entity.swing(hand: SwingHand) = fn.swing(asArgument(), hand)
 
 context(fn: Function)
 fun Entity.swing(hand: SwingHand, animation: SwingAnimationType, duration: TimeNumber? = null) =
-	fn.swing(asSelector(), hand, animation, duration)
+	fn.swing(asArgument(), hand, animation, duration)

@@ -134,7 +134,7 @@ fun resolveNbt(target: StorageArgument, path: NbtPath = NbtPath(), block: Resolv
 context(fn: Function)
 fun resolveNbt(target: Entity, path: NbtPath = NbtPath(), block: ResolveNbtScope.() -> Unit): List<Command> {
 	val scope = ResolveNbtScope(path).apply(block)
-	val selector = target.asSelector()
+	val selector = target.asArgument()
 	return emit(
 		scope = scope,
 		writeStatic = { static ->

@@ -103,7 +103,7 @@ fun ScoreboardEntity.copyDataFrom(source: Entity, path: String, scale: Double = 
 	return fn.execute {
 		storeResult { score(entity.asScoreHolder(), name) }
 		run {
-			data(source.asSelector()) {
+			data(source.asArgument()) {
 				get(path, scale)
 			}
 		}
@@ -135,7 +135,7 @@ fun ScoreboardEntity.copyTo(target: Entity, path: String, type: DataType = DataT
 	target.requireSingle("copyTo")
 	entity.requireSingle("copyTo")
 	return fn.execute {
-		storeResult { entity(target.asSelector(), path, type, scale) }
+		storeResult { entity(target.asArgument(), path, type, scale) }
 		run {
 			scoreboard {
 				players {

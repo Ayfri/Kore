@@ -5,7 +5,7 @@ nav-title: Display Entities
 description: Summon Minecraft block, item and text displays, then scale, rotate and move them with transformations and animate them with interpolation, from Kotlin.
 keywords: minecraft display entity, block_display, item_display, text_display, display transformation, interpolation, billboard, datapack, kore
 date-created: 2024-04-06
-date-modified: 2026-11-11
+date-modified: 2026-12-07
 routeOverride: /docs/helpers/display-entities
 ---
 
@@ -269,7 +269,7 @@ val item  = ItemDisplayEntity(uuid)
 val text  = TextDisplayEntity(uuid)
 ```
 
-All three target their entity with `@e[limit=1,nbt={UUID:[I;...]},type=minecraft:<type>]`.
+All three target their entity by its UUID (`kill 12345678-1234-1234-1234-123456789012`), which the game looks up directly.
 
 These handle classes live in the `oop` module and extend `Entity`, so every entity-scoped extension applies to them -
 see [Entities & Players](/docs/oop/entities-and-players) for the full list.

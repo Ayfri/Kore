@@ -5,7 +5,7 @@ nav-title: Entities & Players
 description: Create and manage entities, players and spawners with the Kore OOP module - selectors, execute helpers, batch commands, effects and wave spawning.
 keywords: minecraft, datapack, kore, oop, entity, player, commands, execute, batch, effects, teleport, kill, damage, spawner, summon, mob, wave
 date-created: 2026-03-03
-date-modified: 2026-12-06
+date-modified: 2026-12-07
 routeOverride: /docs/oop/entities-and-players
 ---
 
@@ -86,13 +86,13 @@ function("spawn_display") {
 }
 ```
 
-Both spawn calls embed a UUID in the summon NBT, which is what the returned handle filters on - so the handle resolves
+Both spawn calls embed a UUID in the summon NBT, which is what the returned handle targets - so the handle resolves
 to that one instance. Running the summon again while it is alive fails, since two entities can't share a UUID. The UUID comes from `DataPack.entityUUID()`, a hash of the pack name,
 the entity and its position, so it stays the same across builds and differs between two identical entities. Once you
 hold one it behaves like any other `Entity`: every extension on this page applies.
 
 ```mcfunction
-kill @e[limit=1,nbt={UUID:[I;...]},type=minecraft:block_display]
+kill 00000000-0000-0000-0000-000000000001
 ```
 
 See [Display Entities](/docs/helpers/display-entities), [Interactions & NPCs](/docs/helpers/interactions) and

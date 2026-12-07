@@ -71,7 +71,7 @@ class TimerHandle internal constructor(val timer: Timer, private val datapack: D
 	context(fn: Function)
 	fun start(entity: Entity, duration: TimeNumber = timer.duration) = fn.scoreboard {
 		players {
-			set(entity.asSelector(), timer.name, duration.wholeTicks())
+			set(entity.asScoreHolder(), timer.name, duration.wholeTicks())
 		}
 	}
 
@@ -79,7 +79,7 @@ class TimerHandle internal constructor(val timer: Timer, private val datapack: D
 	context(fn: Function)
 	fun stop(entity: Entity) = fn.scoreboard {
 		players {
-			reset(entity.asSelector(), timer.name)
+			reset(entity.asScoreHolder(), timer.name)
 		}
 	}
 }

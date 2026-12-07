@@ -12,7 +12,7 @@ fun Entity.giveEffect(
 	duration: Int? = null,
 	amplifier: Int? = null,
 	hideParticles: Boolean? = null,
-) = fn.effect(asSelector()) { give(effect, duration, amplifier, hideParticles) }
+) = fn.effect(asArgument()) { give(effect, duration, amplifier, hideParticles) }
 
 /** Gives an infinite effect to the entity. */
 context(fn: Function)
@@ -20,16 +20,16 @@ fun Entity.giveInfiniteEffect(
 	effect: MobEffectArgument,
 	amplifier: Int? = null,
 	hideParticles: Boolean? = null,
-) = fn.effect(asSelector()) { giveInfinite(effect, amplifier, hideParticles) }
+) = fn.effect(asArgument()) { giveInfinite(effect, amplifier, hideParticles) }
 
 /** Clears a specific effect from the entity. */
 context(fn: Function)
-fun Entity.clearEffect(effect: MobEffectArgument) = fn.effect(asSelector()) { clear(effect) }
+fun Entity.clearEffect(effect: MobEffectArgument) = fn.effect(asArgument()) { clear(effect) }
 
 /** Clears all effects from the entity. */
 context(fn: Function)
-fun Entity.clearAllEffects() = fn.effect(asSelector()) { clear() }
+fun Entity.clearAllEffects() = fn.effect(asArgument()) { clear() }
 
 /** Applies multiple effects using a builder block. */
 context(fn: Function)
-fun Entity.effects(block: Effect.() -> Unit) = Effect(fn, asSelector()).apply(block)
+fun Entity.effects(block: Effect.() -> Unit) = Effect(fn, asArgument()).apply(block)

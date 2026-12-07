@@ -285,7 +285,7 @@ class InteractionTests : FunSpec({
 		dataPack("interaction_tests") {
 			function("setup") {
 				InteractionEntity(UUIDArgument(Uuid.parse("00000000-0000-0000-0000-000000000001"))).kill() assertsIs
-					"kill @e[limit=1,nbt={UUID:[I;0,0,0,1]},type=minecraft:interaction]"
+					"kill 00000000-0000-0000-0000-000000000001"
 			}
 		}
 	}

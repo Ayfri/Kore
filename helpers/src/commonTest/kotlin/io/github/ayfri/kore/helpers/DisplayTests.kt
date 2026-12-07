@@ -237,13 +237,13 @@ fun Function.displayEntitySelectorTests() {
 	val uuid = UUIDArgument(Uuid.parse("00000000-0000-0000-0000-000000000001"))
 
 	val blockEntity = BlockDisplayEntity(uuid)
-	blockEntity.kill() assertsIs "kill @e[limit=1,nbt={UUID:[I;0,0,0,1]},type=minecraft:block_display]"
+	blockEntity.kill() assertsIs "kill 00000000-0000-0000-0000-000000000001"
 
 	val itemEntity = ItemDisplayEntity(uuid)
-	itemEntity.kill() assertsIs "kill @e[limit=1,nbt={UUID:[I;0,0,0,1]},type=minecraft:item_display]"
+	itemEntity.kill() assertsIs "kill 00000000-0000-0000-0000-000000000001"
 
 	val textEntity = TextDisplayEntity(uuid)
-	textEntity.kill() assertsIs "kill @e[limit=1,nbt={UUID:[I;0,0,0,1]},type=minecraft:text_display]"
+	textEntity.kill() assertsIs "kill 00000000-0000-0000-0000-000000000001"
 }
 
 fun Function.displayToEntityTests() {
@@ -253,7 +253,7 @@ fun Function.displayToEntityTests() {
 
 	blockInterpolable.summon()
 	blockInterpolable.toEntity().kill()
-	lines[1] shouldMatch Regex("""kill @e\[limit=1,nbt=\{UUID:\[I;.*?\]\},type=minecraft:block_display\]""")
+	lines[1] shouldMatch Regex("""kill [0-9a-f-]{36}""")
 
 	val itemInterpolable = itemDisplay {
 		item(Items.DIAMOND)
@@ -261,7 +261,7 @@ fun Function.displayToEntityTests() {
 
 	itemInterpolable.summon()
 	itemInterpolable.toEntity().kill()
-	lines[3] shouldMatch Regex("""kill @e\[limit=1,nbt=\{UUID:\[I;.*?\]\},type=minecraft:item_display\]""")
+	lines[3] shouldMatch Regex("""kill [0-9a-f-]{36}""")
 
 	val textInterpolable = textDisplay {
 		text("hello")
@@ -269,7 +269,7 @@ fun Function.displayToEntityTests() {
 
 	textInterpolable.summon()
 	textInterpolable.toEntity().kill()
-	lines[5] shouldMatch Regex("""kill @e\[limit=1,nbt=\{UUID:\[I;.*?\]\},type=minecraft:text_display\]""")
+	lines[5] shouldMatch Regex("""kill [0-9a-f-]{36}""")
 }
 
 class DisplayTests : FunSpec({

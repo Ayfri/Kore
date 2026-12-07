@@ -8,6 +8,7 @@ import io.github.ayfri.kore.arguments.numbers.ranges.IntRangeOrInt
 import io.github.ayfri.kore.arguments.scores.score
 import io.github.ayfri.kore.arguments.selector.SelectorArguments
 import io.github.ayfri.kore.arguments.selector.scores
+import io.github.ayfri.kore.arguments.types.EntityArgument
 import io.github.ayfri.kore.arguments.types.ScoreHolderArgument
 import io.github.ayfri.kore.arguments.types.literals.RotationArgument
 import io.github.ayfri.kore.arguments.types.literals.allEntities
@@ -60,6 +61,9 @@ open class Entity(
 			modification()
 		}
 
+	/** What the commands targeting this entity alone receive, its selector unless the entity has a cheaper form. */
+	open fun asArgument(): EntityArgument = asSelector()
+
 	/**
 	 * The score-holder form of this entity, used by every `scoreboard` and `execute store ... score` call.
 	 *
@@ -84,22 +88,22 @@ internal fun ExecuteCondition.hasScore(target: Entity, objective: String, range:
 /** Executes a block as this entity. */
 context(fn: Function)
 fun <T : Entity> T.executeAs(block: Execute.(T) -> FunctionArgument) = fn.execute {
-	asTarget(asSelector())
+	asTarget(asArgument())
 	block(this@executeAs)
 }
 
 /** Executes a block as and at this entity. */
 context(fn: Function)
 fun <T : Entity> T.executeAsAt(block: Execute.(T) -> FunctionArgument) = fn.execute {
-	asTarget(asSelector())
-	at(asSelector())
+	asTarget(asArgument())
+	at(asArgument())
 	block(this@executeAsAt)
 }
 
 /** Executes a block at this entity's position. */
 context(fn: Function)
 fun <T : Entity> T.executeAt(block: Execute.(T) -> FunctionArgument) = fn.execute {
-	at(asSelector())
+	at(asArgument())
 	block(this@executeAt)
 }
 
@@ -108,7 +112,7 @@ context(fn: Function)
 fun Entity.batch(name: String, block: Function.() -> Unit): FunctionArgument {
 	val batchFn = fn.datapack.generatedFunction("batch_$name", block = block)
 	fn.execute {
-		asTarget(asSelector())
+		asTarget(asArgument())
 		run { functionCommand(batchFn) }
 	}
 	return batchFn
@@ -135,7 +139,7 @@ context(fn: Function)
 fun Entity.storeCountIn(target: Entity, path: String, type: DataType = DataType.INT, scale: Double = 1.0): Command {
 	target.requireSingle("storeCountIn")
 	return fn.execute {
-		storeResult { entity(target.asSelector(), path, type, scale) }
+		storeResult { entity(target.asArgument(), path, type, scale) }
 		run {
 			execute {
 				ifCondition {
@@ -186,19 +190,19 @@ fun Entity.distanceTo(
 	listOf(this, other).forEach {
 		require(it !is FakePlayer && it.limitToOne) { "distanceTo reads the position of one real entity, but '${it.asScoreHolder().asString()}' isn't one." }
 	}
-	fn.data(storage) { modify("from", asSelector(), "Pos") }
-	fn.data(storage) { modify("to", other.asSelector(), "Pos") }
+	fn.data(storage) { modify("from", asArgument(), "Pos") }
+	fn.data(storage) { modify("to", other.asArgument(), "Pos") }
 	val path = storage.asString()
 	output.setTo(scale) { length((0..2).map { floatStorage(path, "from[$it]") - floatStorage(path, "to[$it]") }) }
 }
 
 /** Gives an item stack to this entity. */
 context(fn: Function)
-fun Entity.giveItem(item: ItemStack) = fn.give(asSelector(), item.toItemArgument(), item.count?.toInt())
+fun Entity.giveItem(item: ItemStack) = fn.give(asArgument(), item.toItemArgument(), item.count?.toInt())
 
 /** Gives an item to this entity. */
 context(fn: Function)
-fun Entity.giveItem(item: ItemArgument, count: Int = 1) = fn.give(asSelector(), item, count)
+fun Entity.giveItem(item: ItemArgument, count: Int = 1) = fn.give(asArgument(), item, count)
 
 /** Adds this entity to the team named [team]. */
 context(fn: Function)
@@ -213,19 +217,19 @@ fun Entity.joinTeam(team: Team) = team.addMembers(this).also { this.team = team.
 /** Removes this entity from any current team. */
 context(fn: Function)
 fun Entity.leaveAnyTeam() = fn.teams {
-	leave(asSelector())
+	leave(asScoreHolder())
 }.also { team = null }
 
 /** Replaces the item in [slot], the first selected slot, for this entity. */
 context(fn: Function)
 fun Entity.replaceItem(slot: SlotsArgument, item: ItemStack) = fn.items {
-	replace(asSelector(), slot, item.toItemArgument(), item.count?.toInt())
+	replace(asArgument(), slot, item.toItemArgument(), item.count?.toInt())
 }
 
 /** Replaces the item in [slot], the first selected slot, for this entity. */
 context(fn: Function)
 fun Entity.replaceItem(slot: SlotsArgument, item: ItemArgument, count: Int = 1) = fn.items {
-	replace(asSelector(), slot, item, count)
+	replace(asArgument(), slot, item, count)
 }
 
 /** Sets this entity's score in the objective named [name]. */
@@ -235,20 +239,20 @@ fun Entity.setScore(name: String, value: Int) = fn.scoreboard.players.set(asScor
 /** Teleports this entity to [coordinate] with an optional [rotation]. */
 context(fn: Function)
 fun Entity.teleportTo(coordinate: Vec3, rotation: RotationArgument? = null) =
-	fn.teleport(asSelector(), coordinate, rotation)
+	fn.teleport(asArgument(), coordinate, rotation)
 
 /** Teleports this entity to another entity. */
 context(fn: Function)
 fun Entity.teleportTo(entity: Entity): Command {
 	if (entity != this) entity.requireSingle("teleportTo")
-	return fn.teleport(asSelector(), if (entity == this) self() else entity.asSelector())
+	return fn.teleport(asArgument(), if (entity == this) self() else entity.asArgument())
 }
 
 /** Teleports this entity to explicit coordinates and optional yaw/pitch. */
 context(fn: Function)
 fun Entity.teleportTo(x: Number, y: Number, z: Number, yaw: Number? = null, pitch: Number? = null): Command {
 	val rotation = if (yaw != null && pitch != null) rotation(yaw, pitch) else null
-	return fn.teleport(asSelector(), coordinate(x, y, z), rotation)
+	return fn.teleport(asArgument(), coordinate(x, y, z), rotation)
 }
 
 /** Casts this entity to [T] or throws when the conversion is not possible. */

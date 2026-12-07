@@ -8,6 +8,7 @@ import io.github.ayfri.kore.arguments.types.literals.UUIDArgument
 import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.entities.UUIDEntity
 import io.github.ayfri.kore.entities.kill
+import io.github.ayfri.kore.entities.setScore
 import io.github.ayfri.kore.entities.summon.*
 import io.github.ayfri.kore.functions.function
 import io.github.ayfri.kore.generated.EntityTypes
@@ -63,7 +64,10 @@ class EntitySummonDataTests : FunSpec({
 				val uuid = UUIDArgument(Uuid.parse("00000000-0000-0000-0000-000000000001"))
 				ItemEntitySummonData().apply { glowing = true }.summon(vec3(0, 64, 0), uuid) assertsIs
 					"summon minecraft:item 0 64 0 {Glowing:1b,UUID:[I;0,0,0,1]}"
-				UUIDEntity(uuid, EntityTypes.ITEM).kill() assertsIs "kill @e[limit=1,nbt={UUID:[I;0,0,0,1]},type=minecraft:item]"
+				val entity = UUIDEntity(uuid, EntityTypes.ITEM)
+				entity.kill() assertsIs "kill 00000000-0000-0000-0000-000000000001"
+				entity.setScore("points", 2) assertsIs "scoreboard players set 00000000-0000-0000-0000-000000000001 points 2"
+				entity.asSelector { tag = "shown" }.asString() assertsIs "@e[limit=1,nbt={UUID:[I;0,0,0,1]},tag=shown,type=minecraft:item]"
 			}
 		}
 	}

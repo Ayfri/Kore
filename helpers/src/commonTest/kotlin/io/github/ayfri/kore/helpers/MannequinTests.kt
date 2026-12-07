@@ -90,10 +90,10 @@ fun Function.mannequinEntityTests() {
 	val uuid = UUIDArgument(Uuid.parse("00000000-0000-0000-0000-000000000001"))
 	val entity = MannequinEntity(uuid)
 
-	entity.kill() assertsIs "kill @e[limit=1,nbt={UUID:[I;0,0,0,1]},type=minecraft:mannequin]"
-	entity.swing(SwingHand.MAINHAND) assertsIs "swing @e[limit=1,nbt={UUID:[I;0,0,0,1]},type=minecraft:mannequin] mainhand"
-	entity.swing(SwingHand.OFFHAND) assertsIs "swing @e[limit=1,nbt={UUID:[I;0,0,0,1]},type=minecraft:mannequin] offhand"
-	entity.swing(SwingHand.MAINHAND, SwingAnimationType.STAB, 10.ticks) assertsIs "swing @e[limit=1,nbt={UUID:[I;0,0,0,1]},type=minecraft:mannequin] mainhand stab 10"
+	entity.kill() assertsIs "kill 00000000-0000-0000-0000-000000000001"
+	entity.swing(SwingHand.MAINHAND) assertsIs "swing 00000000-0000-0000-0000-000000000001 mainhand"
+	entity.swing(SwingHand.OFFHAND) assertsIs "swing 00000000-0000-0000-0000-000000000001 offhand"
+	entity.swing(SwingHand.MAINHAND, SwingAnimationType.STAB, 10.ticks) assertsIs "swing 00000000-0000-0000-0000-000000000001 mainhand stab 10"
 }
 
 fun Function.mannequinSummonTests() {
@@ -102,7 +102,7 @@ fun Function.mannequinSummonTests() {
 
 	lines[0] shouldMatch Regex("""summon minecraft:mannequin 0 0 0 \{pose:standing,UUID:\[I;.*?\]\}""")
 	entity.kill()
-	lines[1] shouldMatch Regex("""kill @e\[limit=1,nbt=\{UUID:\[I;.*?\]\},type=minecraft:mannequin\]""")
+	lines[1] shouldMatch Regex("""kill [0-9a-f-]{36}""")
 }
 
 class MannequinTests : FunSpec({

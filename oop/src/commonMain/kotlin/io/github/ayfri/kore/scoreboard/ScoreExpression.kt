@@ -56,7 +56,7 @@ context(fn: Function)
 private fun ScoreboardEntity.storeCompute(scope: ScoreExpressionScope, emit: Function.(EntityArgument?) -> Unit) =
 	fn.execute {
 		storeResult { score(entity.asScoreHolder(), name) }
-		run { emit(scope.contextEntity?.asSelector()) }
+		run { emit(scope.contextEntity?.asArgument()) }
 	}
 
 /**
@@ -119,7 +119,7 @@ fun ScoreboardEntity.setTo(scale: Float? = null, expression: ScoreExpressionScop
 fun Data.computeScores(path: String, expression: ScoreExpressionScope.() -> ContextFloatProvider): Command {
 	val scope = ScoreExpressionScope()
 	val provider = scope.expression()
-	val entity = scope.contextEntity?.asSelector()
+	val entity = scope.contextEntity?.asArgument()
 	return if (entity == null) compute(path) { provider } else compute(path, entity) { provider }
 }
 

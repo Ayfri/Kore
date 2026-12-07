@@ -19,7 +19,7 @@ class NpcEntity(val interaction: InteractionEntity, val mannequin: MannequinEnti
 	 * Kills the mannequin and the interaction.
 	 *
 	 * ```kotlin
-	 * bob.kill()  // kill @e[limit=1,nbt={UUID:[I;...]},type=minecraft:mannequin], then the same for the interaction
+	 * bob.kill()  // kill <mannequin uuid>, then the same for the interaction
 	 * ```
 	 */
 	context(fn: Function)
@@ -32,7 +32,7 @@ class NpcEntity(val interaction: InteractionEntity, val mannequin: MannequinEnti
 	 * Teleports the mannequin and the interaction to [position], and turns the mannequin to [rotation] when given.
 	 *
 	 * ```kotlin
-	 * bob.teleportTo(vec3(0, 64, 5))  // teleport @e[limit=1,nbt={UUID:[I;...]},type=minecraft:mannequin] 0 64 5, then the same for the interaction
+	 * bob.teleportTo(vec3(0, 64, 5))  // teleport <mannequin uuid> 0 64 5, then the same for the interaction
 	 * ```
 	 */
 	context(fn: Function)

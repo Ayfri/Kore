@@ -5,7 +5,7 @@ nav-title: Interactions & NPCs
 description: Make clickable Minecraft interaction entities with Kore, with right and left click callbacks generated as advancements and functions and no tick function.
 keywords: minecraft interaction entity, interaction entity, clickable entity, datapack click detection, right click, left click, player_interacted_with_entity, player_hurt_entity, datapack button, minecraft npc, clickable npc, shopkeeper npc, kore interaction
 date-created: 2026-10-22
-date-modified: 2026-12-02
+date-modified: 2026-12-07
 routeOverride: /docs/helpers/interactions
 ---
 
@@ -229,7 +229,7 @@ function("setup") {
 ```
 
 ```mcfunction
-kill @e[limit=1,nbt={UUID:[I;...]},type=minecraft:interaction]
+kill 00000000-0000-0000-0000-000000000001
 ```
 
 One `summon` call writes one `summon` line with one fixed UUID, so a function that runs at several places
@@ -419,10 +419,10 @@ function("move_greeter") {
 ```
 
 ```mcfunction
-teleport @e[limit=1,nbt={UUID:[I;698108564,1678478208,-1383230621,-2104385281]},type=minecraft:mannequin] 0 64 5
-teleport @e[limit=1,nbt={UUID:[I;-1579629773,-2071100508,-114521633,248843919]},type=minecraft:interaction] 0 64 5
-kill @e[limit=1,nbt={UUID:[I;698108564,1678478208,-1383230621,-2104385281]},type=minecraft:mannequin]
-kill @e[limit=1,nbt={UUID:[I;-1579629773,-2071100508,-114521633,248843919]},type=minecraft:interaction]
+teleport 299c4a94-640b-8b80-ad8d-93638291a0ff 0 64 5
+teleport a1d8c333-848d-83a4-f92c-89df0ed50e8f 0 64 5
+kill 299c4a94-640b-8b80-ad8d-93638291a0ff
+kill a1d8c333-848d-83a4-f92c-89df0ed50e8f
 ```
 
 Any other entity command goes through `bob.mannequin` or `bob.interaction`. `NpcEntity` isn't an `Entity` because it stands for
