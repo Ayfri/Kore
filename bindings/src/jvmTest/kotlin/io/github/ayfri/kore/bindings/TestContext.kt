@@ -6,7 +6,7 @@ import io.github.ayfri.kore.path
 import java.nio.file.Path
 import kotlin.io.path.createTempDirectory
 
-data class TestContext(val name: String) {
+data class TestContext(val name: String) : AutoCloseable {
 	val tempDir = createTempDirectory("kore_import_$name")
 
 	fun createDataPack(packName: String, block: DataPack.() -> Unit) = dataPack(packName) {
@@ -18,7 +18,7 @@ data class TestContext(val name: String) {
 
 	fun srcDir(): Path = outputDir().resolve("src/test").also { it.toFile().mkdirs() }
 
-	fun delete() {
+	override fun close() {
 		tempDir.toFile().deleteRecursively()
 	}
 }

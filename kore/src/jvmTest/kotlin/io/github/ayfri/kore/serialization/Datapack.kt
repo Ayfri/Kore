@@ -358,9 +358,10 @@ class DatapackSerializationTests : FunSpec({
 	}
 
 	test("createTempDirectory should create the directory on disk") {
-		val tempDir = TemporaryFiles.createTempDirectory("kore_temp_dir_test_${System.nanoTime()}")
+		val tempDir = TemporaryFiles.createTempDirectory("kore_temp_dir_test")
 
 		tempDir.exists() shouldBe true
 		tempDir.isDirectory() shouldBe true
+		tempDir.deleteRecursively()
 	}
 })

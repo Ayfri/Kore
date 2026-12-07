@@ -24,7 +24,7 @@ import java.nio.file.Files
 import kotlin.io.path.Path
 import kotlin.io.path.readText
 
-inline fun newTest(name: String, block: TestContext.() -> Unit) = TestContext(name).block()
+inline fun newTest(name: String, block: TestContext.() -> Unit) = TestContext(name).use { it.block() }
 
 fun testBasicFunctionExploration() = newTest("test") {
 	val pack = createDataPack("test_datapack") {
