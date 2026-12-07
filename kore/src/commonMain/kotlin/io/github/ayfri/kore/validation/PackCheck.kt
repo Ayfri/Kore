@@ -26,8 +26,8 @@ package io.github.ayfri.kore.validation
  */
 interface PackCheck {
 	/**
-	 * The mode of this check when [Validation.severities] doesn't set one, and the severity of the diagnostics that don't carry
-	 * another one, which that setting overrides. [Severity.OFF] makes the check opt-in: it doesn't run until a setting gives it a severity.
+	 * The severity of the diagnostics that don't carry another one, which the mode of the check replaces ([Validation.mode], or its own
+	 * in [Validation.severities]). [Severity.OFF] makes the check opt-in: it doesn't run until a setting gives it a severity.
 	 */
 	val defaultSeverity: Severity
 

@@ -120,10 +120,21 @@ class ValidationTests : FunSpec({
 		)
 	}
 
-	test("errors throw with every diagnostic listed, a disabled validation throws nothing") {
+	test("every problem is a warning by default, so the pack is still written") {
 		val pack = dataPack("v") {
 			function("Bad Name") {}
 			function("main") { addLine("\$say hi") }
+		}
+
+		pack.validate().map { it.severity } shouldBe listOf(Severity.WARNING, Severity.WARNING)
+		logged { pack.runValidation() }.map { it.first } shouldBe listOf(KoreLogger.Level.WARN, KoreLogger.Level.WARN)
+	}
+
+	test("in the error mode, errors throw with every diagnostic listed, a disabled validation throws nothing") {
+		val pack = dataPack("v") {
+			function("Bad Name") {}
+			function("main") { addLine("\$say hi") }
+			configuration { validation { mode = Severity.ERROR } }
 		}
 
 		val exception = shouldThrow<PackValidationException> { pack.runValidation() }
@@ -151,6 +162,7 @@ class ValidationTests : FunSpec({
 			function("Bad Name") {}
 			configuration {
 				validation {
+					mode = Severity.ERROR
 					this -= InvalidPathCheck
 				}
 			}
@@ -208,8 +220,10 @@ class ValidationTests : FunSpec({
 			function("main") { addLine("\$say hi") }
 			configuration {
 				validation {
+					mode = Severity.ERROR
 					this += RemarkCheck
 					this[MacroCheck] = Severity.WARNING
+					this[RemarkCheck] = Severity.INFO
 				}
 			}
 		}
@@ -521,6 +535,7 @@ class ValidationTests : FunSpec({
 				function("two")
 				addLine("\$say hi")
 			}
+			configuration { validation { mode = Severity.ERROR } }
 		}
 
 		val exception = shouldThrow<PackValidationException> { pack.exportAsStrings() }
@@ -536,7 +551,9 @@ class ValidationTests : FunSpec({
 			function("x") {}
 			configuration {
 				validation {
+					mode = Severity.ERROR
 					this += RemarkCheck
+					this[RemarkCheck] = Severity.INFO
 					this[UndefinedReferenceCheck] = Severity.WARNING
 				}
 			}
@@ -596,8 +613,11 @@ class ValidationTests : FunSpec({
 		}.diagnostics() shouldBe listOf("[macro] function v:main, line 1: calls `v:f` without `a`, the call does nothing")
 	}
 
-	test("a variable outside a macro line only warns, so the pack is still written") {
-		val pack = dataPack("v") { function("main") { addLine("data modify storage v:s template set value \"\$(x)\"") } }
+	test("a variable outside a macro line only warns, even in the error mode, so the pack is still written") {
+		val pack = dataPack("v") {
+			function("main") { addLine("data modify storage v:s template set value \"\$(x)\"") }
+			configuration { validation { mode = Severity.ERROR } }
+		}
 
 		pack.validate().single().severity shouldBe Severity.WARNING
 		logged { pack.exportAsStrings() }.map { it.first } shouldBe listOf(KoreLogger.Level.WARN)

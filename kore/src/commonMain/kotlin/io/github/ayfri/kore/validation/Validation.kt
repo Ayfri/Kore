@@ -23,16 +23,18 @@ import io.github.ayfri.kore.validation.utils.packIndexOfFiles
 import kotlinx.io.files.Path
 
 /**
- * Pack validation settings, enabled by default: the checks run over the files about to be written and an error stops the build
- * with a [PackValidationException], instead of leaving a file the game silently drops at `/reload`. The other diagnostics are logged.
+ * Pack validation settings, enabled by default: the checks run over the files about to be written and log what they find as
+ * warnings. With [mode] at [Severity.ERROR], a problem stops the build with a [PackValidationException], instead of leaving a file
+ * the game silently drops at `/reload`.
  *
- * Every rule has the same three modes, [Severity.ERROR], [Severity.WARNING] or [Severity.OFF], set with `this[Check] = mode`. A rule
- * that is opt-in is one whose [PackCheck.defaultSeverity] is [Severity.OFF]: a rule at OFF doesn't run at all.
+ * Every rule has the same three modes, [Severity.ERROR], [Severity.WARNING] or [Severity.OFF]: [mode] for all of them, or
+ * `this[Check] = mode` for one. A rule that is opt-in is one whose [PackCheck.defaultSeverity] is [Severity.OFF], [mode] leaves it off.
  *
  * ```
  * configuration {
  *     validation {
- *         this[UndefinedReferenceCheck] = Severity.WARNING // change its severity
+ *         mode = Severity.ERROR                            // every rule fails the build
+ *         this[UndefinedReferenceCheck] = Severity.WARNING // except this one
  *         this[InvalidPathCheck] = Severity.OFF            // turn a rule off, like `this -= InvalidPathCheck`
  *         this[UnknownVanillaIdCheck] = Severity.WARNING   // turn an opt-in rule on
  *         this += MyCheck                                  // add your own
@@ -48,6 +50,7 @@ import kotlinx.io.files.Path
  * @property enabled whether the checks run when the pack is written
  * @property externalNamespaces namespaces of other packs this pack adds files to, never reported as missing
  * @property knownPacks folders or `.zip` files of other packs whose ids count as defined, e.g. a library installed next to the pack
+ * @property mode the mode of every check that is on by default and not given its own in [severities]
  * @property severities the severity of a check by [PackCheck.id]: [Severity.OFF] skips the check, another one replaces the
  * [PackCheck.defaultSeverity] on the diagnostics that carry it, which is all of them for a check whose default is [Severity.OFF]
  */
@@ -56,6 +59,7 @@ data class Validation(
 	var enabled: Boolean = true,
 	val externalNamespaces: MutableSet<String> = mutableSetOf(),
 	val knownPacks: MutableList<Path> = mutableListOf(),
+	var mode: Severity = Severity.WARNING,
 	val severities: MutableMap<String, Severity> = mutableMapOf(),
 ) {
 	/** Appends a custom check, running after the ones already registered, unless it is one of them. */
@@ -168,17 +172,16 @@ private fun Validation.collect(packFiles: PackFiles, mergedPacks: List<Path> = e
 	val suppressed = packFiles.suppressed.mapNotNull { (path, ids) -> parsePackFilePath(path)?.let { DiagnosticLocation(it.id, it.folder) to ids } }.toMap()
 
 	return checks
-		.filter { (severities[it.id] ?: it.defaultSeverity) != Severity.OFF }
+		.filter { modeOf(it) != Severity.OFF }
 		.flatMap { check ->
-			runCatching { check.check(index).map { it.withSeverityOf(severities) } }.getOrElse { listOf(it.asDiagnostic(check)) }
+			val mode = modeOf(check)
+			runCatching { check.check(index).map { if (it.severity == check.defaultSeverity) it.copy(severity = mode) else it } }
+				.getOrElse { listOf(it.asDiagnostic(check)) }
 		}
 		.filterNot { it.isSuppressed(index, suppressed[it.location.copy(line = null)].orEmpty()) }
 }
 
-private fun Diagnostic.withSeverityOf(severities: Map<String, Severity>): Diagnostic {
-	val override = severities[check.id]
-	return if (override != null && severity == check.defaultSeverity) copy(severity = override) else this
-}
+private fun Validation.modeOf(check: PackCheck) = severities[check.id] ?: if (check.defaultSeverity == Severity.OFF) Severity.OFF else mode
 
 /** A check that throws must not abort the build it is only there to inspect, so its crash is one warning that no override changes. */
 private fun Throwable.asDiagnostic(check: PackCheck) = Diagnostic(

@@ -3,6 +3,7 @@ package io.github.ayfri.kore.utils
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.generation.DataPackGenerationOptions
 import io.github.ayfri.kore.generation.DataPackJarGenerationOptions
+import io.github.ayfri.kore.validation.Severity
 import io.github.cdimascio.dotenv.dotenv
 import kotlinx.io.files.Path
 
@@ -42,6 +43,7 @@ data class TestDataPack(val dp: DataPack) {
 
 fun testDataPack(name: String, block: DataPack.() -> Unit): TestDataPack {
 	val testDataPack = TestDataPack(DataPack(name))
+	testDataPack.dp.configuration.validation.mode = Severity.ERROR
 	testDataPack.dp.apply(block)
 	return testDataPack
 }

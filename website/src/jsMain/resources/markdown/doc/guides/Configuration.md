@@ -142,4 +142,4 @@ dataPack("mypack") {
 - [Functions](/docs/commands/functions) - what produces the generated functions this page names
 - [Execute](/docs/commands/execute) - the main source of generated scope functions
 - [Optimization](/docs/guides/optimization) - the passes cleaning up the finished pack
-- [Validation](/docs/guides/validation) - the rules failing the build on a mistyped command or a missing function
+- [Validation](/docs/guides/validation) - the rules reporting a mistyped command or a missing function

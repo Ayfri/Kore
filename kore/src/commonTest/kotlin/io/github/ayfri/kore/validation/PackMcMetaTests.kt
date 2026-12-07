@@ -39,10 +39,10 @@ class PackMcMetaTests : FunSpec({
 		messages("""{"pack":{"min_format":121,"max_format":121}}""") shouldBe listOf("has no `pack.description`, $IGNORED")
 	}
 
-	test("a trailing comma or a comment is an error, the file being checked nonetheless") {
+	test("a trailing comma or a comment is reported, the file being checked nonetheless") {
 		val found = diagnostics("""{"pack":{"description":"x","pack_format":121,},}""")
 
-		found.map { it.severity } shouldBe listOf(Severity.ERROR, Severity.ERROR, Severity.ERROR)
+		found.map { it.severity } shouldBe listOf(Severity.WARNING, Severity.WARNING, Severity.WARNING)
 		found.first().message shouldBe "has a trailing comma or a comment, $IGNORED"
 		listOf(
 			"""/* a */{"pack":{"description":"x",$NEW}}""",

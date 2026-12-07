@@ -2,10 +2,10 @@
 root: .components.layouts.MarkdownLayout
 title: Datapack Validation for Missing Functions and Tags
 nav-title: Validation
-description: Kore checks your datapack before writing it and fails the build on a mistyped command, a missing function or a broken tag, instead of letting the game skip it.
+description: Kore checks your datapack before writing it and reports a mistyped command, a missing function or a broken tag, instead of letting the game silently skip it.
 keywords: kore validation, datapack validation, minecraft datapack errors, mcfunction syntax check, undefined function, broken function tag, mcfunction macro, datapack linter, validate datapack
 date-created: 2026-12-02
-date-modified: 2026-12-03
+date-modified: 2026-12-07
 routeOverride: /docs/guides/validation
 ---
 
@@ -23,14 +23,26 @@ dataPack("my_pack") {
 ```
 
 ```
+[undefined-reference] function my_pack:main, line 1: calls `my_pack:mian`, which the pack never defines, did you mean `my_pack:main`?
+```
+
+Validation is on by default and runs after the [optimization passes](/docs/guides/optimization), in every output path.
+Every problem is logged as a warning and the pack is still written. To fail the build instead, turn every rule into an
+error:
+
+```kotlin
+configuration {
+	validation { mode = Severity.ERROR }
+}
+```
+
+```
 Datapack 'my_pack' failed validation with 1 problem(s):
 [undefined-reference] function my_pack:main, line 1: calls `my_pack:mian`, which the pack never defines, did you mean `my_pack:main`?
 Put `# kore:ignore <check>` above a line, add the namespaces of other packs to `externalNamespaces` or their folders to `knownPacks`, or change the check in `configuration { validation { } }`.
 ```
 
-Validation is on by default and runs after the [optimization passes](/docs/guides/optimization), in every output path. An
-error throws a `PackValidationException` listing every problem, the rest is logged. `pack.validate()` returns the
-`Diagnostic` list instead, without logging or throwing.
+`pack.validate()` returns the `Diagnostic` list instead, without logging or throwing.
 
 ## Check someone else's pack
 
@@ -44,21 +56,21 @@ It also takes a `Path` or, for the browser, a `Map<String, String>` of path to c
 
 ## The rules
 
-Every rule has three modes, `ERROR`, `WARNING` or `OFF`, and starts in its Default one. A rule at `OFF` doesn't run, see the
-[opt-in rules](#opt-in-rules).
+Every rule has three modes, `ERROR`, `WARNING` or `OFF`. The rules that are on take the pack's `mode`, `WARNING` by
+default, and a rule at `OFF` doesn't run, see the [opt-in rules](#opt-in-rules).
 
-| Id                    | Default | Catches                                                                                                                        |
-|-----------------------|---------|--------------------------------------------------------------------------------------------------------------------------------|
-| `command-syntax`      | error   | A command the game can't parse, or a last line ending with `\`                                                                 |
-| `invalid-json`        | error   | A JSON file the game skips, trailing comma included (external packs only)                                                      |
-| `invalid-path`        | error   | A namespace or path with a character outside `a-z 0-9 _ . -` (and `/` in a path)                                               |
-| `macro`               | error   | A `$` line without `$(variable)`, or a macro function called without one of its variables                                      |
-| `outdated-shape`      | error   | SNBT written in a shape older versions read: an inline modifier or predicate without `type`, an entity block state with `Name` |
-| `pack-mcmeta`         | error   | A `pack.mcmeta` the game can't read                                                                                            |
-| `undeclared-symbol`   | warning | A scoreboard objective, team or bossbar that is used and never created                                                         |
-| `undefined-reference` | error   | A function, tag, advancement, predicate, loot table, item modifier, recipe, context provider or dialog the pack never defines  |
-| `unknown-command`     | off     | A command word the game doesn't have, at the start of a line or after `run`                                                    |
-| `unknown-vanilla-id`  | off     | A `minecraft:` block, item, entity type, mob effect or tag of them the game doesn't have                                       |
+| Id                    | On  | Catches                                                                                                                        |
+|-----------------------|-----|--------------------------------------------------------------------------------------------------------------------------------|
+| `command-syntax`      | yes | A command the game can't parse, or a last line ending with `\`                                                                 |
+| `invalid-json`        | yes | A JSON file the game skips, trailing comma included (external packs only)                                                      |
+| `invalid-path`        | yes | A namespace or path with a character outside `a-z 0-9 _ . -` (and `/` in a path)                                               |
+| `macro`               | yes | A `$` line without `$(variable)`, or a macro function called without one of its variables                                      |
+| `outdated-shape`      | yes | SNBT written in a shape older versions read: an inline modifier or predicate without `type`, an entity block state with `Name` |
+| `pack-mcmeta`         | yes | A `pack.mcmeta` the game can't read                                                                                            |
+| `undeclared-symbol`   | yes | A scoreboard objective, team or bossbar that is used and never created                                                         |
+| `undefined-reference` | yes | A function, tag, advancement, predicate, loot table, item modifier, recipe, context provider or dialog the pack never defines  |
+| `unknown-command`     | no  | A command word the game doesn't have, at the start of a line or after `run`                                                    |
+| `unknown-vanilla-id`  | no  | A `minecraft:` block, item, entity type, mob effect or tag of them the game doesn't have                                       |
 
 `undefined-reference` only checks the namespaces the pack **owns** (it defines a function or a non-tag resource there), so
 another pack, a library tag or `minecraft` is never reported.
@@ -73,7 +85,7 @@ function("greet") { addLine("\$say hi") }
 [macro] function my_pack:greet, line 1: starts with `$` but uses no `$(variable)`, the game drops the whole function
 ```
 
-Add the variable (`"\$say hi \$(name)"`) or drop the `$`. The opposite mistake, `say $(name)`, is a warning.
+Add the variable (`"\$say hi \$(name)"`) or drop the `$`. The opposite mistake, `say $(name)`, stays a warning in the `ERROR` mode.
 
 ### Bad command syntax
 
@@ -161,8 +173,8 @@ loot tables, recipes and the commands of `run_command` actions.
 dataPack("my_pack") {
 	configuration {
 		validation {
-			this[UndefinedReferenceCheck] = Severity.ERROR    // fails the build
-			this[UndeclaredSymbolCheck] = Severity.WARNING    // logged
+			mode = Severity.ERROR                             // every rule that is on fails the build
+			this[UndeclaredSymbolCheck] = Severity.WARNING    // except this one, logged
 			this[InvalidPathCheck] = Severity.OFF             // doesn't run, like `this -= InvalidPathCheck`
 			this += NoTodoLines                               // add your own
 			externalNamespaces += "bs"                        // never report a missing id of it
@@ -173,9 +185,9 @@ dataPack("my_pack") {
 }
 ```
 
-- Only an `ERROR` fails the build.
-- A mode replaces only the diagnostics at the default severity of their check: `this[CommandSyntaxCheck] = Severity.WARNING`
-  keeps its `INFO` about a pack of another version an `INFO`. For an off rule that is every diagnostic.
+- Only an `ERROR` fails the build. `mode` covers your own checks too, and leaves the opt-in rules off.
+- A mode replaces only the diagnostics at the default severity of their check: `mode = Severity.ERROR` keeps the `INFO` of
+  `command-syntax` about a pack of another version an `INFO`. For an off rule that is every diagnostic.
 - `externalNamespaces` is for a library you override, else its namespace looks owned.
 - `knownPacks` also counts their objectives, teams and bossbars as declared, like the packs of `mergeWithPacks`, whose own files
   aren't checked. A pack imported with [bindings](/docs/advanced/bindings) is one.

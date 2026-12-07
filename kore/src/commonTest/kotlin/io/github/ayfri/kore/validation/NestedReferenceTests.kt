@@ -263,7 +263,7 @@ class NestedReferenceTests : FunSpec({
 		shouldThrow<IllegalArgumentException> { pack.validate() }.message shouldContain "needs at least one function"
 	}
 
-	test("a trailing comma or a comment is an error, the file being read nonetheless, and a byte order mark is nothing") {
+	test("a trailing comma or a comment is reported, the file being read nonetheless, and a byte order mark is nothing") {
 		val result = Validation.validatePack(
 			mapOf(
 				MAIN to "say hi",
@@ -275,11 +275,11 @@ class NestedReferenceTests : FunSpec({
 		)
 
 		result.map { "${it.severity} ${it.location}" } shouldBe listOf(
-			"ERROR loot_table v:comma",
-			"ERROR tags/function v:comment",
-			"ERROR predicate v:broken",
-			"ERROR loot_table v:comma",
-			"ERROR tags/function v:comment",
+			"WARNING loot_table v:comma",
+			"WARNING tags/function v:comment",
+			"WARNING predicate v:broken",
+			"WARNING loot_table v:comma",
+			"WARNING tags/function v:comment",
 		)
 		result[0].message shouldBe "has a trailing comma or a comment, so the game skips the file"
 	}

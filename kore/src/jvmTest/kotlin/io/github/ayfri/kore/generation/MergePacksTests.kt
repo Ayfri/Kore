@@ -7,7 +7,10 @@ import io.github.ayfri.kore.functions.function
 import io.github.ayfri.kore.functions.tick
 import io.github.ayfri.kore.generation.platform.commonUnzipToTempDir
 import io.github.ayfri.kore.path
+import io.github.ayfri.kore.configuration
 import io.github.ayfri.kore.validation.PackValidationException
+import io.github.ayfri.kore.validation.Severity
+import io.github.ayfri.kore.validation.validation
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -71,6 +74,7 @@ class MergePacksTests : FunSpec({
 		shouldThrow<PackValidationException> {
 			dataPack("ref_merged_missing") {
 				path(File(root, "ref_merged_missing").absolutePath)
+				configuration { validation { mode = Severity.ERROR } }
 				function("main") { function("missing") }
 			}.generate { mergeWithPacks(other()) }
 		}.diagnostics.size shouldBe 1
@@ -79,6 +83,7 @@ class MergePacksTests : FunSpec({
 		shouldThrow<PackValidationException> {
 			dataPack("ref_alone") {
 				path(File(root, "ref_alone").absolutePath)
+				configuration { validation { mode = Severity.ERROR } }
 				function("main") { function("missing") }
 			}.generate()
 		}.diagnostics.size shouldBe 1
@@ -91,6 +96,7 @@ class MergePacksTests : FunSpec({
 		val copiesBefore = brokenPackCopies()
 		val broken = dataPack("broken_other") {
 			path(File(root, "broken_other").absolutePath)
+			configuration { validation { mode = Severity.ERROR } }
 			function("main") { function("missing") }
 		}
 
