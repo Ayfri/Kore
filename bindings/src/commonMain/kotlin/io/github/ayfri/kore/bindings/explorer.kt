@@ -104,9 +104,9 @@ fun exploreFunction(datapack: InMemoryDatapack, dataRootString: String, function
 		return null
 	}
 
-	// A macro line starts with `$`, its arguments are the `$(name)` patterns it contains.
+	/** A macro line starts with `$` once trimmed, as the game trims every line, its arguments are the `$(name)` patterns it contains. */
 	val macroArguments = content.lines()
-		.filter { it.startsWith("$") }
+		.filter { it.trimStart().startsWith("$") }
 		.flatMap { line -> macroPattern.findAll(line).map { it.groupValues[1] } }
 		.distinct()
 

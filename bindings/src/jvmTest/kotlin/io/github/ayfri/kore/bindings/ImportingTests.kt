@@ -51,6 +51,7 @@ fun testMacroFunctionDetection() = newTest("macro") {
 			addLine($$"$give @p $(item_id) $(count)")
 			say("This is not a macro")
 			addLine($$"$tp @s $(x) $(y) $(z)")
+			addLine($$"\t$kill $(target)")
 		}
 
 		function("normal_func", namespace = "mypack") {
@@ -67,13 +68,14 @@ fun testMacroFunctionDetection() = newTest("macro") {
 
 	val macroFunc = explored.functions.find { it.id == "mypack:macro_func" }
 	(macroFunc != null) assertsIs true
-	macroFunc!!.macroArguments.size assertsIs 6
+	macroFunc!!.macroArguments.size assertsIs 7
 	macroFunc.macroArguments.contains("player_name") assertsIs true
 	macroFunc.macroArguments.contains("item_id") assertsIs true
 	macroFunc.macroArguments.contains("count") assertsIs true
 	macroFunc.macroArguments.contains("x") assertsIs true
 	macroFunc.macroArguments.contains("y") assertsIs true
 	macroFunc.macroArguments.contains("z") assertsIs true
+	macroFunc.macroArguments.contains("target") assertsIs true
 
 	val normalFunc = explored.functions.find { it.id == "mypack:normal_func" }
 	(normalFunc != null) assertsIs true
