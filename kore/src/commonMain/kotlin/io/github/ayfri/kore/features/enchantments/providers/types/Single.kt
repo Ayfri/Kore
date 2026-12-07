@@ -4,7 +4,7 @@ import io.github.ayfri.kore.features.enchantments.providers.EnchantmentProviders
 import io.github.ayfri.kore.features.worldgen.intproviders.ConstantIntProvider
 import io.github.ayfri.kore.features.worldgen.intproviders.IntProvider
 import io.github.ayfri.kore.features.worldgen.intproviders.IntProviderScope
-import io.github.ayfri.kore.generated.arguments.EnchantmentOrTagArgument
+import io.github.ayfri.kore.generated.arguments.types.EnchantmentArgument
 import kotlinx.serialization.Serializable
 
 /**
@@ -12,12 +12,12 @@ import kotlinx.serialization.Serializable
  *
  * Minecraft Wiki: https://minecraft.wiki/w/Enchantment_provider#single
  *
- * @property enchantment The enchantment handed out, one being picked at random from a tag.
+ * @property enchantment The enchantment handed out.
  * @property level The level the enchantment is applied at.
  */
 @Serializable
 data class Single(
-	var enchantment: EnchantmentOrTagArgument,
+	var enchantment: EnchantmentArgument,
 	var level: IntProvider = ConstantIntProvider(1),
 ) : EnchantmentProviderType(), IntProviderScope
 
@@ -34,7 +34,7 @@ data class Single(
  */
 fun EnchantmentProvidersScope.single(
 	fileName: String,
-	enchantment: EnchantmentOrTagArgument,
+	enchantment: EnchantmentArgument,
 	level: IntProvider = ConstantIntProvider(1),
 	block: Single.() -> Unit = {},
 ) = register(fileName, Single(enchantment, level).apply(block))
@@ -50,7 +50,7 @@ fun EnchantmentProvidersScope.single(
  */
 fun EnchantmentProvidersScope.single(
 	fileName: String,
-	enchantment: EnchantmentOrTagArgument,
+	enchantment: EnchantmentArgument,
 	level: Int,
 	block: Single.() -> Unit = {},
 ) = single(fileName, enchantment, ConstantIntProvider(level), block)
