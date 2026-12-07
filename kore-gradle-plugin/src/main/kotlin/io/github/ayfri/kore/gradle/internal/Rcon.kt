@@ -28,11 +28,15 @@ object Rcon {
 	private const val COMMAND_ID = 2
 	private const val AUTH_FAILURE_ID = -1
 
-	/**
-	 * The server splits an answer into packets of 4,096 characters, at most 3 UTF-8 bytes each, so a larger packet is
-	 * almost certainly a desynchronized stream rather than a real response.
-	 */
-	private const val MAX_PACKET_SIZE = 4_096 * 3 + HEADER_SIZE + TRAILER_SIZE
+	/** The server answers any type it doesn't know with a single "Unknown request" packet carrying the request id. */
+	private const val SENTINEL_ID = 3
+	private const val TYPE_SENTINEL = 100
+
+	/** The server splits an answer into packets of 4,096 characters, the last one being shorter. */
+	private const val RESPONSE_CHUNK_CHARS = 4_096
+
+	/** A packet holds at most 3 UTF-8 bytes per character, so a larger one is almost certainly a desynchronized stream. */
+	private const val MAX_PACKET_SIZE = RESPONSE_CHUNK_CHARS * 3 + HEADER_SIZE + TRAILER_SIZE
 
 	fun send(host: String, port: Int, password: String, command: String, timeoutMillis: Int): String {
 		require(password.isNotEmpty()) { "An RCON password is required, the server rejects empty ones." }
@@ -50,7 +54,7 @@ object Rcon {
 			if (authType != TYPE_AUTH_RESPONSE) throw RconException("Unexpected RCON auth response type $authType from $host:$port.")
 
 			write(output, COMMAND_ID, TYPE_COMMAND, command)
-			return readBody(input)
+			return readAnswer(input, output)
 		}
 	}
 
@@ -74,11 +78,29 @@ object Rcon {
 		return buffer.int to buffer.int
 	}
 
-	/** Reads one packet and returns its body, stripping the two trailing null bytes. */
-	private fun readBody(input: DataInputStream): String {
-		val payload = readPacket(input)
-		return String(payload, HEADER_SIZE, payload.size - HEADER_SIZE - TRAILER_SIZE, Charsets.UTF_8)
+	/**
+	 * Reads the answer to the command just sent. A first packet shorter than a full chunk is the whole answer. A full one
+	 * may be followed by more, so a sentinel request is sent and the packets are read up to its reply, the server
+	 * answering in order. The sentinel isn't sent along with the command: the server reads one request per socket read
+	 * and drops the connection when two arrive together.
+	 */
+	private fun readAnswer(input: DataInputStream, output: DataOutputStream): String {
+		val first = bodyOf(readPacket(input))
+		if (first.length < RESPONSE_CHUNK_CHARS) return first
+
+		write(output, SENTINEL_ID, TYPE_SENTINEL, "")
+		return buildString {
+			append(first)
+			while (true) {
+				val payload = readPacket(input)
+				if (ByteBuffer.wrap(payload).order(ByteOrder.LITTLE_ENDIAN).int == SENTINEL_ID) break
+				append(bodyOf(payload))
+			}
+		}
 	}
+
+	/** Returns the body of a packet, stripping the two trailing null bytes. */
+	private fun bodyOf(payload: ByteArray) = String(payload, HEADER_SIZE, payload.size - HEADER_SIZE - TRAILER_SIZE, Charsets.UTF_8)
 
 	private fun readPacket(input: DataInputStream): ByteArray {
 		val lengthBytes = ByteArray(4)

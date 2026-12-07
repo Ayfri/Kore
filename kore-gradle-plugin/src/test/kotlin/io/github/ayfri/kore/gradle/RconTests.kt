@@ -18,8 +18,8 @@ import kotlin.concurrent.thread
  * Minecraft server.
  */
 class RconTests : FunSpec({
-	fun startServer(expectedPassword: String, answer: (String) -> String): FakeRconServer =
-		FakeRconServer(expectedPassword, answer).also { it.start() }
+	fun startServer(expectedPassword: String, chunkSize: Int = 4_096, answer: (String) -> String): FakeRconServer =
+		FakeRconServer(expectedPassword, chunkSize, answer).also { it.start() }
 
 	test("a command is sent once authenticated and its answer is returned") {
 		val server = startServer("secret") { command -> "ran $command" }
@@ -60,8 +60,31 @@ class RconTests : FunSpec({
 		shouldThrow<IllegalArgumentException> { Rcon.send("localhost", 1, "", "reload", timeoutMillis = 5_000) }
 	}
 
+	test("an answer split over several packets is returned whole") {
+		val answer = "abc".repeat(3_000)
+		val server = startServer("secret") { answer }
+
+		try {
+			Rcon.send("localhost", server.port, "secret", "list", timeoutMillis = 5_000) shouldBe answer
+			server.receivedCommands shouldBe listOf("list")
+		} finally {
+			server.close()
+		}
+	}
+
+	test("an answer of exactly one full packet is returned without waiting for another") {
+		val answer = "x".repeat(4_096)
+		val server = startServer("secret") { answer }
+
+		try {
+			Rcon.send("localhost", server.port, "secret", "list", timeoutMillis = 5_000) shouldBe answer
+		} finally {
+			server.close()
+		}
+	}
+
 	test("an oversized packet is refused instead of being buffered") {
-		val server = startServer("secret") { "x".repeat(16_384) }
+		val server = startServer("secret", chunkSize = Int.MAX_VALUE) { "x".repeat(16_384) }
 
 		try {
 			shouldThrow<RconException> { Rcon.send("localhost", server.port, "secret", "reload", timeoutMillis = 5_000) }
@@ -71,7 +94,11 @@ class RconTests : FunSpec({
 	}
 })
 
-private class FakeRconServer(private val expectedPassword: String, private val answer: (String) -> String) {
+private class FakeRconServer(
+	private val expectedPassword: String,
+	private val chunkSize: Int,
+	private val answer: (String) -> String,
+) {
 	private val socket = ServerSocket(0)
 	private val commands = mutableListOf<String>()
 
@@ -89,9 +116,16 @@ private class FakeRconServer(private val expectedPassword: String, private val a
 				write(output, if (authenticated) authId else -1, AUTH_RESPONSE_TYPE, "")
 				if (!authenticated) return@use
 
-				val (commandId, _, command) = read(input)
-				commands += command
-				write(output, commandId, AUTH_RESPONSE_TYPE, answer(command))
+				while (true) {
+					val (id, type, body) = read(input)
+					if (type != COMMAND_TYPE) {
+						write(output, id, RESPONSE_TYPE, "Unknown request ${type.toString(16)}")
+						continue
+					}
+
+					commands += body
+					answer(body).chunked(chunkSize).ifEmpty { listOf("") }.forEach { write(output, id, RESPONSE_TYPE, it) }
+				}
 			}
 		}
 	}
@@ -123,5 +157,7 @@ private class FakeRconServer(private val expectedPassword: String, private val a
 
 	private companion object {
 		const val AUTH_RESPONSE_TYPE = 2
+		const val COMMAND_TYPE = 2
+		const val RESPONSE_TYPE = 0
 	}
 }
