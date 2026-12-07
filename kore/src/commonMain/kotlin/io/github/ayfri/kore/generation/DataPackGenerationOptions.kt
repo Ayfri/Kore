@@ -33,7 +33,7 @@ fun DataPackGenerationOptions.mergeWithPacks(vararg packs: Path) {
 
 /**
  * Merge the current [DataPack] with the given [packs].
- * Also, checks if the versions match and prints out warning if they don't.
+ * A pack whose data formats don't overlap the current one is skipped and reported by the `merged-pack` validation rule.
  *
  * **Note:** This function will generate the given [packs] in temporary folders before merging them. Only
  * available where synchronous generation is supported (JVM/Node.js), since it must generate [packs] eagerly.

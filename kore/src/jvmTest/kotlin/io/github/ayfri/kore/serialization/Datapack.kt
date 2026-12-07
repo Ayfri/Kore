@@ -39,7 +39,9 @@ import io.github.ayfri.kore.pack.filter
 import io.github.ayfri.kore.pack.pack
 import io.github.ayfri.kore.pack.packFormat
 import io.github.ayfri.kore.utils.*
+import io.github.ayfri.kore.validation.Severity
 import io.github.ayfri.kore.validation.checks.InvalidPathCheck
+import io.github.ayfri.kore.validation.checks.MergedPackCheck
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.io.files.Path
@@ -90,6 +92,7 @@ fun mergeDatapacksTests() {
 	}
 
 	val dp3 = generatePack("dp3") {
+		configuration.validation[MergedPackCheck] = Severity.WARNING
 		pack {
 			minFormat = packFormat(10)
 			maxFormat = packFormat(10)
@@ -103,7 +106,6 @@ fun mergeDatapacksTests() {
 	}
 
 	dp3.generate {
-		// Should print warning
 		mergeWithPacks(dp4.dp)
 	}
 
@@ -124,25 +126,6 @@ fun mergeDatapacksTests() {
 	dp5.generate {
 		// Should not print warning as supported formats are compatible.
 		mergeWithPacks(dp6.dp)
-	}
-
-	val dp7 = generatePack("dp7") {
-		pack {
-			minFormat = packFormat(10)
-			maxFormat = packFormat(11)
-		}
-	}
-
-	val dp8 = generatePack("dp8") {
-		pack {
-			minFormat = packFormat(12)
-			maxFormat = packFormat(13)
-		}
-	}
-
-	dp7.generate {
-		// Should print warning as formats and supported formats are not compatible.
-		mergeWithPacks(dp8.dp)
 	}
 
 	val dp9 = generatePack("dp9") {

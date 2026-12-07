@@ -405,7 +405,8 @@ directory the same way. Both are deleted once generation ends, even when it fail
 
 #### Pack format compatibility
 
-When merging, Kore checks whether the pack format ranges overlap and warns when they do not:
+When merging, Kore skips a pack whose format range doesn't overlap the current one, and the
+[`merged-pack`](/docs/guides/validation#the-rules) validation rule reports it:
 
 ```kotlin
 val myDatapack1 = dataPack("my_datapack_1") {
@@ -433,11 +434,8 @@ myDatapack1.generate {
 Prints:
 
 ```
-The pack format range of the other pack is different from the current one. This may cause issues.
-Format range: current: 40..40 other: 50..50.
+[merged-pack] file pack.mcmeta: merges `my_datapack_2`, whose formats 50..50 don't overlap 40..40, so it is skipped
 ```
-
-`supported_formats` is checked the same way, with a warning when the other pack is not supported.
 
 #### Lifecycle tags are merged, not overwritten
 

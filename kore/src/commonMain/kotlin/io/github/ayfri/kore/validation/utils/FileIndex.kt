@@ -58,12 +58,14 @@ internal fun isValidatedFile(path: String) = path.endsWith(".mcfunction") || pat
  * ids are only kept to explain a reference to them.
  *
  * [knownPacks] are the files of other packs, read like the unloaded ones: their ids count as defined and their functions as creating
- * objectives, teams and bossbars, nothing is reported in them.
+ * objectives, teams and bossbars, nothing is reported in them. [mergedPacks] are the name and the files of the packs merged into
+ * this one, also among [knownPacks].
  */
 internal fun packIndexOfFiles(
 	files: Map<String, String>,
 	externalNamespaces: Set<String> = emptySet(),
 	knownPacks: List<Map<String, String>> = emptyList(),
+	mergedPacks: List<Pair<String, Map<String, String>>> = emptyList(),
 ): PackIndex {
 	val definedIds = linkedMapOf<String, MutableSet<String>>()
 	val functions = mutableListOf<ValidatedFunction>()
@@ -137,6 +139,7 @@ internal fun packIndexOfFiles(
 		functions = functions,
 		invalidJson = invalidJson,
 		legacyIds = legacyIds,
+		mergedPacks = mergedPacks.map { (name, files) -> name to files[PACK_MCMETA] },
 		otherFunctions = otherFunctions,
 		otherIds = otherIds,
 		packMcMeta = packMcMetaOf(normalized, dataRoot),

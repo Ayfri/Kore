@@ -85,6 +85,8 @@ class PackIndex internal constructor(
 	internal val otherFunctions: List<ValidatedFunction>,
 	/** The ids of the overlays and of the known packs, by data folder. */
 	internal val otherIds: Map<String, Set<String>>,
+	/** The name and the `pack.mcmeta` content of each pack merged into this one as it is written. */
+	internal val mergedPacks: List<Pair<String, String?>>,
 	/** The content of the `pack.mcmeta`, `null` when there is none. */
 	internal val packMcMeta: String?,
 	val resources: List<ValidatedResource>,

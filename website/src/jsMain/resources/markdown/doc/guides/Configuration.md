@@ -85,7 +85,7 @@ learning generated control flow; turn it off for minimal `.mcfunction` output in
 
 ## Logging
 
-Kore and its modules print their progress and warnings (pack format mismatches, merged packs, optimization summaries,
+Kore and its modules print their progress and warnings (validation diagnostics, merged packs, optimization summaries,
 bindings downloads) through `KoreLogger`, a global object shared by every pack in the process. Raise its `level` to hide
 them, or replace its `handler` to send them to your own logger:
 

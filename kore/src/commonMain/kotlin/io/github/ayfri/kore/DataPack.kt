@@ -77,7 +77,6 @@ import io.github.ayfri.kore.pack.*
 import io.github.ayfri.kore.serializers.DataPackJson
 import io.github.ayfri.kore.serializers.JsonNamingSnakeCaseStrategy
 import io.github.ayfri.kore.utils.*
-import io.github.ayfri.kore.utils.KoreLogger.warn
 import io.github.ayfri.kore.validation.runValidation
 import kotlinx.io.files.Path
 import kotlinx.serialization.json.Json
@@ -265,14 +264,7 @@ class DataPack(val name: String) {
 	fun generatePackMCMetaFile() = jsonEncoder.encodeToString(PackMCMeta(pack, overlays, features, filter))
 
 	/** Checks if the datapack is compatible with the other pack by comparing pack format ranges. */
-	fun isCompatibleWith(otherPack: PackMCMeta): Boolean {
-		if (pack.isCompatibleWith(otherPack.pack)) return true
-
-		val packFormatPrint = "Format range: current: ${pack.formatRangeString()} other: ${otherPack.pack.formatRangeString()}."
-		warn("The pack format range of the other pack is different from the current one. This may cause issues.")
-		warn(packFormatPrint)
-		return false
-	}
+	fun isCompatibleWith(otherPack: PackMCMeta) = pack.isCompatibleWith(otherPack.pack)
 
 	/**
 	 * Generates the datapack as raw files.

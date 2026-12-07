@@ -11,6 +11,7 @@ import io.github.ayfri.kore.validation.checks.CommandSyntaxCheck
 import io.github.ayfri.kore.validation.checks.InvalidJsonCheck
 import io.github.ayfri.kore.validation.checks.InvalidPathCheck
 import io.github.ayfri.kore.validation.checks.MacroCheck
+import io.github.ayfri.kore.validation.checks.MergedPackCheck
 import io.github.ayfri.kore.validation.checks.OutdatedShapeCheck
 import io.github.ayfri.kore.validation.checks.PackMcMetaCheck
 import io.github.ayfri.kore.validation.checks.UndeclaredSymbolCheck
@@ -92,6 +93,7 @@ data class Validation(
 			InvalidJsonCheck,
 			InvalidPathCheck,
 			MacroCheck,
+			MergedPackCheck,
 			OutdatedShapeCheck,
 			PackMcMetaCheck,
 			UndeclaredSymbolCheck,
@@ -167,8 +169,9 @@ internal fun DataPack.runValidation(packFiles: PackFiles = packFiles(), mergedPa
 }
 
 private fun Validation.collect(packFiles: PackFiles, mergedPacks: List<Path> = emptyList()): List<Diagnostic> {
-	val known = (knownPacks + mergedPacks).map { readPackFiles(it, ::isValidatedFile) }
-	val index = packIndexOfFiles(packFiles.files, externalNamespaces, known)
+	val merged = mergedPacks.map { it.name to readPackFiles(it, ::isValidatedFile) }
+	val known = knownPacks.map { readPackFiles(it, ::isValidatedFile) } + merged.map { it.second }
+	val index = packIndexOfFiles(packFiles.files, externalNamespaces, known, merged)
 	val suppressed = packFiles.suppressed.mapNotNull { (path, ids) -> parsePackFilePath(path)?.let { DiagnosticLocation(it.id, it.folder) to ids } }.toMap()
 
 	return checks
