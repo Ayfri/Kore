@@ -540,6 +540,44 @@ class ValidationTests : FunSpec({
 		)
 	}
 
+	test("a macro function in the load or tick tag is an error, a plain one isn't") {
+		dataPack("v") {
+			load("boot") { addLine("\$say \$(a)") }
+			load("fine") { say("hi") }
+			tick("loop") { addLine("\$say \$(b)") }
+		}.diagnostics() shouldBe listOf(
+			"[macro] tags/function minecraft:load: `#minecraft:load` runs the macro function `v:generated_scopes/boot` without arguments, the call fails",
+			"[macro] tags/function minecraft:tick: `#minecraft:tick` runs the macro function `v:generated_scopes/loop` without arguments, the call fails",
+		)
+	}
+
+	test("a function tag called without arguments reports the macro functions it lists, nested tags and cycles included") {
+		dataPack("v") {
+			function("f") { addLine("\$say \$(a)") }
+			function("g") { addLine("\$say \$(b)") }
+			function("plain") { say("hi") }
+			functionTag("inner") { add("g", "v") }
+			functionTag("outer") {
+				add("f", "v")
+				add("plain", "v")
+				add("outer", "v", tag = true)
+				add("inner", "v", tag = true)
+			}
+			function("main") {
+				addLine("function #v:outer")
+				addLine("execute if function #v:outer run say hi")
+				addLine("function #v:outer with storage v:s")
+				addLine("function #v:outer {a:1}")
+				addLine("function #v:inner with storage v:s")
+			}
+		}.diagnostics() shouldBe listOf(
+			"[macro] function v:main, line 1: calls the macro function `v:f` of `#v:outer` without arguments, the call fails",
+			"[macro] function v:main, line 1: calls the macro function `v:g` of `#v:outer` without arguments, the call fails",
+			"[macro] function v:main, line 2: calls the macro function `v:f` of `#v:outer` without arguments, the call fails",
+			"[macro] function v:main, line 2: calls the macro function `v:g` of `#v:outer` without arguments, the call fails",
+		)
+	}
+
 	test("a function tag with a required function or tag entry that doesn't exist is an error, an optional one isn't") {
 		dataPack("v") {
 			function("ok") {}

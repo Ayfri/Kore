@@ -7,6 +7,7 @@ import io.github.ayfri.kore.utils.logicalLines
 import io.github.ayfri.kore.validation.utils.CommandSyntax
 import io.github.ayfri.kore.validation.utils.CommandTree
 import io.github.ayfri.kore.validation.utils.ParsedLine
+import io.github.ayfri.kore.validation.utils.Reference
 import io.github.ayfri.kore.validation.utils.ResourceScanner
 import io.github.ayfri.kore.validation.utils.isTag
 import io.github.ayfri.kore.validation.utils.supportedDataFormats
@@ -125,6 +126,23 @@ class PackIndex internal constructor(
 
 	/** Every id the [functions], then the [resources], call or use, once per place writing it. */
 	internal val references by lazy { located(ParsedLine::references).distinct() }
+
+	private val functionTagEntries: Map<String, List<Reference>> by lazy {
+		uses.filter { (location, _) -> location.kind == ResourceKinds.FUNCTION_TAG }.associate { (location, parsed) -> location.id to parsed.references }
+	}
+
+	/** The ids of the functions the function tag [id] runs, the tags it lists included (a cycle is followed once). */
+	internal fun functionsOfTag(id: String): Set<String> {
+		val functions = linkedSetOf<String>()
+		val seen = mutableSetOf(id)
+		val pending = ArrayDeque(listOf(id))
+
+		while (pending.isNotEmpty()) functionTagEntries[pending.removeFirst()].orEmpty().forEach { entry ->
+			if (entry.kind == ResourceKinds.FUNCTION) functions += entry.id else if (seen.add(entry.id)) pending += entry.id
+		}
+
+		return functions
+	}
 
 	/** What the [functions], then the commands of the [resources], write in a shape the targeted version no longer reads. */
 	internal val outdatedShapes by lazy { located(ParsedLine::outdatedShapes) }
