@@ -8,7 +8,6 @@ import io.github.ayfri.kore.optimization.passes.PruneEmptyFunctionsPass
 import io.github.ayfri.kore.optimization.passes.PruneUnreferencedGeneratedFunctionsPass
 import io.github.ayfri.kore.optimization.passes.ReorderSelectorArgumentsPass
 import io.github.ayfri.kore.optimization.passes.SimplifyExecuteChainsPass
-import io.github.ayfri.kore.optimization.passes.WarnUnreachableCodePass
 import io.github.ayfri.kore.utils.KoreLogger
 
 /**
@@ -44,7 +43,6 @@ data class Optimization(
 			ReorderSelectorArgumentsPass,
 			DedupeFunctionsPass(),
 			PruneUnreferencedGeneratedFunctionsPass,
-			WarnUnreachableCodePass,
 		)
 	}
 }

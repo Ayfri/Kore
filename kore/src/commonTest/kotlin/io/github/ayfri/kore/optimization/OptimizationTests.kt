@@ -24,7 +24,6 @@ import io.github.ayfri.kore.optimization.passes.PruneEmptyFunctionsPass
 import io.github.ayfri.kore.optimization.passes.ReorderSelectorArgumentsPass
 import io.github.ayfri.kore.optimization.passes.PruneUnreferencedGeneratedFunctionsPass
 import io.github.ayfri.kore.optimization.passes.SimplifyExecuteChainsPass
-import io.github.ayfri.kore.optimization.passes.WarnUnreachableCodePass
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -47,7 +46,6 @@ class OptimizationTests : FunSpec({
 				"reorder-selector-arguments",
 				"dedupe-functions",
 				"prune-unreferenced-generated-functions",
-				"warn-unreachable-code",
 			)
 		}
 	}
@@ -88,7 +86,6 @@ class OptimizationTests : FunSpec({
 				"reorder-selector-arguments",
 				"dedupe-functions",
 				"prune-unreferenced-generated-functions",
-				"warn-unreachable-code",
 				"custom",
 			)
 		}
@@ -356,29 +353,6 @@ class OptimizationTests : FunSpec({
 			}
 
 			PruneUnreferencedGeneratedFunctionsPass.run(this).changes shouldBe 1
-		}
-	}
-
-	test("lines after an unconditional return are reported") {
-		dataPack("optimization_tests") {
-			function("early_return") {
-				say("before")
-				addLine("return 1")
-				say("after")
-			}
-
-			function("conditional_return") {
-				addLine("execute if score @s obj matches 1 run return 1")
-				say("after")
-			}
-
-			function("continued_return") {
-				addLine("execute if score @s obj matches 1 run \\")
-				addLine("return 1")
-				say("after")
-			}
-
-			WarnUnreachableCodePass.run(this).changes shouldBe 1
 		}
 	}
 

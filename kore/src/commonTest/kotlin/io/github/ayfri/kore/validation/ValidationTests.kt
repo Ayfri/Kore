@@ -207,6 +207,34 @@ class ValidationTests : FunSpec({
 		Validation.validatePack(mapOf("data/v/function/main.mcfunction" to "\$say hi")) { this[MacroCheck] = Severity.OFF }.shouldBeEmpty()
 	}
 
+	test("the lines after an unconditional return are reported once, on the first of them") {
+		dataPack("v") {
+			function("early_return") {
+				say("before")
+				addLine("return 1")
+				comment("note")
+				say("after")
+				say("last")
+			}
+			function("one_line") {
+				addLine("return")
+				say("after")
+			}
+			function("conditional_return") {
+				addLine("execute if score @s obj matches 1 run return 1")
+				say("after")
+			}
+			function("continued_return") {
+				addLine("execute if score @s obj matches 1 run \\")
+				addLine("return 1")
+				say("after")
+			}
+		}.diagnostics().filter { it.startsWith("[unreachable-code]") } shouldBe listOf(
+			"[unreachable-code] function v:early_return, line 4: never runs, nor the 1 line(s) after it, as it comes after `return 1`",
+			"[unreachable-code] function v:one_line, line 2: never runs, as it comes after `return`",
+		)
+	}
+
 	test("a check is never registered twice") {
 		val validation = Validation()
 		val count = validation.checks.size
@@ -432,17 +460,17 @@ class ValidationTests : FunSpec({
 		dataPack("v") {
 			function("main") {
 				addLine("execute as @a run function v:a")
-				addLine("return run function v:b")
 				addLine("schedule function v:c 1t")
 				addLine("execute if function v:d run say hi")
 				addLine("function #v:e")
+				addLine("return run function v:b")
 			}
 		}.diagnostics() shouldBe listOf(
 			"[undefined-reference] function v:main, line 1: calls `v:a`, which the pack never defines",
-			"[undefined-reference] function v:main, line 2: calls `v:b`, which the pack never defines",
-			"[undefined-reference] function v:main, line 3: calls `v:c`, which the pack never defines",
-			"[undefined-reference] function v:main, line 4: calls `v:d`, which the pack never defines",
-			"[undefined-reference] function v:main, line 5: uses the function tag `#v:e`, which the pack never defines",
+			"[undefined-reference] function v:main, line 2: calls `v:c`, which the pack never defines",
+			"[undefined-reference] function v:main, line 3: calls `v:d`, which the pack never defines",
+			"[undefined-reference] function v:main, line 4: uses the function tag `#v:e`, which the pack never defines",
+			"[undefined-reference] function v:main, line 5: calls `v:b`, which the pack never defines",
 		)
 	}
 

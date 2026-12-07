@@ -58,7 +58,6 @@ The built-in passes run in this order, each one feeding the next:
 | [`reorder-selector-arguments`](#reorder-selector-arguments)                         | Puts the cheap selector arguments first                   | `@e[nbt={...},type=marker]` → `@e[type=marker,nbt={...}]`                              |
 | [`dedupe-functions`](#dedupe-functions)                                             | Merges functions with the same body                       | two identical functions → one, calls redirected                                        |
 | [`prune-unreferenced-generated-functions`](#prune-unreferenced-generated-functions) | Drops generated functions nothing calls anymore           | orphan `generated_scopes/...` → removed                                                |
-| [`warn-unreachable-code`](#warn-unreachable-code)                                   | Reports commands after an unconditional `return`          | a warning, the pack is unchanged                                                       |
 
 ## `prune-empty-functions`
 
@@ -156,13 +155,6 @@ other collapses in one run. Two of them calling each other are kept, since each 
 
 Every pass reading references (`prune-empty-functions`, `dedupe-functions` and this one) indexes the whole pack once,
 matching whole `namespace:path` tokens: `ns:foo` never counts as a mention of it inside `ns:foo/bar` or `xns:foo`.
-
-## `warn-unreachable-code`
-
-Reports the commands sitting after an unconditional `return` in the same function, which the game never runs. Only a
-top-level `return` ends the function for sure, so a `return` behind an `execute` chain or on a macro line is ignored.
-Nothing is removed: dead code after a `return` is almost always a mistake in the surrounding logic rather than
-something to silently drop.
 
 ## Opt-in passes
 

@@ -73,6 +73,7 @@ default, and a rule at `OFF` doesn't run, see the [opt-in rules](#opt-in-rules).
 | `undefined-reference` | yes | A function, tag, advancement, predicate, loot table, item modifier, recipe, context provider or dialog the pack never defines  |
 | `unknown-command`     | no  | A command word the game doesn't have, at the start of a line or after `run`                                                    |
 | `unknown-vanilla-id`  | no  | A `minecraft:` block, item, entity type, mob effect or tag of them the game doesn't have                                       |
+| `unreachable-code`    | yes | Commands after an unconditional `return`, which the game never runs                                                            |
 
 `undefined-reference` only checks the namespaces the pack **owns** (it defines a function or a non-tag resource there), so
 another pack, a library tag or `minecraft` is never reported.

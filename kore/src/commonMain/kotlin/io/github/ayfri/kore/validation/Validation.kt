@@ -18,6 +18,7 @@ import io.github.ayfri.kore.validation.checks.UndeclaredSymbolCheck
 import io.github.ayfri.kore.validation.checks.UndefinedReferenceCheck
 import io.github.ayfri.kore.validation.checks.UnknownCommandCheck
 import io.github.ayfri.kore.validation.checks.UnknownVanillaIdCheck
+import io.github.ayfri.kore.validation.checks.UnreachableCodeCheck
 import io.github.ayfri.kore.validation.utils.PACK_MCMETA
 import io.github.ayfri.kore.validation.utils.isValidatedFile
 import io.github.ayfri.kore.validation.utils.packIndexOfFiles
@@ -100,6 +101,7 @@ data class Validation(
 			UndefinedReferenceCheck,
 			UnknownCommandCheck,
 			UnknownVanillaIdCheck,
+			UnreachableCodeCheck,
 		)
 
 		/**
