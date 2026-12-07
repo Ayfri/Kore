@@ -140,6 +140,6 @@ teleportToSpawn("jeb_")
 - Macros aren't variables, they are just text substitutions, you can't do operations on them.
 - Macros are not type-checked.
 - A macro works in a one-command `run { }` of `execute` or `returnRun`, the `$` going at the start of the whole line
-  (`$execute as @a run say $(name)`). A `run { }` of several commands isn't possible with macros because it becomes a
+  (`$execute as @a run say $(name)`). A `run { }` of several commands with a macro line throws, because it becomes a
   generated function called without the macro arguments: call your own function with `function(name, arguments)` instead.
 - It would be very difficult and long for Kore to allow macros as any argument of commands because of the wide variety of argument types and contexts in Minecraft commands.

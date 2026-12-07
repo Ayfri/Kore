@@ -236,6 +236,10 @@ private val trailingHash = Regex("_(?=[0-9a-f]*[0-9])[0-9a-f]{4,8}$")
  * whatever its namespace.
  */
 internal fun Function.generatedRunFunction(body: List<String>): FunctionArgument {
+	require(body.none { it.trimStart().startsWith('$') }) {
+		"A `run { }` or `returnRun { }` block of several commands can't hold a macro line, as the game calls its generated function " +
+			"without arguments: call a macro function of your own with its arguments instead."
+	}
 	val caller = (this as? RunScope)?.root ?: this
 	val generatedFolder = datapack.configuration.generatedFunctionsFolder
 	val callerName = caller.name.substringAfterLast('/')

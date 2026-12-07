@@ -75,6 +75,24 @@ fun DataPack.testMacros() {
 
 		say("no macro")
 		lines.last() assertsIs "say no macro"
+
+		val severalCommands = "A `run { }` or `returnRun { }` block of several commands can't hold a macro line, as the game calls its " +
+			"generated function without arguments: call a macro function of your own with its arguments instead."
+		assertsThrows(severalCommands) {
+			execute {
+				asTarget(allEntities())
+				run {
+					say(macro("name"))
+					say("second")
+				}
+			}
+		}
+		assertsThrows(severalCommands) {
+			returnRun {
+				say(macro("name"))
+				say("second")
+			}
+		}
 	}
 
 	load {
