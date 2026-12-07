@@ -41,8 +41,8 @@ internal object ResourceScanner {
 
 		/** Reports [element] when it is an ID, or each of its elements that is one when it is a list, `#` ones being [tagKind] tags. */
 		fun ids(kind: String, element: JsonElement?, tagKind: String? = null, isRequired: Boolean = true) = strings(element).forEach {
-			if (tagKind != null && it.startsWith('#')) references += Reference(null, it.drop(1), tagKind, isRequired)
-			else if (namespacedIdToken.matches(it)) references += Reference(null, it, kind, isRequired)
+			if (tagKind != null && it.startsWith('#')) references += Reference(null, it.drop(1), tagKind, isRequired = isRequired)
+			else if (namespacedIdToken.matches(it)) references += Reference(null, it, kind, isRequired = isRequired)
 		}
 
 		val registryIds = mutableListOf<RegistryId>()

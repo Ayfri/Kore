@@ -30,8 +30,10 @@ private fun compoundKeys(arguments: String): Set<String>? {
 }
 
 /**
- * The three ways a `$(variable)` goes wrong:
+ * The ways a `$(variable)` goes wrong:
  * - a line starting with `$` is a macro line and needs at least one `$(variable)`, else the game drops the whole function,
+ * - a call of a macro function without arguments (`function`, `execute if function` or `schedule function` without a compound
+ *   or `with`) fails in game,
  * - a call of a macro function with a literal compound that lacks one of its variables does nothing in game. Calls with arguments
  *   from data (`with storage ...`) or with a macro in a key aren't checked,
  * - a `$(variable)` only expands on a line starting with `$`, anywhere else it stays as plain text in the command. It is only a
@@ -66,12 +68,17 @@ data object MacroCheck : PackCheck {
 
 			parsed.references.filter { it.kind == ResourceKinds.FUNCTION }.forEach { reference ->
 				val target = index.functionsById[reference.id] ?: return@forEach
-				val provided = reference.arguments?.let(::compoundKeys) ?: return@forEach
 				val variables = variablesByFunction.getOrPut(target.id) {
 					target.logicalLines.filter { it.text.startsWith('$') }
 						.flatMap { Macros.macroPattern.findAll(it.text).map { match -> match.value.substring(2, match.value.length - 1) } }
 						.toSet()
 				}
+				if (reference.isBare && variables.isNotEmpty()) {
+					problems += "calls the macro function `${reference.id}` without arguments, the call fails" to defaultSeverity
+					return@forEach
+				}
+
+				val provided = reference.arguments?.let(::compoundKeys) ?: return@forEach
 				val missing = (variables - provided).sorted()
 
 				if (missing.isNotEmpty()) {

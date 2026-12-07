@@ -65,7 +65,7 @@ default, and a rule at `OFF` doesn't run, see the [opt-in rules](#opt-in-rules).
 | `command-syntax`      | yes | A command the game can't parse, or a last line ending with `\`                                                                 |
 | `invalid-json`        | yes | A JSON file the game skips, trailing comma included (external packs only)                                                      |
 | `invalid-path`        | yes | A namespace or path with a character outside `a-z 0-9 _ . -` (and `/` in a path)                                               |
-| `macro`               | yes | A `$` line without `$(variable)`, or a macro function called without one of its variables                                      |
+| `macro`               | yes | A `$` line without `$(variable)`, or a macro function called without arguments or without one of its variables                 |
 | `merged-pack`         | yes | A pack given to `mergeWithPacks` whose data formats don't overlap the pack's, which Kore skips                                  |
 | `outdated-shape`      | yes | SNBT written in a shape older versions read: an inline modifier or predicate without `type`, an entity block state with `Name` |
 | `pack-mcmeta`         | yes | A `pack.mcmeta` the game can't read, or a decimal format it truncates (a warning in every mode)                                 |

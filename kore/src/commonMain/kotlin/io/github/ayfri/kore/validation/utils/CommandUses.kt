@@ -21,9 +21,16 @@ internal data class Symbol(val kind: SymbolKind, val name: String?, val isDeclar
  * the call is inside a `run_command` action
  * @property id the id called or used, without the `#` of a tag
  * @property kind the data folder of [id], as [io.github.ayfri.kore.validation.PackIndex.isDefined] takes it
+ * @property isBare `true` for a function call given neither a compound nor `with`, which runs a macro function without arguments
  * @property isRequired `false` for a tag entry the game skips when it doesn't exist
  */
-internal data class Reference(val arguments: String?, val id: String, val kind: String, val isRequired: Boolean = true)
+internal data class Reference(
+	val arguments: String?,
+	val id: String,
+	val kind: String,
+	val isBare: Boolean = false,
+	val isRequired: Boolean = true,
+)
 
 /**
  * What a command line says, read from the arguments of the way [CommandSyntax] read it.
@@ -133,8 +140,8 @@ internal fun readUses(parts: List<CommandPart>, isMacro: Boolean, parse: (String
 	var isRemoval = false
 	var isStored = false
 
-	fun reference(kind: String, id: String, arguments: String? = null) {
-		if (namespacedIdToken.matches(id)) references += Reference(arguments, id, kind)
+	fun reference(kind: String, id: String, arguments: String? = null, isBare: Boolean = false) {
+		if (namespacedIdToken.matches(id)) references += Reference(arguments, id, kind, isBare)
 	}
 
 	fun registry(kind: String, word: String) {
@@ -194,11 +201,16 @@ internal fun readUses(parts: List<CommandPart>, isMacro: Boolean, parse: (String
 		val before = parts.getOrNull(index - 1)?.takeIf { it.parser == null }?.text
 
 		when (parser) {
-			"minecraft:function" -> reference(
-				if (text.startsWith('#')) ResourceKinds.FUNCTION_TAG else ResourceKinds.FUNCTION,
-				text.removePrefix("#"),
-				parts.getOrNull(index + 1)?.takeIf { it.parser == "minecraft:nbt_compound_tag" }?.text,
-			)
+			"minecraft:function" -> {
+				val next = parts.getOrNull(index + 1)
+				val arguments = next?.takeIf { it.parser == "minecraft:nbt_compound_tag" }?.text
+				reference(
+					if (text.startsWith('#')) ResourceKinds.FUNCTION_TAG else ResourceKinds.FUNCTION,
+					text.removePrefix("#"),
+					arguments,
+					isBare = arguments == null && next?.text != "with",
+				)
+			}
 
 			"minecraft:nbt_path" -> if (head.startsWith("data ") && (text == "data" || text.startsWith("data."))) isStored = true
 			"minecraft:objective" -> symbol(SymbolKind.OBJECTIVE, text)

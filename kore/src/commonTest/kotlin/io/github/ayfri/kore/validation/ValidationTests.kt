@@ -520,6 +520,26 @@ class ValidationTests : FunSpec({
 		)
 	}
 
+	test("a macro function called without arguments is an error, a plain function isn't") {
+		dataPack("v") {
+			function("f") { addLine("\$say \$(a)") }
+			function("plain") { say("hi") }
+			function("main") {
+				addLine("function v:f")
+				addLine("execute if function v:f run say hi")
+				addLine("schedule function v:f 1t")
+				addLine("function v:f with storage v:s")
+				addLine("function v:plain")
+				addLine("""tellraw @a {"text":"x","click_event":{"action":"run_command","command":"/function v:f"}}""")
+			}
+		}.diagnostics() shouldBe listOf(
+			"[macro] function v:main, line 1: calls the macro function `v:f` without arguments, the call fails",
+			"[macro] function v:main, line 2: calls the macro function `v:f` without arguments, the call fails",
+			"[macro] function v:main, line 3: calls the macro function `v:f` without arguments, the call fails",
+			"[macro] function v:main, line 6: calls the macro function `v:f` without arguments, the call fails",
+		)
+	}
+
 	test("a function tag with a required function or tag entry that doesn't exist is an error, an optional one isn't") {
 		dataPack("v") {
 			function("ok") {}
