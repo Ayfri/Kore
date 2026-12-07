@@ -5,7 +5,7 @@ nav-title: Inventory Manager
 description: Listen to slot events and control player or block containers in Minecraft with Kore's Inventory Manager, keeping slots filled or cleared.
 keywords: minecraft, datapack, kore, inventory, container, slots, events, gui
 date-created: 2025-08-11
-date-modified: 2026-11-11
+date-modified: 2026-12-07
 routeOverride: /docs/helpers/inventory-manager
 ---
 
@@ -102,6 +102,7 @@ inventoryManager(chestPos) {
   - Helpers inside the scope:
       - `setItemInSlot()` - Put back the expected item into the slot.
       - `clearAllItemsNotInSlot([targets])` - Clear all other slots.
+      - On an entity container, both target `@s` in `onTake` and `duringTake`, which run as the tracked entity.
       - `killAllItemsNotInSlot()` - Remove dropped items that don't belong to this slot.
 - `generateSlotsListeners()` - Emits the `load`/`tick` functions and scoreboard wiring for all registered listeners.
 - `setBlock(block)` - When the container is a position, place a block (e.g., a chest) before managing its contents.

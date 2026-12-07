@@ -43,6 +43,10 @@ data class SlotEventListener(
 	var randomTag = "${container.asString()}#${slot.asIndex()}".hashCode().toUInt().toString(16)
 	internal var onTick: (Function.() -> Unit)? = null
 	internal var onTickFunction: FunctionArgument? = null
+	private var buildingEvent = false
+
+	/** The entity the manager runs `execute as` for each event handler of an entity container, so `@s` there, else [container]. */
+	private val target: ContainerArgument get() = if (buildingEvent && container is EntityArgument) self() else container
 
 	val randomTagNbt
 		get() = nbt {
@@ -72,39 +76,59 @@ data class SlotEventListener(
 	fun duringTake(block: Function.() -> Unit) = event(SlotEventType.DURING_TAKEN, block)
 
 	context(dp: DataPack)
-	fun event(type: SlotEventType, block: Function.() -> Unit) =
-		events.add(SlotEvent(dp.hashedGeneratedFunction("${type.name.lowercase()}_event", block = block), type))
+	fun event(type: SlotEventType, block: Function.() -> Unit) = events.add(
+		SlotEvent(
+			dp.hashedGeneratedFunction("${type.name.lowercase()}_event") {
+				buildingEvent = true
+				try {
+					block()
+				} finally {
+					buildingEvent = false
+				}
+			},
+			type,
+		)
+	)
 
 	context(dp: DataPack)
 	fun onTake(block: Function.() -> Unit) = event(SlotEventType.WHEN_TAKEN, block)
 
+	/**
+	 * Clears the other slots of [fromContainer], this listener's [container] by default, which is `@s` inside an event handler of
+	 * an entity container. Only the listener's own container keeps its slot.
+	 */
 	context(fn: Function)
-	fun clearAllItemsNotInSlot(fromContainer: ContainerArgument = container) = when (fromContainer) {
-		is EntityArgument -> fn.items {
-			fun executeIfItem(index: Int) = fn.execute {
-				ifCondition {
-					items(fromContainer, ItemSlotType.fromIndex(index, true), taggedItemPredicate)
+	fun clearAllItemsNotInSlot(fromContainer: ContainerArgument? = null) {
+		val cleared = fromContainer ?: target
+		val keepsSlot = fromContainer == null || fromContainer == container
+
+		when (cleared) {
+			is EntityArgument -> fn.items {
+				fun executeIfItem(index: Int) = fn.execute {
+					ifCondition {
+						items(cleared, ItemSlotType.fromIndex(index, true), taggedItemPredicate)
+					}
+
+					run {
+						items.replace(cleared, ItemSlotType.fromIndex(index, true), Items.AIR)
+					}
 				}
 
-				run {
-					items.replace(fromContainer, ItemSlotType.fromIndex(index, true), Items.AIR)
+				repeat(36) {
+					if (keepsSlot && it == slot.asIndex()) return@repeat
+					executeIfItem(it)
 				}
+				executeIfItem(-106)
 			}
 
-			repeat(36) {
-				if (fromContainer == container && it == slot.asIndex()) return@repeat
-				executeIfItem(it)
+			is Vec3 -> fn.data(cleared) {
+				val itemNbt = ",components:{custom_data:$randomTagNbt}"
+				(0..CONTAINER.endInclusive).filter { !keepsSlot || it != slot.asIndex() }
+					.map { remove("Items[{Slot:${it}b$itemNbt}]") }.last()
 			}
-			executeIfItem(-106)
-		}
 
-		is Vec3 -> fn.data(fromContainer) {
-			val itemNbt = ",components:{custom_data:$randomTagNbt}"
-			(0..CONTAINER.endInclusive).filter { fromContainer != container || it != slot.asIndex() }
-				.map { remove("Items[{Slot:${it}b$itemNbt}]") }.last()
+			else -> error("Unsupported container type: $cleared")
 		}
-
-		else -> error("Unsupported container type: $fromContainer")
 	}
 
 	context(fn: Function)
@@ -114,8 +138,9 @@ data class SlotEventListener(
 		run { kill(self()) }
 	}
 
+	/** Puts the item back in [slot] of the listener's [container], which is `@s` inside an event handler of an entity container. */
 	context(fn: Function)
-	fun setItemInSlot() = fn.items.replace(container, slot, item)
+	fun setItemInSlot() = fn.items.replace(target, slot, item)
 }
 
 fun InventoryManager<*>.slotEvent(

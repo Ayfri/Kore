@@ -37,6 +37,7 @@ import io.github.ayfri.kore.arguments.types.resources.FunctionArgument
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 
 fun Function.inventoryManagerTests() {
 	val inventoryManager = inventoryManager(vec3(0, 0, 0))
@@ -222,6 +223,59 @@ class InventoryManagerTests : FunSpec({
 			tick shouldContain "execute if items entity @p hotbar.1 $tagged run item replace entity @p hotbar.1 with minecraft:air"
 			tick shouldContain "execute if items entity @p weapon.offhand $tagged run item replace entity @p weapon.offhand with minecraft:air"
 			(tick.any { "hotbar.0 " in it && it.startsWith("execute if items") }) shouldBe false
+		}
+	}
+
+	test("setItemInSlot and clearAllItemsNotInSlot target the tracked entity inside an entity container's event handlers only") {
+		dataPack("helpers_tests") {
+			inventoryManager(nearestPlayer()) {
+				slotEvent(HOTBAR[0], Items.NETHER_STAR) {
+					duringTake {
+						setItemInSlot()
+						clearAllItemsNotInSlot()
+					}
+					onTake {
+						clearAllItemsNotInSlot(allPlayers())
+					}
+					onTick {
+						setItemInSlot()
+						clearAllItemsNotInSlot()
+					}
+				}
+			}
+
+			val tagged = "*[custom_data~{slot_event_listener:\"1ec09d\"}]"
+			val during = generatedFunctions.first { it.name.startsWith("during_taken_event_") }.lines
+			val taken = generatedFunctions.first { it.name.startsWith("when_taken_event_") }.lines
+			val tick = generatedFunctions.first { it.name.endsWith("tick_inventory_manager_0") }.lines
+
+			during.first { it.startsWith("item replace") } shouldStartWith "item replace entity @s hotbar.0 with minecraft:nether_star"
+			during shouldContain "execute if items entity @s hotbar.1 $tagged run item replace entity @s hotbar.1 with minecraft:air"
+			during shouldContain "execute if items entity @s weapon.offhand $tagged run item replace entity @s weapon.offhand with minecraft:air"
+			during.none { "hotbar.0 $tagged" in it } shouldBe true
+
+			taken shouldContain "execute if items entity @a hotbar.0 $tagged run item replace entity @a hotbar.0 with minecraft:air"
+
+			tick.first { it.startsWith("item replace") } shouldStartWith "item replace entity @p hotbar.0 with minecraft:nether_star"
+			tick shouldContain "execute if items entity @p hotbar.1 $tagged run item replace entity @p hotbar.1 with minecraft:air"
+		}
+	}
+
+	test("setItemInSlot and clearAllItemsNotInSlot keep the position of a block container inside its event handlers") {
+		dataPack("helpers_tests") {
+			inventoryManager(vec3(0, -59, 0)) {
+				slotEvent(CONTAINER[0], Items.DIAMOND_SWORD) {
+					duringTake {
+						setItemInSlot()
+						clearAllItemsNotInSlot()
+					}
+				}
+			}
+
+			val during = generatedFunctions.first { it.name.startsWith("during_taken_event_") }.lines
+			during.first() shouldStartWith "item replace block 0 -59 0 container.0 with minecraft:diamond_sword"
+			during.drop(1).all { it.startsWith("data remove block 0 -59 0 Items[{Slot:") } shouldBe true
+			during.size shouldBe 54
 		}
 	}
 
