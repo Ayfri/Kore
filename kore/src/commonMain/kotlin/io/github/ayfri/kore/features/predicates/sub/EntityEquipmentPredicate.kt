@@ -1,6 +1,6 @@
 package io.github.ayfri.kore.features.predicates.sub
 
-import kotlinx.serialization.SerialName
+import io.github.ayfri.kore.serializers.JsonSerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -15,9 +15,9 @@ data class EntityEquipmentPredicate(
 	var feet: ItemStackPredicate? = null,
 	var head: ItemStackPredicate? = null,
 	var legs: ItemStackPredicate? = null,
-	@SerialName("mainhand")
+	@JsonSerialName("mainhand")
 	var mainHand: ItemStackPredicate? = null,
-	@SerialName("offhand")
+	@JsonSerialName("offhand")
 	var offHand: ItemStackPredicate? = null,
 	var saddle: ItemStackPredicate? = null,
 )
