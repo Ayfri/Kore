@@ -2,7 +2,6 @@ package io.github.ayfri.kore.pack
 
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.arguments.chatcomponents.ChatComponents
-import io.github.ayfri.kore.utils.KoreLogger.warn
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -27,12 +26,6 @@ sealed interface PackFormatRange {
 
 	/** Returns `true` if [minFormat] is below the legacy threshold (data pack < 82, resource pack < 65). */
 	fun supportsOldVersions() = minFormat < packFormat(if (isResourcePack) 65 else 82)
-}
-
-/** Warns about a decimal [PackFormatRange.minFormat] or [PackFormatRange.maxFormat], [location] naming the overlay. */
-private fun PackFormatRange.warnDecimalFormats(location: String = "") {
-	if (minFormat is PackFormatDecimal) warn("minFormat (${minFormat.asFormatString()})$location cannot be a decimal")
-	if (maxFormat is PackFormatDecimal) warn("maxFormat (${maxFormat.asFormatString()})$location cannot be a decimal")
 }
 
 /**
@@ -62,31 +55,12 @@ data class PackSection(
 	@Transient
 	override var isResourcePack: Boolean = false
 
-	init {
-		if (minFormat.toComparable(isMax = false) > maxFormat.toComparable(isMax = true)) {
-			warn("minFormat (${minFormat.asFormatString()}) is greater than maxFormat (${maxFormat.asFormatString()})")
-		}
-		warnDecimalFormats()
-		@Suppress("DEPRECATION_ERROR")
-		packFormat?.let {
-			if (!it.overlaps(minFormat, maxFormat)) {
-				warn("packFormat (${it.asFormatString()}) is outside the range [${minFormat.asFormatString()}, ${maxFormat.asFormatString()}]")
-			}
-			if (it !is PackFormatMajor) {
-				warn("packFormat (${it.asFormatString()}) must be a plain integer, not a [major, minor] array or a decimal")
-			}
-		}
-	}
-
 	@Deprecated(
 		"Set `minFormat` and `maxFormat` instead, Kore writes `supported_formats` from them. Removed in the Kore releases for Minecraft 26.4 and later, 2.29 is the last version with it.",
 		level = DeprecationLevel.ERROR,
 	)
 	@Suppress("DEPRECATION_ERROR")
 	fun supportedFormats(range: IntRange) {
-		if (range.isEmpty()) {
-			warn("supportedFormats range is empty")
-		}
 		supportedFormats = SupportedFormats(
 			minInclusive = range.first,
 			maxInclusive = range.last
@@ -99,9 +73,6 @@ data class PackSection(
 	)
 	@Suppress("DEPRECATION_ERROR")
 	fun supportedFormats(min: Int, max: Int? = null) {
-		if (max != null && min > max) {
-			warn("supportedFormats min ($min) is greater than max ($max)")
-		}
 		supportedFormats = if (max == null || min == max) {
 			SupportedFormats(number = min)
 		} else {
@@ -264,17 +235,6 @@ data class PackOverlayEntry(
 ) : PackFormatRange {
 	@Transient
 	override var isResourcePack: Boolean = false
-
-	init {
-		warnDecimalFormats(" in overlay '$directory'")
-	}
-
-	/** Warns if this overlay's format range is outside [pack]'s declared range. */
-	fun validateAgainst(pack: PackSection) {
-		if (minFormat < pack.minFormat || maxFormat.toComparable(isMax = true) > pack.maxFormat.toComparable(isMax = true)) {
-			warn("Overlay entry '$directory' range [${minFormat.asFormatString()}, ${maxFormat.asFormatString()}] is outside pack range [${pack.minFormat.asFormatString()}, ${pack.maxFormat.asFormatString()}]")
-		}
-	}
 
 	companion object {
 		/** Serializes an entry on its own, [PackOverlays] also writing `formats` when only another entry needs it. */

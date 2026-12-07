@@ -51,6 +51,19 @@ class PackMcMetaTests : FunSpec({
 		).forEach { messages(it) shouldBe listOf("has a trailing comma or a comment, $IGNORED") }
 	}
 
+	test("a decimal format of the pack or of an overlay is a warning, even in the error mode") {
+		val content = """{"pack":{"description":"x","min_format":94.1,"max_format":95},"overlays":{"entries":[{"directory":"a","min_format":95.5,"max_format":95}]}}"""
+
+		Validation.validatePack(mapOf("pack.mcmeta" to content)) {
+			checks.clear()
+			checks += PackMcMetaCheck
+			mode = Severity.ERROR
+		}.map { it.severity to it.message } shouldBe listOf(
+			Severity.WARNING to "has a decimal `min_format`, which the game reads as `94`, write `[94, minor]` for a minor version",
+			Severity.WARNING to "has a decimal `min_format` in the overlay `a`, which the game reads as `95`, write `[95, minor]` for a minor version",
+		)
+	}
+
 	test("nothing after the first object is read, like in the game") {
 		listOf(" // made by me", "\n/* } */\n", ",", "}").forEach {
 			messages("""{"pack":{"description":"} /* \" {",$NEW}}$it""").shouldBeEmpty()
@@ -76,7 +89,7 @@ class PackMcMetaTests : FunSpec({
 			""""min_format":82,"max_format":121""",
 			""""min_format":[82],"max_format":[121,0]""",
 			""""min_format":[82,5],"max_format":82""",
-			""""min_format":[82,0,7],"max_format":121.5""",
+			""""min_format":[82,0,7],"max_format":121""",
 			""""min_format":48,"max_format":121,"pack_format":48,"supported_formats":[48,121]""",
 			""""pack_format":48""",
 			""""pack_format":48,"supported_formats":[48,81]""",

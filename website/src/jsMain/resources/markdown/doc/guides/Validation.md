@@ -68,7 +68,7 @@ default, and a rule at `OFF` doesn't run, see the [opt-in rules](#opt-in-rules).
 | `macro`               | yes | A `$` line without `$(variable)`, or a macro function called without one of its variables                                      |
 | `merged-pack`         | yes | A pack given to `mergeWithPacks` whose data formats don't overlap the pack's, which Kore skips                                  |
 | `outdated-shape`      | yes | SNBT written in a shape older versions read: an inline modifier or predicate without `type`, an entity block state with `Name` |
-| `pack-mcmeta`         | yes | A `pack.mcmeta` the game can't read                                                                                            |
+| `pack-mcmeta`         | yes | A `pack.mcmeta` the game can't read, or a decimal format it truncates (a warning in every mode)                                 |
 | `undeclared-symbol`   | yes | A scoreboard objective, team or bossbar that is used and never created                                                         |
 | `undefined-reference` | yes | A function, tag, advancement, predicate, loot table, item modifier, recipe, context provider or dialog the pack never defines  |
 | `unknown-command`     | no  | A command word the game doesn't have, at the start of a line or after `run`                                                    |

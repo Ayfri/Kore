@@ -3,9 +3,7 @@ package io.github.ayfri.kore.pack
 import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.assertions.assertsIsJson
-import io.github.ayfri.kore.utils.KoreLogger
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -31,37 +29,8 @@ fun packFormatTests() {
 	testPackFormatAsFormatString()
 	testPackFormatComparison()
 	testPackSectionCompatibility()
-	testPackSectionValidation()
 	testSupportedFormatsSerialization()
 	testPackSectionConditionalFields()
-}
-
-private fun testPackSectionValidation() {
-	// min > max
-	PackSection(
-		description = textComponent("Test"),
-		minFormat = packFormat(15),
-		maxFormat = packFormat(10)
-	)
-
-	// Decimal min/max
-	PackSection(
-		description = textComponent("Test"),
-		minFormat = packFormat(94.1),
-		maxFormat = packFormat(95)
-	)
-
-	// Overlay outside range
-	val section = PackSection(
-		description = textComponent("Test"),
-		minFormat = packFormat(10),
-		maxFormat = packFormat(15)
-	)
-	val overlay = PackOverlayEntry("dir", packFormat(5), packFormat(20))
-	overlay.validateAgainst(section)
-
-	// Overlay decimal
-	PackOverlayEntry("dir", packFormat(94.1), packFormat(95))
 }
 
 private fun testSupportedFormatsSerialization() {
@@ -257,18 +226,6 @@ private fun testPackFormatSerializationDecimal() {
 	json.encodeToString(PackFormat.serializer(), format) assertsIsJson "94.1"
 }
 
-private fun warningsOf(block: () -> Unit): List<String> {
-	val warnings = mutableListOf<String>()
-	val previousHandler = KoreLogger.handler
-	try {
-		KoreLogger.handler = { _, message -> warnings += message }
-		block()
-	} finally {
-		KoreLogger.handler = previousHandler
-	}
-	return warnings
-}
-
 private fun section(min: PackFormat, max: PackFormat) = PackSection(textComponent("x"), min, max)
 
 class PackFormatTests : FunSpec({
@@ -300,17 +257,5 @@ class PackFormatTests : FunSpec({
 	test("the pack_format derived from a [major, minor] minimum is its major") {
 		val written = json.encodeToString(PackSection.serializer(), section(packFormat(48, 2), packFormat(121)))
 		Json.parseToJsonElement(written).jsonObject["pack_format"] shouldBe JsonPrimitive(48)
-	}
-
-	test("a bare major maximum covers all its minors in the range warnings") {
-		warningsOf {
-			section(packFormat(82, 5), packFormat(82))
-			PackOverlayEntry("a", packFormat(82), packFormat(82, 7)).validateAgainst(section(packFormat(82), packFormat(82)))
-		}.shouldBeEmpty()
-		warningsOf { section(packFormat(83), packFormat(82)) } shouldBe listOf("minFormat (83) is greater than maxFormat (82)")
-
-		val pack = section(packFormat(82), packFormat(82, 5))
-		warningsOf { PackOverlayEntry("a", packFormat(82), packFormat(82)).validateAgainst(pack) } shouldBe
-			listOf("Overlay entry 'a' range [82, 82] is outside pack range [82, 82.5]")
 	}
 })
