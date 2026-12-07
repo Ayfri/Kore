@@ -3,14 +3,20 @@ package io.github.ayfri.kore.generation
 import io.github.ayfri.kore.DataPack
 import io.github.ayfri.kore.utils.TemporaryFiles
 import io.github.ayfri.kore.utils.absolute
+import io.github.ayfri.kore.utils.deleteRecursively
 import io.github.ayfri.kore.utils.resolveSafe
 import kotlinx.io.files.Path
 
 abstract class DataPackGenerationCommonOptions {
 	open var mergeWithPacks: List<Path> = emptyList()
 
-	/** Directories created only for this generation (unzipped or pre-generated packs), deleted once merging is done. */
+	/** Directories created only for this generation (unzipped or pre-generated packs), deleted once it ends, even on failure. */
 	internal val temporaryPaths = mutableListOf<Path>()
+
+	internal fun deleteTemporaryPaths() {
+		temporaryPaths.forEach { it.deleteRecursively() }
+		temporaryPaths.clear()
+	}
 }
 
 data class DataPackGenerationOptions(
@@ -37,8 +43,14 @@ fun DataPackGenerationOptions.mergeWithPacks(vararg packs: DataPack) {
 		val previousPath = it.path
 		val tempPath = TemporaryFiles.createTempDirectory("datapack_${it.name}").also(temporaryPaths::add)
 		it.path = tempPath
-		it.generate()
-		it.path = previousPath
+		try {
+			it.generate()
+		} catch (exception: Throwable) {
+			deleteTemporaryPaths()
+			throw exception
+		} finally {
+			it.path = previousPath
+		}
 		tempPath.resolveSafe(it.folderName ?: it.name).absolute()
 	}.toTypedArray())
 }

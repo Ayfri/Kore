@@ -399,8 +399,9 @@ dataPack("my_datapack") {
 }
 ```
 
-A path to a zip is treated as a datapack and merged too: Kore unzips it into a temporary directory, merges the
-extracted files with the generated datapack, then deletes that directory once merging is done.
+A path to a zip is treated as a datapack and merged too: Kore unzips it into a temporary directory and merges the
+extracted files with the generated datapack. A `DataPack` given to `mergeWithPacks` is generated into a temporary
+directory the same way. Both are deleted once generation ends, even when it fails.
 
 #### Pack format compatibility
 

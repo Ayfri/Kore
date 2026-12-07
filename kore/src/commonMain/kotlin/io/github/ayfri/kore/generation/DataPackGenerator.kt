@@ -60,7 +60,13 @@ class DataPackGenerator(
 	 * Generates the datapack. Returns the built archive bytes for [DatapackGenerationMode.JAR]/`.ZIP`
 	 * (also written to [outputPath] as a side effect on JVM/Node.js), or `null` for [DatapackGenerationMode.FOLDER].
 	 */
-	suspend fun generate(): ByteArray? {
+	suspend fun generate(): ByteArray? = try {
+		generatePack()
+	} finally {
+		options.deleteTemporaryPaths()
+	}
+
+	private suspend fun generatePack(): ByteArray? {
 		if (datapack.generated) {
 			warn("Trying to generate the already generated datapack '${datapack.name}' in $dataPackPath.")
 			return null
@@ -83,12 +89,7 @@ class DataPackGenerator(
 			writeFile(path, content)
 		}
 
-		if (options.mergeWithPacks.isNotEmpty()) try {
-			mergeWithOtherPacks()
-		} finally {
-			options.temporaryPaths.forEach { it.deleteRecursively() }
-			options.temporaryPaths.clear()
-		}
+		if (options.mergeWithPacks.isNotEmpty()) mergeWithOtherPacks()
 
 		val bytes = archive?.toByteArray()
 		if (bytes != null) {

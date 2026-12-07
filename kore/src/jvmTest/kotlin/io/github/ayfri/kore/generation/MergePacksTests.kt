@@ -57,6 +57,9 @@ class MergePacksTests : FunSpec({
 
 	test("a merged pack counts as defined what it adds, the rest is still checked") {
 		fun other() = dataPack("ref_other") { function("x", namespace = "ref_merged") { say("x") } }
+		val tempDirectory = File(System.getProperty("java.io.tmpdir"))
+		fun otherPackCopies() = tempDirectory.list { _, name -> name.startsWith("datapack_ref_other") }.orEmpty().toSet()
+		val copiesBefore = otherPackCopies()
 
 		dataPack("ref_merged") {
 			path(File(root, "ref_merged").absolutePath)
@@ -71,6 +74,7 @@ class MergePacksTests : FunSpec({
 				function("main") { function("missing") }
 			}.generate { mergeWithPacks(other()) }
 		}.diagnostics.size shouldBe 1
+		otherPackCopies() shouldBe copiesBefore
 
 		shouldThrow<PackValidationException> {
 			dataPack("ref_alone") {
@@ -79,6 +83,22 @@ class MergePacksTests : FunSpec({
 			}.generate()
 		}.diagnostics.size shouldBe 1
 		File(root, "ref_alone/ref_alone").exists() shouldBe false
+	}
+
+	test("a merged pack failing its own generation leaves no copy behind and keeps its path") {
+		val tempDirectory = File(System.getProperty("java.io.tmpdir"))
+		fun brokenPackCopies() = tempDirectory.list { _, name -> name.startsWith("datapack_broken_other") }.orEmpty().toSet()
+		val copiesBefore = brokenPackCopies()
+		val broken = dataPack("broken_other") {
+			path(File(root, "broken_other").absolutePath)
+			function("main") { function("missing") }
+		}
+
+		shouldThrow<PackValidationException> {
+			dataPack("broken_main") { path(File(root, "broken_main").absolutePath) }.generate { mergeWithPacks(broken) }
+		}
+		brokenPackCopies() shouldBe copiesBefore
+		broken.path.toString() shouldBe File(root, "broken_other").absolutePath
 	}
 
 	test("merging a pack that doesn't exist fails before anything is written") {
