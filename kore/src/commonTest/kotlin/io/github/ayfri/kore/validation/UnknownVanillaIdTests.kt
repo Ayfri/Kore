@@ -106,6 +106,16 @@ class UnknownVanillaIdTests : FunSpec({
 		)
 	}
 
+	test("the commands of run_command actions in JSON resources are read") {
+		unknown(
+			files = mapOf(
+				"data/v/dialog/a.json" to """
+					{"type":"minecraft:notice","title":"t","action":{"label":"l","action":{"type":"minecraft:run_command","command":"give @s minecraft:diamnd"}}}
+				""".trimIndent(),
+			)
+		) shouldBe listOf("dialog v:a " + missing("item", "minecraft:diamnd", ", did you mean `minecraft:diamond`?"))
+	}
+
 	test("a pack made for other data formats isn't checked") {
 		unknown("give @s minecraft:nothing", mapOf("pack.mcmeta" to """{"pack":{"pack_format":4,"description":""}}""")).shouldBeEmpty()
 	}

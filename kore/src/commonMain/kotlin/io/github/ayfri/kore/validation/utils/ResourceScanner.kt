@@ -78,6 +78,7 @@ internal object ResourceScanner {
 			runCommand(json)?.let(parse)?.let { command ->
 				outdated += command.outdatedShapes
 				references += command.references
+				registryIds += command.registryIds
 				symbols += command.symbols
 			}
 

@@ -153,7 +153,7 @@ function("main") {
 
 Fix the word, or keep `unknown-command` off on a modded server (`# kore:ignore unknown-command` silences one line).
 `unknown-vanilla-id` reads an id only where the registry is certain: `setblock`, `give`, `summon`, selector types, tags,
-loot tables and recipes.
+loot tables, recipes and the commands of `run_command` actions.
 
 ## Settings
 
