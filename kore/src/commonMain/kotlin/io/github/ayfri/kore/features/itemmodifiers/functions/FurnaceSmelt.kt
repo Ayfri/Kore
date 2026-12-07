@@ -10,9 +10,15 @@ import kotlinx.serialization.Serializable
  *
  * Docs: https://kore.ayfri.com/docs/data-driven/item-modifiers
  * See also: https://minecraft.wiki/w/Item_modifier
+ *
+ * @property useInputCount whether the result keeps the count of the input stack, `true` in the game when omitted, `false` giving one
+ * recipe result
  */
 @Serializable
-data class FurnaceSmelt(override var condition: PredicateCondition? = null) : ItemFunction()
+data class FurnaceSmelt(
+	override var condition: PredicateCondition? = null,
+	var useInputCount: Boolean? = null,
+) : ItemFunction()
 
 /** Add a `furnace_smelt` step. */
 fun ItemModifier.furnaceSmelt(block: FurnaceSmelt.() -> Unit = {}) {

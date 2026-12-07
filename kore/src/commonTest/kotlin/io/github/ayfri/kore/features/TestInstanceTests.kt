@@ -63,6 +63,7 @@ fun DataPack.testInstanceTests() {
 			function("io.ayfri.kore.mod.MyMod::my_function")
 			manualOnly = true
 			maxAttempts = 5
+			padding = 4
 			required = true
 			requiredSuccesses = 3
 			clockwise90()
@@ -77,6 +78,7 @@ fun DataPack.testInstanceTests() {
 				"manual_only": true,
 				"max_attempts": 5,
 				"max_ticks": 200,
+				"padding": 4,
 				"required": true,
 				"required_successes": 3,
 				"rotation": "clockwise_90",

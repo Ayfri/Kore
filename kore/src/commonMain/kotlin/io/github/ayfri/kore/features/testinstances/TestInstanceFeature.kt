@@ -45,6 +45,7 @@ data class TestInstanceFeature(
  * @param function Optional fully qualified Java method reference for function-based tests (e.g., "com.example.MyMod::myTest")
  * @param manualOnly Whether the test should only run when manually triggered (not in automated runs)
  * @param maxAttempts Maximum number of test attempts for retry logic
+ * @param padding Blocks of free space kept around the structure, from 0 to 128
  * @param required Whether this test is required to pass for the test suite to succeed
  * @param requiredSuccesses Number of successful runs needed out of maxAttempts
  * @param rotation Optional rotation for the test structure (useful for testing directional functionality)
@@ -63,6 +64,7 @@ fun DataPack.testInstance(
 	function: String? = null,
 	manualOnly: Boolean? = null,
 	maxAttempts: Int? = null,
+	padding: Int? = null,
 	required: Boolean? = null,
 	requiredSuccesses: Int? = null,
 	rotation: StructureRotation? = null,
@@ -79,6 +81,7 @@ fun DataPack.testInstance(
 			manualOnly = manualOnly,
 			maxAttempts = maxAttempts,
 			maxTicks = maxTicks,
+			padding = padding,
 			required = required,
 			requiredSuccesses = requiredSuccesses,
 			rotation = rotation,

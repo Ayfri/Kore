@@ -523,11 +523,12 @@ fun itemComponentsTests() {
 
 	val kineticWeaponTest = stoneSword {
 		kineticWeapon {
+			contactCooldownTicks = 5
 			damageMultiplier = 2.0f
 			dismountConditions(maxDurationTicks = 100, minSpeed = 0.5f)
 		}
 	}
-	kineticWeaponTest.asString() assertsIs """minecraft:stone_sword[kinetic_weapon={damage_multiplier:2.0f,dismount_conditions:{max_duration_ticks:100,min_speed:0.5f}}]"""
+	kineticWeaponTest.asString() assertsIs """minecraft:stone_sword[kinetic_weapon={contact_cooldown_ticks:5,damage_multiplier:2.0f,dismount_conditions:{max_duration_ticks:100,min_speed:0.5f}}]"""
 
 	val itemModelTest = stone {
 		itemModel(Models.Item.BAMBOO_SIGN)

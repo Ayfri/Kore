@@ -801,11 +801,15 @@ itemModifier("fortune") {
 
 #### furnaceSmelt
 
-Smelt the item as if in a furnace:
+Smelt the item as if in a furnace, the whole stack by default:
 
 ```kotlin
 itemModifier("auto_smelt") {
 	furnaceSmelt()
+}
+
+itemModifier("smelt_one") {
+	furnaceSmelt { useInputCount = false } // a single recipe result, whatever the stack size
 }
 ```
 

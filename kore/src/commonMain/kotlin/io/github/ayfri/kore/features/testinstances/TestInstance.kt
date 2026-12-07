@@ -26,6 +26,7 @@ import kotlinx.serialization.Serializable
  * @param manualOnly Whether this test should only be run when manually triggered
  * @param maxAttempts Maximum number of attempts before the test fails (for retry logic)
  * @param maxTicks Maximum number of game ticks the test can run before timing out
+ * @param padding Blocks of free space kept around the structure, from 0 to 128
  * @param required Whether this test is required to pass for the test suite to succeed
  * @param requiredSuccesses Number of successful runs required out of maxAttempts
  * @param rotation Optional rotation to apply to the test structure (0°, 90°, 180°, 270°)
@@ -42,6 +43,7 @@ data class TestInstance(
 	val manualOnly: Boolean? = null,
 	val maxAttempts: Int? = null,
 	val maxTicks: Int,
+	val padding: Int? = null,
 	val required: Boolean? = null,
 	val requiredSuccesses: Int? = null,
 	val rotation: StructureRotation? = null,

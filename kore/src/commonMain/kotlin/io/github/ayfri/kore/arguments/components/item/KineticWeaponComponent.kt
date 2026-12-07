@@ -22,6 +22,7 @@ data class KineticWeaponEffectCondition(
  */
 @Serializable
 data class KineticWeaponComponent(
+	var contactCooldownTicks: Int? = null,
 	var damageConditions: KineticWeaponEffectCondition? = null,
 	var damageMultiplier: Float? = null,
 	var delayTicks: Int? = null,

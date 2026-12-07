@@ -52,6 +52,7 @@ class TestInstanceDSLBuilder {
 	var manualOnly: Boolean? = null
 	var maxAttempts: Int? = null
 	var maxTicks: Int = 100
+	var padding: Int? = null
 	var required: Boolean? = null
 	var requiredSuccesses: Int? = null
 	var rotation: StructureRotation? = null
@@ -108,6 +109,7 @@ class TestInstanceDSLBuilder {
 			manualOnly = manualOnly,
 			maxAttempts = maxAttempts,
 			maxTicks = maxTicks,
+			padding = padding,
 			required = required,
 			requiredSuccesses = requiredSuccesses,
 			rotation = rotation,

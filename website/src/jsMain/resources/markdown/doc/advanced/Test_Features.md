@@ -164,6 +164,7 @@ All available properties for a test instance:
 | `function(fn)`                     | `String`                  | Java method reference for function-based tests.      |
 | `maxTicks`                         | `Int`                     | Maximum ticks before timeout (default: 100).         |
 | `setupTicks`                       | `Int`                     | Ticks to wait before starting the test.              |
+| `padding`                          | `Int`                     | Free blocks kept around the structure, 0 to 128.     |
 | `maxAttempts`                      | `Int`                     | Maximum retry attempts.                              |
 | `requiredSuccesses`                | `Int`                     | Successes needed out of `maxAttempts`.               |
 | `required`                         | `Boolean`                 | Whether the test must pass for the suite to succeed. |

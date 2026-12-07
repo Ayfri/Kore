@@ -493,6 +493,17 @@ fun DataPack.itemModifierTests() {
 		}
 	""".trimIndent()
 
+	itemModifier("furnace_smelt_one") {
+		furnaceSmelt { useInputCount = false }
+	}
+
+	itemModifiers.last() assertsIs """
+		{
+			"type": "minecraft:furnace_smelt",
+			"use_input_count": false
+		}
+	""".trimIndent()
+
 	itemModifier("limit_count") {
 		limitCount(
 			min = score("my_score", EntityTarget.THIS, constant(4)),
