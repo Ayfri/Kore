@@ -10,6 +10,10 @@ import io.github.ayfri.kore.generation.relativeToDataRoot
 import io.github.ayfri.kore.pack.*
 import io.github.ayfri.kore.utils.KoreLogger.info
 import io.github.ayfri.kore.utils.KoreLogger.warn
+import io.github.ayfri.kore.validation.Validation
+import io.github.ayfri.kore.validation.checks.PackMcMetaCheck
+import io.github.ayfri.kore.validation.checks.TargetVersionCheck
+import io.github.ayfri.kore.validation.log
 import kotlinx.io.files.Path
 import kotlinx.serialization.json.*
 
@@ -59,32 +63,14 @@ fun explore(datapack: InMemoryDatapack, displayName: String, displayPath: Path):
 		exploreResources(dataFiles, dataRoot, resourceType)
 	}.filterValues { it.isNotEmpty() }
 
-	// Parse pack.mcmeta - find the one at the root, not in subdirectories
-	val packInfo = try {
-		val rootPackMcMetaPattern = if (dataRoot.isEmpty()) {
-			Regex("^pack\\.mcmeta$")
-		} else {
-			Regex("^${Regex.escape(dataRoot)}/pack\\.mcmeta$")
-		}
-
-		val packMcMetaPath = tree.firstOrNull { it.matches(rootPackMcMetaPattern) }
-
-		if (packMcMetaPath != null) {
-			val parsedPack = parsePackMcMeta(datapack, packMcMetaPath)
-
-			if (parsedPack != null) {
-				checkPackCompatibility(parsedPack)
-			}
-
-			parsedPack
-		} else {
-			warn("pack.mcmeta not found at root")
-			null
-		}
-	} catch (e: Exception) {
-		warn("Could not parse pack.mcmeta: ${e.message}")
-		null
+	val packMcMetaPath = (if (dataRoot.isEmpty()) "pack.mcmeta" else "$dataRoot/pack.mcmeta").takeIf { it in datapack.files }
+	val packInfo = packMcMetaPath?.let { path ->
+		Validation.validatePack(mapOf("pack.mcmeta" to datapack.files.getValue(path))) {
+			checks.retainAll { it == PackMcMetaCheck || it == TargetVersionCheck }
+		}.log()
+		parsePackMcMeta(datapack, path)
 	}
+	if (packMcMetaPath == null) warn("pack.mcmeta not found at root")
 
 	return Datapack(displayName, displayPath, functions = functions, resources = resources, pack = packInfo)
 }
@@ -149,27 +135,10 @@ fun parsePackMcMeta(datapack: InMemoryDatapack, packMcMetaFile: String): PackMCM
 
 	val pack = PackSection(description, minFormat, maxFormat, packFormat, supportedFormats)
 	PackMCMeta(pack, overlays)
-} catch (e: Exception) {
-	warn("Error parsing pack.mcmeta")
+} catch (_: Exception) {
 	null
 }
 
-/**
- * Checks if the imported datapack is compatible with the current project's pack format.
- * Uses the same logic as DataPack.isCompatibleWith().
- */
-fun checkPackCompatibility(importedPack: PackMCMeta): Boolean {
-	val currentPack = PackSection(
-		description = textComponent("Current pack"),
-		minFormat = DataPack.DEFAULT_PACK_FORMAT,
-		maxFormat = DataPack.DEFAULT_PACK_FORMAT,
-	)
-
-	if (importedPack.pack.isCompatibleWith(currentPack)) return true
-
-	val packFormatPrint =
-		"Format range: current: ${currentPack.minFormat.asFormatString()}..${currentPack.maxFormat.asFormatString()} imported: ${importedPack.pack.minFormat.asFormatString()}..${importedPack.pack.maxFormat.asFormatString()}."
-	warn("The pack format range of the imported datapack is different from the current one. This may cause issues.")
-	warn(packFormatPrint)
-	return false
-}
+/** Whether the formats of [importedPack] include the one of the Minecraft version Kore targets. */
+fun checkPackCompatibility(importedPack: PackMCMeta) =
+	importedPack.pack.isCompatibleWith(PackSection(textComponent(""), DataPack.DEFAULT_PACK_FORMAT, DataPack.DEFAULT_PACK_FORMAT))

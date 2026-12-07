@@ -5,7 +5,7 @@ nav-title: Importing Datapacks
 description: Import an existing Minecraft datapack and generate type-safe Kotlin bindings for its functions, resources and tags (experimental).
 keywords: kore, bindings, import, datapack, github, modrinth, curseforge
 date-created: 2026-01-23
-date-modified: 2026-11-11
+date-modified: 2026-12-07
 routeOverride: /docs/advanced/bindings
 ---
 
@@ -274,3 +274,4 @@ Use `skipCache = true` in the global configuration or delete the cache folder to
 - **Rate Limits**: GitHub API is limited for unauthenticated calls.
 - **CurseForge API**: Ensure your API key is valid and has permissions for the project.
 - **Invalid resources**: If a resource type is unknown to Kore, it will be skipped to avoid generating invalid code.
+- **Pack problems**: the `pack.mcmeta` of an imported pack is checked by the [`pack-mcmeta` and `target-version` rules](/docs/guides/validation#the-rules), which log a pack made for another Minecraft version, for example.
