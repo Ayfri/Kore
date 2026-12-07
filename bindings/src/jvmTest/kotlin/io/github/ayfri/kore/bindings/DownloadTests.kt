@@ -129,10 +129,12 @@ fun testGitHubMinecraftDefaultData() = newTest("github-minecraft-default-data") 
 }
 
 fun testCurseForgeDownload() = newTest("mes-biomes-o-plenty-compat-download") {
-	if (configuration["CURSEFORGE_API_KEY", ""].isNullOrEmpty()) {
+	val apiKey = configuration["CURSEFORGE_API_KEY", ""]
+	if (apiKey.isNullOrEmpty()) {
 		println("Mes Biomes O' Plenty Compat download test skipped: No API key")
 		return@newTest
 	}
+	System.setProperty("curseforge.api.key", apiKey)
 
 	runDownloadTest("Mes Biomes O' Plenty Compat from CurseForge", {
 		curseforge("mes-biomes-o-plenty-compat-pack")
