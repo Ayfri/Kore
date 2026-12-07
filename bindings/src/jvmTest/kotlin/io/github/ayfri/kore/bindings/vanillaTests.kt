@@ -1,9 +1,11 @@
 package io.github.ayfri.kore.bindings
 
 import io.github.ayfri.kore.bindings.api.importDatapacks
+import io.github.ayfri.kore.generated.MINECRAFT_VERSION
 import io.kotest.core.spec.style.FunSpec
 
-const val vanillaDatapackName = "Minecraft-default-data-1.21.11.zip"
+/** The `PixiGeko/Minecraft-default-data` branch archive of the targeted version, replaced on every Minecraft bump. */
+const val vanillaDatapackName = "Minecraft-default-data-$MINECRAFT_VERSION.zip"
 
 fun importingVanilla() = newTest("vanilla") {
     importDatapacks {

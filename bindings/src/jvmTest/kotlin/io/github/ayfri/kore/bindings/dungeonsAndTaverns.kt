@@ -9,7 +9,7 @@ fun dungeonsAndTavernsTests() = newTest("dungeonsAndTaverns") {
 			outputPath(srcDir().toKotlinxIoPath())
 		}
 
-        url("https://cdn.modrinth.com/data/tpehi7ww/versions/xjVWiPK3/Dungeons%20and%20Taverns%20v4.7.3.zip")
+        url("https://cdn.modrinth.com/data/tpehi7ww/versions/oEMI4EMf/Dungeons%20and%20Taverns%20v6.2.0.zip")
     }
 }
 
