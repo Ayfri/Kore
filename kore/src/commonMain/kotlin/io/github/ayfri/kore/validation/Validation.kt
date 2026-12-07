@@ -156,16 +156,24 @@ fun Configuration.validation(block: Validation.() -> Unit) {
 fun DataPack.validate() = configuration.validation.collect(packFiles())
 
 /**
- * Validates the files about to be written: logs the diagnostics that aren't errors and throws a [PackValidationException] listing
+ * Validates the files about to be written: logs every diagnostic at its severity and throws a [PackValidationException] holding
  * the errors. [mergedPacks] are the packs merged into the pack as it is written, their ids count as defined.
  */
 internal fun DataPack.runValidation(packFiles: PackFiles = packFiles(), mergedPacks: List<Path> = emptyList()) {
 	val validation = configuration.validation
 	if (!validation.enabled) return
 
-	val (failing, logged) = validation.collect(packFiles, mergedPacks).partition { it.severity == Severity.ERROR }
-	logged.forEach { if (it.severity == Severity.INFO) KoreLogger.info(it.toString()) else KoreLogger.warn(it.toString()) }
-	if (failing.isNotEmpty()) throw PackValidationException(name, failing)
+	val diagnostics = validation.collect(packFiles, mergedPacks)
+	diagnostics.forEach {
+		when (it.severity) {
+			Severity.ERROR -> KoreLogger.error(it.toString())
+			Severity.INFO -> KoreLogger.info(it.toString())
+			else -> KoreLogger.warn(it.toString())
+		}
+	}
+
+	val errors = diagnostics.filter { it.severity == Severity.ERROR }
+	if (errors.isNotEmpty()) throw PackValidationException(name, errors)
 }
 
 private fun Validation.collect(packFiles: PackFiles, mergedPacks: List<Path> = emptyList()): List<Diagnostic> {

@@ -85,20 +85,25 @@ learning generated control flow; turn it off for minimal `.mcfunction` output in
 
 ## Logging
 
-Kore and its modules print their progress and warnings (validation diagnostics, merged packs, optimization summaries,
-bindings downloads) through `KoreLogger`, a global object shared by every pack in the process. Raise its `level` to hide
-them, or replace its `handler` to send them to your own logger:
+Kore and its modules print their progress, warnings and errors (validation diagnostics, merged packs, optimization
+summaries, bindings downloads) through `KoreLogger`, a global object shared by every pack in the process. Raise its `level`
+to hide them, or replace its `handler` to send them to your own logger:
 
 ```kotlin
-KoreLogger.level = KoreLogger.Level.WARN // keeps warnings, hides progress lines
+KoreLogger.level = KoreLogger.Level.WARN // keeps warnings and errors, hides progress lines
 KoreLogger.level = KoreLogger.Level.OFF // silent
 
 KoreLogger.handler = { level, message ->
-	if (level == KoreLogger.Level.WARN) logger.warn(message) else logger.info(message)
+	when (level) {
+		KoreLogger.Level.ERROR -> logger.error(message)
+		KoreLogger.Level.WARN -> logger.warn(message)
+		else -> logger.info(message)
+	}
 }
 ```
 
-The default handler prints to the standard output, warnings in yellow.
+The default handler prints to the standard output with a yellow `Warning` or red `Error` label, the `[rule]` or
+`[kore:pass]` tag in bold and the code in cyan. A handler of your own gets the plain message, code between backticks.
 
 ## Development vs release setups
 

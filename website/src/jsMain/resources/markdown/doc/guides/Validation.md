@@ -23,7 +23,7 @@ dataPack("my_pack") {
 ```
 
 ```
-[undefined-reference] function my_pack:main, line 1: calls `my_pack:mian`, which the pack never defines, did you mean `my_pack:main`?
+Warning [undefined-reference] function my_pack:main, line 1: calls my_pack:mian, which the pack never defines, did you mean my_pack:main?
 ```
 
 Validation is on by default and runs after the [optimization passes](/docs/guides/optimization), in every output path.
@@ -37,12 +37,13 @@ configuration {
 ```
 
 ```
-Datapack 'my_pack' failed validation with 1 problem(s):
-[undefined-reference] function my_pack:main, line 1: calls `my_pack:mian`, which the pack never defines, did you mean `my_pack:main`?
+Error [undefined-reference] function my_pack:main, line 1: calls my_pack:mian, which the pack never defines, did you mean my_pack:main?
+PackValidationException: Datapack 'my_pack' failed validation with 1 error(s), logged above.
 Put `# kore:ignore <check>` above a line, add the namespaces of other packs to `externalNamespaces` or their folders to `knownPacks`, or change the check in `configuration { validation { } }`.
 ```
 
-`pack.validate()` returns the `Diagnostic` list instead, without logging or throwing.
+The errors are logged in red, and the exception holds them in `diagnostics`. `pack.validate()` returns the `Diagnostic`
+list instead, without logging or throwing.
 
 ## Check someone else's pack
 

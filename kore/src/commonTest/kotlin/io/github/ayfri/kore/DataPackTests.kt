@@ -128,4 +128,13 @@ class DataPackTests : FunSpec({
 
 		received assertsIs listOf("INFO a", "WARN c")
 	}
+
+	test("the default handler labels warnings and errors, and highlights the leading tag and the code spans") {
+		val message = "[macro] function v:main, line 1: starts with `\$` but uses no `\$(variable)`"
+
+		KoreLogger.highlight(KoreLogger.Level.ERROR, message) assertsIs
+			"\u001B[1;31mError\u001B[0m \u001B[1m[macro]\u001B[0m function v:main, line 1: starts with \u001B[36m\$\u001B[0m but uses no \u001B[36m\$(variable)\u001B[0m"
+		KoreLogger.highlight(KoreLogger.Level.WARN, "plain `x`") assertsIs "\u001B[1;33mWarning\u001B[0m plain \u001B[36mx\u001B[0m"
+		KoreLogger.highlight(KoreLogger.Level.INFO, "[kore:dedupe-functions] merged 2") assertsIs "\u001B[1m[kore:dedupe-functions]\u001B[0m merged 2"
+	}
 })

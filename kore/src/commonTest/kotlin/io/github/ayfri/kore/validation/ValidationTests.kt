@@ -130,19 +130,21 @@ class ValidationTests : FunSpec({
 		logged { pack.runValidation() }.map { it.first } shouldBe listOf(KoreLogger.Level.WARN, KoreLogger.Level.WARN)
 	}
 
-	test("in the error mode, errors throw with every diagnostic listed, a disabled validation throws nothing") {
+	test("in the error mode, errors are logged then thrown, a disabled validation throws nothing") {
 		val pack = dataPack("v") {
 			function("Bad Name") {}
 			function("main") { addLine("\$say hi") }
 			configuration { validation { mode = Severity.ERROR } }
 		}
 
-		val exception = shouldThrow<PackValidationException> { pack.runValidation() }
+		lateinit var exception: PackValidationException
+		val logs = logged { exception = shouldThrow<PackValidationException> { pack.runValidation() } }
+		logs.map { it.first } shouldBe listOf(KoreLogger.Level.ERROR, KoreLogger.Level.ERROR)
+		logs[0].second shouldContain "[invalid-path] function v:Bad Name"
+		logs[1].second shouldContain "[macro] function v:main, line 1"
 		exception.packName shouldBe "v"
-		exception.diagnostics.size shouldBe 2
-		exception.message!! shouldContain "failed validation with 2 problem(s)"
-		exception.message!! shouldContain "[invalid-path] function v:Bad Name"
-		exception.message!! shouldContain "[macro] function v:main, line 1"
+		exception.diagnostics shouldBe pack.validate()
+		exception.message!! shouldContain "failed validation with 2 error(s), logged above"
 
 		pack.configuration.validation.enabled = false
 		pack.runValidation()
@@ -528,7 +530,7 @@ class ValidationTests : FunSpec({
 		)
 	}
 
-	test("exporting a pack throws with every error listed, before anything is written") {
+	test("exporting a pack throws with every error, before anything is written") {
 		val pack = dataPack("v") {
 			function("main") {
 				function("one")
@@ -538,11 +540,11 @@ class ValidationTests : FunSpec({
 			configuration { validation { mode = Severity.ERROR } }
 		}
 
-		val exception = shouldThrow<PackValidationException> { pack.exportAsStrings() }
-		exception.diagnostics.size shouldBe 3
-		exception.message!! shouldContain "calls `v:one`"
-		exception.message!! shouldContain "calls `v:two`"
-		exception.message!! shouldContain "[macro] function v:main, line 3"
+		shouldThrow<PackValidationException> { pack.exportAsStrings() }.diagnostics.map { it.message } shouldBe listOf(
+			MACRO_WITHOUT_VARIABLE,
+			"calls `v:one`, which the pack never defines",
+			"calls `v:two`, which the pack never defines",
+		)
 	}
 
 	test("exporting logs the diagnostics that aren't errors and writes the pack") {
