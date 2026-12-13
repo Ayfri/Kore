@@ -5,7 +5,7 @@ nav-title: Enchantments
 description: Create custom Minecraft enchantments using Kore's type-safe Kotlin DSL with support for all vanilla effect components and level-based values.
 keywords: minecraft, datapack, kore, enchantments, effects, custom enchantments
 date-created: 2025-03-02
-date-modified: 2026-12-02
+date-modified: 2026-12-13
 routeOverride: /docs/data-driven/enchantments
 ---
 
@@ -162,8 +162,8 @@ Effects define what the enchantment actually does. Kore supports all vanilla eff
 
 ### Value Effect Components
 
-These components change a number the game computes, and share the `add`, `multiply`, `set`, `removeBinomial` and
-`allOf` builders:
+These components change a number the game computes, and share the `add`, `multiply`, `exponential` (multiplies by
+`base` to the power of `exponent`), `set`, `removeBinomial` and `allOf` builders:
 
 | Component                   | Description                        |
 |-----------------------------|------------------------------------|
@@ -210,6 +210,12 @@ effects {
 			multiply(1.2f)
 			removeBinomial(0.5f)  // 50% chance to remove one unit
 		}
+	}
+
+	// +2 damage, then x1.5 per level: 3, 4.5, 6.75...
+	damage {
+		add(2)
+		exponential(base = constantLevelBased(1.5f), exponent = linearLevelBased(1, 1))
 	}
 }
 ```

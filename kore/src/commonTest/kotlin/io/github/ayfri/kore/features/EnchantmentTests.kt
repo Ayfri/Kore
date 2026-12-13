@@ -152,6 +152,7 @@ fun DataPack.enchantmentTests() {
 					}
 				}
 
+				exponential(1.5f, 2f)
 				multiply(2)
 				removeBinomial(0.25f)
 				set(2)
@@ -192,6 +193,13 @@ fun DataPack.enchantmentTests() {
 									]
 								}
 							]
+						}
+					},
+					{
+						"effect": {
+							"type": "minecraft:exponential",
+							"base": 1.5,
+							"exponent": 2.0
 						}
 					},
 					{

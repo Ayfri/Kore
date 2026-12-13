@@ -2,6 +2,7 @@ package io.github.ayfri.kore.features.enchantments.effects.builders
 
 import io.github.ayfri.kore.features.enchantments.effects.value.Add
 import io.github.ayfri.kore.features.enchantments.effects.value.AllOf
+import io.github.ayfri.kore.features.enchantments.effects.value.Exponential
 import io.github.ayfri.kore.features.enchantments.effects.value.Multiply
 import io.github.ayfri.kore.features.enchantments.effects.value.RemoveBinomial
 import io.github.ayfri.kore.features.enchantments.effects.value.Set
@@ -80,6 +81,23 @@ fun ValueEffectScope.add(value: Int, block: Add.() -> Unit = {}) = addEffect(Add
  */
 fun ValueEffectScope.allOf(block: ValueEffectAllOfScope.() -> Unit = {}) =
 	addEffect(ValueEffectAllOfScope().apply(block).allOf)
+
+/**
+ * Appends an `exponential` effect multiplying the number the component computes by [base] to the power of [exponent].
+ *
+ * ```kotlin
+ * damage {
+ *     add(2)
+ *     exponential(base = constantLevelBased(1.5f), exponent = linearLevelBased(1, 1)) // then x1.5 per level
+ * }
+ * ```
+ */
+fun ValueEffectScope.exponential(base: LevelBased, exponent: LevelBased, block: Exponential.() -> Unit = {}) =
+	addEffect(Exponential(base, exponent).apply(block))
+
+/** Appends an `exponential` effect multiplying the number the component computes by a constant [base] to the power of a constant [exponent]. */
+fun ValueEffectScope.exponential(base: Float, exponent: Float, block: Exponential.() -> Unit = {}) =
+	addEffect(Exponential(Constant(base), Constant(exponent)).apply(block))
 
 /**
  * Appends a `multiply` effect multiplying the number the component computes by [factor].
