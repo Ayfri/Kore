@@ -19,8 +19,12 @@ kotlin {
 			implementation(libs.kotlinx.serialization)
 		}
 
-		jvmMain.dependencies {
-			implementation(libs.kotlin.dotenv)
+		jvmMain {
+			dependencies {
+				implementation(libs.kotest.framework.engine)
+				implementation(libs.kotlin.dotenv)
+			}
+			kotlin.srcDir(rootDir.resolve("kore-gradle-plugin/src/rcon/kotlin"))
 		}
 	}
 }

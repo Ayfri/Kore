@@ -5,7 +5,7 @@ nav-title: Contributing
 description: Entry point and workflow for contributors to Kore - choose the right guide, qualify issues, test, document and open reviewable pull requests.
 keywords: architecture, contributing, kore, patterns, quality, workflow, docs, issues, pull-request, tests
 date-created: 2026-04-10
-date-modified: 2026-11-11
+date-modified: 2026-12-13
 routeOverride: /docs/contributing/contributing
 ---
 
@@ -90,6 +90,30 @@ Test locations, per module (all four modules are Kotlin Multiplatform - see
 - `commonTest` for specs that build a `dataPack { }` in memory and assert JSON/command output; these run on the JVM,
   Node.js, and, with `-Pkore.jsBrowserTests=true`, a headless browser.
 - `jvmTest` for specs that need real file I/O (`generate()`, `generateZip()`) or a JVM-only dependency.
+- `jvmTest` too for `gameTest`s, which check what a pack **does** on a real vanilla server of the targeted Minecraft
+  version. They only run with `-Pkore.gameTests=true`.
+
+A `gameTest` loads its packs, runs commands over RCON and reads scores or storage. The game stays frozen, so it only
+moves forward by the ticks the test asks for:
+
+```kotlin
+class TimerGameTests : FunSpec({
+	gameTest("a timer completes once, on its last tick") {
+		load(dataPack("gt_timer") { /* registerTimer("countdown", 5.ticks) { onComplete { ... } } */ })
+		command("function gt_timer:start")
+		List(7) { ticks(1); score("#done", "gt_timer") } shouldBe listOf(0, 0, 0, 0, 1, 1, 1)
+	}
+})
+```
+
+The first `gameTest` of a module downloads the server once (checked against Mojang's SHA-1) and starts it in about 10
+seconds. Each test after that takes about half a second. Running them accepts the
+[Minecraft EULA](https://www.minecraft.net/eula), which the server requires.
+
+- `load` fails with the server's errors when it refuses part of a pack.
+- `load` only takes what `/reload` reads: functions, tags, recipes, advancements, loot tables, predicates, item
+  modifiers, slot sources, context providers and structures. Worldgen, enchantments, variants and the other registries
+  are only read when the world starts, so `load` throws on a pack holding them.
 
 For example, [`bindings/src/commonTest/kotlin/io/github/ayfri/kore/bindings`](https://github.com/ayfri/kore/tree/master/bindings/src/commonTest/kotlin/io/github/ayfri/kore/bindings) and
 [`kore/src/commonTest/kotlin/io/github/ayfri/kore`](https://github.com/ayfri/kore/tree/master/kore/src/commonTest/kotlin/io/github/ayfri/kore).
@@ -120,6 +144,7 @@ Typical commands:
 - `./gradlew :helpers:jvmTest` for helpers module changes, fast JVM-only iteration.
 - `./gradlew testAll` before opening the PR, to also run every module's Node.js tests (add
   `-Pkore.jsBrowserTests=true` for the browser run).
+- `./gradlew :oop:jvmTest -Pkore.gameTests=true` (or any module) when a change affects what a pack does in game.
 - Your local website workflow when you touched docs navigation or page structure.
 
 Validation checklist:

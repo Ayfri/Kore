@@ -68,6 +68,7 @@ kotlin {
 				implementation(libs.kotlin.dotenv)
 			}
 			kotlin.srcDir(syncTestHelpers.map { it.destinationDir.resolve("jvmMain/kotlin") })
+			kotlin.srcDir(rootDir.resolve("kore-gradle-plugin/src/rcon/kotlin"))
 		}
 	}
 }

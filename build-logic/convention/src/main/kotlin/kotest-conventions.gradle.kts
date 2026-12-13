@@ -36,8 +36,17 @@ tasks.matching { it.name == "jsBrowserTest" }.configureEach {
 	onlyIf { runBrowserTests }
 }
 
+/** `-Pkore.gameTests=true` runs the `gameTest`s on a real server, each module in its own folder sharing one downloaded server jar. */
+val gameTests = providers.gradleProperty("kore.gameTests").map(String::toBoolean).getOrElse(false)
+
 tasks.withType<Test>().configureEach {
 	useJUnitPlatform()
+
+	if (gameTests) {
+		systemProperty("kore.gameTests", true)
+		systemProperty("kore.gameTests.dir", layout.buildDirectory.dir("game-tests").get().asFile.absolutePath)
+		systemProperty("kore.gameTests.cache", rootProject.layout.buildDirectory.dir("minecraft-server").get().asFile.absolutePath)
+	}
 
 	testLogging {
 		events("failed", "standardError")

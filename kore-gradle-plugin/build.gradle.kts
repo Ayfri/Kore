@@ -23,6 +23,9 @@ kotlin {
 		jvmTarget = JvmTarget.JVM_17
 		freeCompilerArgs.add("-Xjdk-release=17")
 	}
+
+	/** `src/rcon` holds the RCON client, also compiled into the game tests of `common-tests`. */
+	sourceSets.main { kotlin.srcDir("src/rcon/kotlin") }
 }
 
 java {
