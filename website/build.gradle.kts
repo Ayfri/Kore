@@ -252,10 +252,13 @@ kotlin {
 /**
  * esbuild bundles the modules the Kotlin compiler links, in place of webpack: 1.7 s where webpack takes 10 s for the dev script and
  * 1 s where it takes 15 s for the minified one, at the same brotli size. Its source maps point at the Kotlin files.
+ *
+ * The compiler keeps member names like `append_22ad7x_k$` and backing fields like `name_1` even in production, and esbuild only shortens
+ * properties matching `--mangle-props`, which is safe while no code reaches such a member through a string (`asDynamic()["name_1"]`).
  */
 mapOf(
 	"Development" to listOf("--sourcemap=linked"),
-	"Production" to listOf("--legal-comments=none", "--minify", "--target=es2020"),
+	"Production" to listOf("--legal-comments=none", "--mangle-props=_k[$]$|_\\d+$", "--minify", "--target=es2020"),
 ).forEach { (mode, options) ->
 	val bundle = tasks.register<Exec>("bundle${mode}Site") {
 		group = "kore"
