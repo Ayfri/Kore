@@ -12,6 +12,8 @@ import io.github.ayfri.kore.website.CodeThemeStyle
 import io.github.ayfri.kore.website.GlobalStyle
 import io.github.ayfri.kore.website.components.common.*
 import io.github.ayfri.kore.website.components.doc.*
+import io.github.ayfri.kore.website.externals.ClipboardItem
+import io.github.ayfri.kore.website.externals.writeItems
 import io.github.ayfri.kore.website.components.mc.DocMockupsStyle
 import io.github.ayfri.kore.website.components.mc.McPlayerModelStyle
 import io.github.ayfri.kore.website.components.mc.McUiStyle
@@ -21,6 +23,8 @@ import kotlinx.browser.window
 import kotlinx.coroutines.await
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.js.Promise
+import kotlin.js.json
 import org.jetbrains.compose.web.ExperimentalComposeWebApi
 import org.jetbrains.compose.web.css.*
 import org.jetbrains.compose.web.css.AlignItems
@@ -30,6 +34,8 @@ import org.jetbrains.compose.web.dom.Button
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Text
 import org.w3c.dom.events.Event
+import org.w3c.files.Blob
+import org.w3c.files.BlobPropertyBag
 
 /** Width under which the doc sidebar is a drawer, so the dimming overlay has to be rendered. */
 private const val MOBILE_BREAKPOINT_PX = 768
@@ -71,10 +77,12 @@ fun MarkdownLayout(@Suppress("UNUSED_PARAMETER") content: @Composable () -> Unit
 		copyToast = null
 	}
 
-	fun copy(toast: String, text: suspend () -> String) {
+	/** [write] runs in the click itself, the coroutine only awaits it: Safari refuses a clipboard write started after the click returned. */
+	fun copy(toast: String, write: () -> Promise<Unit>) {
+		val written = write()
 		copyScope.launch {
 			runCatching {
-				window.navigator.clipboard.writeText(text()).await()
+				written.await()
 				copyToast = toast
 				copyToastRevision++
 			}.onFailure { console.error(it) }
@@ -153,7 +161,14 @@ fun MarkdownLayout(@Suppress("UNUSED_PARAMETER") content: @Composable () -> Unit
 								classes(MarkdownLayoutStyle.pageAction)
 								onClick {
 									copy("Markdown copied") {
-										loadMarkdownSources()[markdownResourcePath] ?: error("No markdown for path: $markdownResourcePath")
+										/** The `.md` copy of the page, handed over still loading: Safari drops the click's clipboard access once a fetch is awaited. */
+										val markdown = window.fetch("${context.route.path}.md").then { response ->
+											check(response.ok && response.headers.get("content-type")?.startsWith("text/html") != true) {
+												"No Markdown copy at ${context.route.path}.md (HTTP ${response.status})"
+											}
+											response.text()
+										}.then { Blob(arrayOf(it), BlobPropertyBag("text/plain")) }
+										window.navigator.clipboard.writeItems(ClipboardItem(json("text/plain" to markdown)))
 									}
 								}
 							}) {
@@ -164,7 +179,7 @@ fun MarkdownLayout(@Suppress("UNUSED_PARAMETER") content: @Composable () -> Unit
 								attr("aria-label", "Share: copy the link to this page")
 								attr("title", "Share: copy the link to this page")
 								classes(MarkdownLayoutStyle.pageAction)
-								onClick { copy("Link copied") { window.location.href } }
+								onClick { copy("Link copied") { window.navigator.clipboard.writeText(window.location.href) } }
 							}) {
 								LucideShare2()
 							}

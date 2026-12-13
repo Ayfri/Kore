@@ -35,8 +35,7 @@ private val requiredFields = listOf("date-created", "date-modified", "descriptio
 /**
  * Runs inside the `process` callback of Kobweb's markdown plugin: reads the front matter of every doc page and checks it against [navFile] and the
  * `/docs` links between pages, then writes `docEntries.kt` (the sections and pages in nav order), `docWidgets.kt`, the public resources (`doc-data/<route>.json` with the content of each page,
- * `doc-data/updates.json` with the release changelogs, `llms.txt`, `llms-full.txt`, `sitemap.xml`,
- * `markdown-sources.json` and one `.md` copy per page) and, when [renderOgImages] is set, the Open Graph cards.
+ * `doc-data/updates.json` with the release changelogs, `llms.txt`, `llms-full.txt`, `sitemap.xml` and one `.md` copy per page) and, when [renderOgImages] is set, the Open Graph cards.
  * Only holds plain values so the configuration cache can serialize it.
  */
 class DocSiteGenerator(
@@ -94,7 +93,6 @@ class DocSiteGenerator(
 		/** The same pages as the `.md` copies, concatenated in the `llms.txt` order. */
 		scope.generatePublicResource("llms-full.txt", "# Kore documentation\n\n> $SUMMARY\n\n" + pageMarkdown.values.joinToString("\n\n---\n\n") + "\n")
 		pageMarkdown.forEach { (entry, markdown) -> scope.generatePublicResource("${entry.route}.md", markdown + "\n") }
-		scope.generatePublicResource("markdown-sources.json", JsonOutput.toJson(expandedSources))
 		scope.generatePublicResource("sitemap.xml", sitemap(sortedEntries))
 		if (renderOgImages) renderOgCards(nav, sortedEntries)
 
