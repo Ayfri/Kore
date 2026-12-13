@@ -17,7 +17,6 @@ import kotlinx.serialization.Serializable
 data class SetWritableBookPages(
 	override var condition: PredicateCondition? = null,
 	var pages: List<WritablePage> = emptyList(),
-	var generation: Int? = null,
 ) : ItemFunction(), ModeHandler {
 	@Serializable
 	override var mode: Mode = Mode.REPLACE_ALL
@@ -32,9 +31,8 @@ data class SetWritableBookPages(
 /** Add a `set_writable_book_pages` step. */
 fun ItemModifier.setWritableBookPages(
 	pages: List<WritablePage> = emptyList(),
-	generation: Int? = null,
 	block: SetWritableBookPages.() -> Unit = {},
-) = SetWritableBookPages(pages = pages, generation = generation).also {
+) = SetWritableBookPages(pages = pages).also {
 	this.modifiers += it.apply(block)
 }
 
