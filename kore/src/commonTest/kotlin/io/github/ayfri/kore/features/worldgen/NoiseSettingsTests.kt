@@ -190,7 +190,7 @@ fun DataPack.noiseSettingsTests() {
 							"noise": "$name:my_noise",
 							"min_threshold": -0.5,
 							"max_threshold": 0.5,
-							"is3d": true
+							"is_3d": true
 						},
 						"then_run": {
 							"type": "minecraft:block",

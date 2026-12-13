@@ -2,6 +2,7 @@ package io.github.ayfri.kore.features.worldgen.noisesettings.rules.conditions
 
 import io.github.ayfri.kore.features.worldgen.noisesettings.rules.MaterialRulesScope
 import io.github.ayfri.kore.generated.arguments.worldgen.types.NoiseArgument
+import io.github.ayfri.kore.serializers.JsonSerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -17,6 +18,7 @@ data class NoiseThreshold(
 	var noise: NoiseArgument,
 	var minThreshold: Double = 0.0,
 	var maxThreshold: Double = 0.0,
+	@JsonSerialName("is_3d")
 	var is3d: Boolean? = null,
 ) : MaterialCondition()
 

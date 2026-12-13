@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SurfaceRelativeThresholdFilter(
-	var heightMap: HeightMap,
+	var heightmap: HeightMap,
 	var minInclusive: Int? = null,
 	var maxInclusive: Int? = null,
 ) : PlacementModifier()

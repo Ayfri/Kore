@@ -5,7 +5,7 @@ nav-title: Features
 description: Generate trees, ores and vegetation in Minecraft with Kore - configured features, placement modifiers and block state providers.
 keywords: minecraft, datapack, kore, worldgen, configured feature, placed feature, tree, ore, block state provider
 date-created: 2026-02-03
-date-modified: 2026-11-11
+date-modified: 2026-12-13
 routeOverride: /docs/data-driven/worldgen/features
 ---
 
@@ -645,7 +645,6 @@ final position.
 |---------------------------------------|-----------------------------------------------------|---------------------------------------------------------------------------|
 | `biome()`                             | Drops positions outside a biome listing the feature | `ore_diamond`, last of its modifiers                                      |
 | `blockPredicateFilter { }`            | Drops positions failing a block predicate           | `acacia`, a `would_survive` check on the sapling                          |
-| `carvingMask(step)`                   | Keeps only blocks carved by `air` or `liquid`       | -                                                                         |
 | `count(n)`                            | Repeats the position `n` times per chunk            | `ore_diamond`, `7`                                                        |
 | `countOnEveryLayer(n)`                | Repeats `n` times on every solid layer              | `delta`, `40`                                                             |
 | `cuboid(xzSize, ySize)`               | Spreads the position over a cuboid around it        | -                                                                         |

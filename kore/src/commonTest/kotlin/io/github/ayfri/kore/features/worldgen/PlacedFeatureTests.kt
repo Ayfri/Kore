@@ -272,6 +272,28 @@ fun DataPack.placedFeatureTests() {
 		}
 	""".trimIndent()
 
+	placedFeature("heightmaps", Features.ACACIA) {
+		heightMap(HeightMap.MOTION_BLOCKING)
+		surfaceRelativeThresholdFilter(HeightMap.OCEAN_FLOOR_WG, maxInclusive = -13)
+	}
+
+	placedFeatures.last() assertsIs """
+		{
+			"feature": "minecraft:acacia",
+			"placement": [
+				{
+					"type": "minecraft:heightmap",
+					"heightmap": "MOTION_BLOCKING"
+				},
+				{
+					"type": "minecraft:surface_relative_threshold_filter",
+					"heightmap": "OCEAN_FLOOR_WG",
+					"max_inclusive": -13
+				}
+			]
+		}
+	""".trimIndent()
+
 	placedFeature("random_chance", Features.ACACIA) {
 		randomChance(0.25f)
 	}
