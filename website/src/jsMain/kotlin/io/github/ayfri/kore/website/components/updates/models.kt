@@ -1,11 +1,23 @@
 package io.github.ayfri.kore.website.components.updates
 
+import io.github.ayfri.kore.website.components.layouts.DocNode
+import io.github.ayfri.kore.website.components.layouts.decode
+import io.github.ayfri.kore.website.components.layouts.docData
+import io.github.ayfri.kore.website.components.layouts.text
 import io.github.ayfri.kore.website.utils.*
 import kotlin.js.Date
 
 /** Stable Minecraft releases from oldest to newest, resolved once and shared by every release. */
 private val stableReleasesByDate by lazy {
 	GitHubService.getReleases().filter { it.isStableRelease }.sortedBy { it.publishedTime }
+}
+
+/** The changelog of every release by id, kept out of the site script since only the updates page reads it. */
+private val releaseNotes by lazy {
+	docData("/updates").orEmpty().associate { entry ->
+		val (id, nodes) = entry as Array<*>
+		id as Int to (nodes as Array<*>).map(::decode)
+	}
 }
 
 data class GitHubRelease(
@@ -16,10 +28,11 @@ data class GitHubRelease(
 	val url: String,
 	val createdAt: String,
 	val publishedAt: String,
-	val body: String,
 	val isPrerelease: Boolean,
 	val assets: List<GitHubAsset> = emptyList(),
 ) {
+	internal val notes: List<DocNode> get() = releaseNotes[id].orEmpty()
+
 	val publishedDate by lazy { Date(publishedAt) }
 	val publishedTime by lazy { publishedDate.getTime() }
 
@@ -46,7 +59,7 @@ data class GitHubRelease(
 	val mainMinecraftVersion by lazy { extractMainMinecraftVersion(baseMinecraftVersion) }
 
 	/** Lowercased haystack for the search box, built once instead of on every keystroke. */
-	private val searchIndex by lazy { "$name $tagName $body".lowercase() }
+	private val searchIndex by lazy { "$name $tagName ${notes.joinToString(" ") { it.text }}".lowercase() }
 
 	/** The first stable release published after this one, or null when none followed it yet. */
 	private val nextMinecraftReleaseVersion by lazy {

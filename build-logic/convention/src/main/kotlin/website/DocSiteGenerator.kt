@@ -34,7 +34,8 @@ private val requiredFields = listOf("date-created", "date-modified", "descriptio
 
 /**
  * Runs inside the `process` callback of Kobweb's markdown plugin: reads the front matter of every doc page and checks it against [navFile] and the
- * `/docs` links between pages, then writes `docEntries.kt` (the sections and pages in nav order), `docWidgets.kt`, the public resources (`doc-data/<route>.json` with the content of each page, `llms.txt`, `llms-full.txt`, `sitemap.xml`,
+ * `/docs` links between pages, then writes `docEntries.kt` (the sections and pages in nav order), `docWidgets.kt`, the public resources (`doc-data/<route>.json` with the content of each page,
+ * `doc-data/updates.json` with the release changelogs, `llms.txt`, `llms-full.txt`, `sitemap.xml`,
  * `markdown-sources.json` and one `.md` copy per page) and, when [renderOgImages] is set, the Open Graph cards.
  * Only holds plain values so the configuration cache can serialize it.
  */
@@ -79,6 +80,7 @@ class DocSiteGenerator(
 			scope.generatePublicResource("doc-data/${entry.route}.json", json)
 		}
 		checkDocLinks(docLinks, headings)
+		scope.generatePublicResource("doc-data/updates.json", releaseNotesJson())
 		/** The `[id, text]` of every `h2` and `h3` by page path, which the doc search fetches the first time it opens. */
 		scope.generatePublicResource(
 			"doc-search.json",
@@ -119,6 +121,15 @@ class DocSiteGenerator(
 	/** `2025-3-7` -> `2025-03-07T00:00:00Z`, the ISO 8601 form of the dates. */
 	private fun String.toIsoDate() = split("-").let { (year, month, day) ->
 		"$year-${month.padStart(2, '0')}-${day.padStart(2, '0')}T00:00:00Z"
+	}
+
+	/** `[[id, nodes]]`, the changelog of every release in the doc page format, which the `/updates` page reads. */
+	private fun releaseNotesJson(): String {
+		val notes = gitHubDataDir.resolve("release-notes.json").takeIf { it.exists() }?.let { JsonSlurper().parseText(it.readText()) as Map<*, *> }.orEmpty()
+		val parser = releaseNotesParser()
+		return notes.entries.joinToString(",", "[", "]") { (id, body) ->
+			"[$id,${DocPageJson("release $id", mutableListOf(), mutableListOf(), "/updates", mutableSetOf(), releaseNotes = true).write(parser.parse(body as String))}]"
+		}
 	}
 
 	private fun readReleases() = gitHubDataDir.resolve("releases.tsv").takeIf { it.exists() }?.readLines().orEmpty()

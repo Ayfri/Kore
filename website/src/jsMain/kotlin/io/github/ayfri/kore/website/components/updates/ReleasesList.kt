@@ -18,6 +18,9 @@ import com.varabyte.kobweb.silk.components.icons.lucide.LucideSquareCode
 import io.github.ayfri.kore.website.GlobalStyle
 import io.github.ayfri.kore.website.LandingVars
 import io.github.ayfri.kore.website.components.common.BrandIcon
+import io.github.ayfri.kore.website.components.common.CalloutStyle
+import io.github.ayfri.kore.website.components.layouts.hasImage
+import io.github.ayfri.kore.website.components.layouts.text
 import io.github.ayfri.kore.website.utils.*
 import kotlinx.browser.document
 import kotlinx.browser.localStorage
@@ -31,8 +34,8 @@ private val ShowPreReleasesStorageKey = BooleanStorageKey("kore.releases.showPre
 private val ShowSnapshotsStorageKey = BooleanStorageKey("kore.releases.showSnapshots", defaultValue = false)
 private val ShowReleaseCandidatesStorageKey = BooleanStorageKey("kore.releases.showReleaseCandidates", defaultValue = false)
 
-/** Changelogs past this length, or with images, start collapsed so the timeline stays scannable. */
-private const val COLLAPSIBLE_BODY_LENGTH = 700
+/** Changelogs past this many characters of text, or with images, start collapsed so the timeline stays scannable. */
+private const val COLLAPSIBLE_TEXT_LENGTH = 650
 
 private val MinecraftVersionPattern?.channel
 	get() = when (this) {
@@ -50,6 +53,7 @@ private class ReleaseGroup(val minecraftVersion: String?, val releases: MutableL
 fun ReleasesList(releases: List<GitHubRelease>) {
 	Style(ReleasesListStyle)
 	// Injected here rather than in `MarkdownRenderer`: `Style` emits a <style> tag per call, and there is one renderer per card.
+	Style(CalloutStyle)
 	Style(MarkdownRendererStyle)
 
 	val allReleases = remember(releases) { releases.sortedByDescending { it.publishedAt } }
@@ -146,9 +150,8 @@ private fun ReleaseGroupSection(group: ReleaseGroup) {
 
 @Composable
 private fun ReleaseEntry(release: GitHubRelease, isLatest: Boolean) {
-	val collapsible = remember(release.body) {
-		release.body.length > COLLAPSIBLE_BODY_LENGTH || "<img" in release.body || "![" in release.body
-	}
+	val notes = release.notes
+	val collapsible = remember(notes) { notes.sumOf { it.text.length } > COLLAPSIBLE_TEXT_LENGTH || notes.any { it.hasImage } }
 	var expanded by remember { mutableStateOf(isLatest) }
 	val entryId = "release-${release.id}"
 
@@ -199,14 +202,14 @@ private fun ReleaseEntry(release: GitHubRelease, isLatest: Boolean) {
 				}
 			}
 
-			if (release.body.isBlank()) {
+			if (notes.isEmpty()) {
 				P("No changelog for this release.", ReleasesListStyle.emptyBody)
 			} else {
 				Div({
 					classes(ReleasesListStyle.body)
 					if (collapsible && !expanded) classes(ReleasesListStyle.bodyCollapsed)
 				}) {
-					MarkdownRenderer(release.body, "release-body-${release.id}")
+					MarkdownRenderer(notes, "release-body-${release.id}")
 				}
 			}
 

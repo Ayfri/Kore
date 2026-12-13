@@ -1,5 +1,6 @@
 package website
 
+import groovy.json.JsonOutput.toJson
 import groovy.json.JsonSlurper
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ProjectLayout
@@ -45,11 +46,15 @@ abstract class FetchGitHubReleases : SiteDataTask() {
 	@get:OutputFile
 	abstract val latestTagFile: RegularFileProperty
 
+	/** The Markdown changelog of each release by id, which the doc generator turns into the `/updates` page data. */
+	@get:OutputFile
+	abstract val notesFile: RegularFileProperty
+
 	/** `tag<TAB>prerelease<TAB>published_at` per published release, newest first, for the llms.txt versions and the home page version matrix. */
 	@get:OutputFile
 	abstract val releasesFile: RegularFileProperty
 
-	/** The Kotlin source with every release, read by the updates page. */
+	/** The Kotlin source with every release except its changelog, read by the site header and the updates page. */
 	@get:OutputFile
 	abstract val sourceFile: RegularFileProperty
 
@@ -75,12 +80,11 @@ abstract class FetchGitHubReleases : SiteDataTask() {
 		val newestFirst = releases.sortedByDescending { it["published_at"] as String }
 		latestTagFile.get().asFile.writeText(newestFirst.firstOrNull()?.get("tag_name") as String? ?: "")
 		releasesFile.get().asFile.writeText(newestFirst.joinToString("") { "${it["tag_name"]}\t${it["prerelease"]}\t${it["published_at"]}\n" })
+		notesFile.get().asFile.writeText(toJson(releases.associate { it["id"].toString() to (it["body"] as String? ?: "") }))
 		sourceFile.get().asFile.writeText(releasesSource(releases))
 
 		logger.lifecycle("Generated GitHub releases file with ${releases.size} releases → ${sourceFile.get().asFile.path}")
 	}
-
-	private fun String.escapeForKotlinRawString() = replace("\"\"\"", "\\\"\\\"\\\"").replace("$", "${'$'}{'$'}")
 
 	private fun Map<*, *>.quoted(key: String) = "\"${(this[key] as String? ?: "").replace("\"", "\\\"").replace("$", "\\$")}\""
 
@@ -106,7 +110,6 @@ abstract class FetchGitHubReleases : SiteDataTask() {
 			appendLine("\t\turl = ${release.quoted("url")},")
 			appendLine("\t\tcreatedAt = ${release.quoted("created_at")},")
 			appendLine("\t\tpublishedAt = ${release.quoted("published_at")},")
-			appendLine("\t\tbody = \"\"\"${(release["body"] as String? ?: "").escapeForKotlinRawString()}\"\"\",")
 			appendLine("\t\tisPrerelease = ${release["prerelease"]},")
 			appendLine("\t\tassets = ${if (assets.isEmpty()) "emptyList()" else "listOf($assets)"},")
 			appendLine("\t),")

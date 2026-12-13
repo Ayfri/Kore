@@ -26,11 +26,13 @@ import org.w3c.xhr.XMLHttpRequest
 private const val DATA_TAG_ID = "doc-data"
 
 /** A doc page block as plain data, decoded from `/doc-data/<route>.json` (written by `DocPageJson` in build-logic) and drawn by [DocView]. */
-private sealed class DocNode
+internal sealed class DocNode {
+	open val children: List<DocNode> get() = emptyList()
+}
 
-private class DocCallout(val type: String, val children: List<DocNode>) : DocNode()
+private class DocCallout(val type: String, override val children: List<DocNode>) : DocNode()
 
-private class DocCell(val tag: String, val align: String, val children: List<DocNode>) : DocNode()
+private class DocCell(val tag: String, val align: String, override val children: List<DocNode>) : DocNode()
 
 /**
  * Inline code up to this length stays on one line, past it it may break anywhere: a table column would otherwise shrink below a short id
@@ -42,14 +44,14 @@ private class DocCode(val text: String) : DocNode()
 
 private class DocCodeBlock(val text: String, val lang: String?) : DocNode()
 
-/** Covers `p b em ul ol li blockquote table thead tbody tr th td hr br`. */
-private class DocElement(val tag: String, val children: List<DocNode>) : DocNode()
+/** Covers `p b em ul ol li blockquote table thead tbody tr th td hr br`, plus the plain `h1`-`h6` of the release changelogs. */
+private class DocElement(val tag: String, override val children: List<DocNode>) : DocNode()
 
-private class DocHeading(val level: Int, val id: String, val brandIcon: String?, val children: List<DocNode>) : DocNode()
+private class DocHeading(val level: Int, val id: String, val brandIcon: String?, override val children: List<DocNode>) : DocNode()
 
 private class DocImage(val src: String, val alt: String) : DocNode()
 
-private class DocLink(val href: String, val children: List<DocNode>) : DocNode()
+private class DocLink(val href: String, override val children: List<DocNode>) : DocNode()
 
 private class DocSprite(val path: String, val label: String) : DocNode()
 
@@ -57,7 +59,19 @@ private class DocText(val text: String) : DocNode()
 
 private class DocWidget(val call: String) : DocNode()
 
-private fun decode(raw: Any?): DocNode {
+/** The text of this node and every node under it, code included. */
+internal val DocNode.text: String
+	get() = when (this) {
+		is DocCode -> text
+		is DocCodeBlock -> text
+		is DocImage -> alt
+		is DocText -> text
+		else -> children.joinToString(" ") { it.text }
+	}
+
+internal val DocNode.hasImage: Boolean get() = this is DocImage || children.any { it.hasImage }
+
+internal fun decode(raw: Any?): DocNode {
 	if (raw is String) return DocText(raw)
 	val parts = raw as Array<*>
 	fun children(from: Int) = parts.drop(from).map(::decode)
@@ -76,34 +90,36 @@ private fun decode(raw: Any?): DocNode {
 }
 
 /**
- * Reads the JSON synchronously, so the first render never waits for data: Kobweb's export snapshots the DOM at `load` with no ready hook, and the app
- * clears the root without hydration. The exported inline tag is read first, a request only runs without it. A host answering a missing file with its
- * HTML fallback must not crash `JSON.parse`, hence the `[` check.
+ * The JSON array of `/doc-data/<route>.json`, null when it is missing. Read synchronously, so the first render never waits for data: Kobweb's export
+ * snapshots the DOM at `load` with no ready hook, and the app clears the root without hydration. The exported inline tag is read first, a request
+ * only runs without it. A host answering a missing file with its HTML fallback must not crash `JSON.parse`, hence the `[` check.
  */
-private fun docNodes(route: String): List<DocNode> {
+internal fun docData(route: String): Array<Any?>? {
 	val tag = document.getElementById(DATA_TAG_ID)
-	val json = if (tag?.getAttribute("data-route") == route) tag.textContent.orEmpty() else {
-		val url = "/doc-data$route.json"
-		val request = XMLHttpRequest()
-		request.open("GET", url, false)
-		request.send()
-		if (request.status.toInt() != 200 || !request.responseText.startsWith("[")) {
-			console.error("No doc data at $url (HTTP ${request.status})")
-			return listOf(DocCallout("WARNING", listOf(DocElement("p", listOf(DocText("No doc data at $url, rerun kobwebxMarkdownProcess."))))))
-		}
+	if (tag?.getAttribute("data-route") == route) return JSON.parse(tag.textContent.orEmpty())
 
-		if (AppGlobals.isExporting) {
-			document.body!!.append(document.createElement("script").apply {
-				id = DATA_TAG_ID
-				setAttribute("type", "application/json")
-				setAttribute("data-route", route)
-				textContent = request.responseText.replace("<", "\\u003c")
-			})
-		}
-		request.responseText
+	val url = "/doc-data$route.json"
+	val request = XMLHttpRequest()
+	request.open("GET", url, false)
+	request.send()
+	if (request.status.toInt() != 200 || !request.responseText.startsWith("[")) {
+		console.error("No doc data at $url (HTTP ${request.status}), rerun kobwebxMarkdownProcess.")
+		return null
 	}
-	return JSON.parse<Array<Any?>>(json).map(::decode)
+
+	if (AppGlobals.isExporting) {
+		document.body!!.append(document.createElement("script").apply {
+			id = DATA_TAG_ID
+			setAttribute("type", "application/json")
+			setAttribute("data-route", route)
+			textContent = request.responseText.replace("<", "\\u003c")
+		})
+	}
+	return JSON.parse(request.responseText)
 }
+
+private fun docNodes(route: String): List<DocNode> = docData(route)?.map(::decode)
+	?: listOf(DocCallout("WARNING", listOf(DocElement("p", listOf(DocText("No doc data at /doc-data$route.json, rerun kobwebxMarkdownProcess."))))))
 
 @Composable
 fun DocContent(route: String) {
@@ -111,7 +127,7 @@ fun DocContent(route: String) {
 }
 
 @Composable
-private fun DocView(node: DocNode) {
+internal fun DocView(node: DocNode) {
 	when (node) {
 		is DocCallout -> Callout(node.type) { node.children.forEach { DocView(it) } }
 		is DocCell -> TagElement<HTMLElement>(node.tag, { style { textAlign(node.align) } }) {

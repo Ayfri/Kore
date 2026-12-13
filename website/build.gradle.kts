@@ -175,6 +175,7 @@ val bundleMonaco = tasks.register<Exec>("bundleMonaco") {
 
 val fetchGitHubReleases = tasks.register<FetchGitHubReleases>("fetchGitHubReleases") {
 	latestTagFile = gitHubDataDir.map { it.file("latest-release-tag.txt") }
+	notesFile = gitHubDataDir.map { it.file("release-notes.json") }
 	releasesFile = gitHubDataDir.map { it.file("releases.tsv") }
 	sourceFile = generatedSources.map { it.file("io/github/ayfri/kore/website/gitHubReleases.kt") }
 }
@@ -243,7 +244,6 @@ kotlin {
 				implementation(libs.kobweb.core)
 				implementation(libs.kobwebx.markdown)
 				implementation(libs.kobwebx.silk.icons.lucide)
-				implementation(npm("marked", libs.versions.marked.get()))
 			}
 		}
 	}
@@ -270,8 +270,6 @@ mapOf(
 		inputs.property("esbuildVersion", libs.versions.esbuild.get())
 		outputs.dir(script.map { it.asFile.parentFile }).withPropertyName("bundle")
 
-		// The linked modules sit outside the npm workspace, `marked` resolves through NODE_PATH.
-		environment("NODE_PATH", nodeModules.asFile.path)
 		executable(rootProject.extensions.getByType<NodeJsEnvSpec>().executable.get())
 		args(nodeModules.file("esbuild/bin/esbuild").asFile.path, "--bundle", "--format=iife", "--log-level=warning")
 		args(options)

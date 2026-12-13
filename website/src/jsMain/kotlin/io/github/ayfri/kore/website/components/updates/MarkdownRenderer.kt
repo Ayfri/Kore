@@ -5,80 +5,25 @@ import com.varabyte.kobweb.compose.css.*
 import io.github.ayfri.kore.website.CodeThemeStyle
 import io.github.ayfri.kore.website.LandingVars
 import io.github.ayfri.kore.website.GlobalStyle
-import io.github.ayfri.kore.website.components.common.CodeBlock
-import io.github.ayfri.kore.website.externals.MarkedToken
-import io.github.ayfri.kore.website.externals.lexer
-import io.github.ayfri.kore.website.externals.parser
+import io.github.ayfri.kore.website.components.layouts.DocNode
+import io.github.ayfri.kore.website.components.layouts.DocView
 import io.github.ayfri.kore.website.utils.*
 import org.jetbrains.compose.web.css.*
 import org.jetbrains.compose.web.css.keywords.auto
 import org.jetbrains.compose.web.dom.Div
 
-/** A slice of a changelog: either a run of rendered markdown, or a fenced code block handed to [CodeBlock]. */
-private sealed interface ReleaseBlock {
-	data class Markup(val html: String) : ReleaseBlock
-	data class Code(val text: String, val lang: String?) : ReleaseBlock
-}
-
-/**
- * Lexes [markdown] and splits it around fenced code blocks, so those can be rendered as real [CodeBlock] components
- * while everything else stays a single `marked` render pass.
- */
-private fun parseReleaseBlocks(markdown: String): List<ReleaseBlock> {
-	val blocks = mutableListOf<ReleaseBlock>()
-	val pendingMarkup = mutableListOf<MarkedToken>()
-
-	fun flushMarkup() {
-		if (pendingMarkup.isEmpty()) return
-		blocks += ReleaseBlock.Markup(parser(pendingMarkup.toTypedArray()))
-		pendingMarkup.clear()
-	}
-
-	lexer(markdown).forEach { markedToken ->
-		if (markedToken.type != "code") {
-			pendingMarkup += markedToken
-			return@forEach
-		}
-
-		flushMarkup()
-		blocks += ReleaseBlock.Code(markedToken.text, markedToken.lang?.substringBefore(' ')?.ifBlank { null })
-	}
-	flushMarkup()
-
-	return blocks
-}
-
-/** Parsed changelogs outlive their composable, so re-mounting a release after a filter change skips the `marked` pass. */
-private val parsedBlocks = HashMap<String, List<ReleaseBlock>>()
-
+/** A release changelog, written at build time by `DocPageJson` like a doc page. */
 @Composable
-fun MarkdownRenderer(markdown: String, id: String) {
-	val blocks = parsedBlocks.getOrPut(markdown) {
-		runCatching { parseReleaseBlocks(markdown) }
-			.onFailure { console.error("Error rendering markdown:", it.message) }
-			.getOrDefault(listOf(ReleaseBlock.Markup("Failed to render markdown content.")))
-	}
-
+internal fun MarkdownRenderer(nodes: List<DocNode>, id: String) {
 	Div({
 		id(id)
 		classes(MarkdownRendererStyle.container)
 	}) {
-		blocks.forEach { block ->
-			when (block) {
-				is ReleaseBlock.Markup -> Div({
-					ref {
-						it.innerHTML = block.html
-						onDispose {}
-					}
-				})
-
-				is ReleaseBlock.Code -> CodeBlock(block.text, block.lang)
-			}
-		}
+		nodes.forEach { DocView(it) }
 	}
 
 	// Scoped to this changelog: the page-wide `loadPrism` pass would redo the whole document once per release.
-	highlightCodeIn(id, markdown)
+	highlightCodeIn(id, nodes)
 }
 
 object MarkdownRendererStyle : StyleSheet() {
@@ -117,7 +62,7 @@ object MarkdownRendererStyle : StyleSheet() {
 			marginY(0.7.cssRem)
 		}
 
-		"> div:first-child > :first-child" style {
+		"> :first-child" style {
 			marginTop(0.6.cssRem)
 		}
 
