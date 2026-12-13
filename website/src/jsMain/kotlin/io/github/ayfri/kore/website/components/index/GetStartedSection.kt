@@ -70,6 +70,8 @@ private val tools = listOf(
 	Tool("IntelliJ IDEA plugin", "intellijidea", "https://plugins.jetbrains.com/plugin/27025-kore-assistant"),
 	Tool("VS Code extension", "visualstudiocode", "https://marketplace.visualstudio.com/items?itemName=ayfri.kore-assistant"),
 	Tool("Gradle plugin", "gradle", "/docs/guides/gradle-plugin"),
+	Tool("Claude Code", "claude", "/docs/guides/ai-agents"),
+	Tool("Codex", "openai", "/docs/guides/ai-agents"),
 )
 
 private const val INSTALL_CODE_ID = "install-code"

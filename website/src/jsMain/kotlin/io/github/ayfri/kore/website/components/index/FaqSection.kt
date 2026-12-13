@@ -48,6 +48,10 @@ fun FaqSection() {
 			"Not really. Kore's DSL mirrors Minecraft's own structure, so if you can read a `.mcfunction` file you can read it, and your IDE autocompletes every command, item and enum. For the build side, the [Kore Template](https://github.com/Kore-Minecraft/Kore-Template) is a working project you clone and run, with nothing to configure by hand. To get a feel for it before installing anything, the [playground](/playground) runs Kore in your browser."
 		),
 		FaqItem(
+			"Can Claude Code or Codex write Kore for me?",
+			"Yes. Install the [Kore skill](https://github.com/Kore-Minecraft/Kore-Skill) with `npx skills add Kore-Minecraft/Kore-Skill` and your agent learns the current API, the setup and runnable examples, instead of guessing from an older release. Since Kore checks every pack it generates, the agent can build it and fix its own mistakes. See [AI Agents](/docs/guides/ai-agents)."
+		),
+		FaqItem(
 			"Does Kore keep up with recent Minecraft versions?",
 			"Yes. Enums, registries and generated arguments are codegen'd straight from Minecraft's own data, so a version bump is a regeneration rather than a manual rewrite, and recent features like command macros, dialogs and timelines are supported. Every published artifact concatenates both versions: `2.8.0-26.1.2` is Kore 2.8.0 targeting Minecraft 26.1.2, so the game version a build targets is always in the version string. Every release and its notes are on the [Updates](/updates) page."
 		),

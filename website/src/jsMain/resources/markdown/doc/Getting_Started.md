@@ -5,7 +5,7 @@ nav-title: Getting Started
 description: Build your first Minecraft datapack in Kotlin, from project setup to type-safe commands and functions, generating the pack and testing it in-game.
 keywords: minecraft datapack tutorial, kore getting started, create datapack with kotlin, minecraft datapack generator tutorial, kore setup guide, kotlin datapack beginner, minecraft function generator, datapack development guide
 date-created: 2025-08-21
-date-modified: 2026-12-02
+date-modified: 2026-12-13
 routeOverride: /docs/getting-started
 ---
 
@@ -20,6 +20,7 @@ the JVM, run it in-game, iterate quickly, and learn how to scale your project.
 | are new to Kotlin                          | [Kotlin basics for Kore](/docs/getting-started#kotlin-basics-for-kore), at the end |
 | already write datapacks by hand            | [Coming from Datapacks](/docs/guides/from-datapacks-to-kore)                        |
 | target Node.js or the browser              | [Multiplatform Support](/docs/advanced/multiplatform)                                |
+| code with Claude Code or Codex             | [AI Agents](/docs/guides/ai-agents), to install the Kore skill first                 |
 
 ## What you will build
 

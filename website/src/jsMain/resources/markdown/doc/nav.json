@@ -9,7 +9,8 @@
 						"/docs/getting-started",
 						"/docs/guides/creating-a-datapack",
 						"/docs/concepts/runtime-logic",
-						"/docs/guides/cookbook"
+						"/docs/guides/cookbook",
+						"/docs/guides/ai-agents"
 					],
 					"sprite": "item/book",
 					"title": "Learn"

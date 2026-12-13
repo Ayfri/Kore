@@ -5,7 +5,7 @@ nav-title: Introduction
 description: Kore is a Kotlin DSL that generates Minecraft Java Edition datapacks, so you write type-safe code instead of JSON and mcfunction by hand.
 keywords: minecraft datapack generator, datapack maker, minecraft data pack creator, kotlin datapack, kore, minecraft datapack dsl, datapack development, minecraft java edition, mcfunction generator, datapack library
 date-created: 2024-04-06
-date-modified: 2026-11-11
+date-modified: 2026-12-13
 routeOverride: /docs/home
 ---
 
@@ -71,11 +71,10 @@ shows how to use the latest unreleased changes.
 - **Gradle plugin**: generates the datapack, copies it into your worlds and reloads a running server, see
   [Gradle Plugin](/docs/guides/gradle-plugin).
 - **Starter template**: [Kore Template](https://github.com/Kore-Minecraft/Kore-Template), a ready-to-run project.
-- **LLM-friendly documentation**: [llms.txt](https://kore.ayfri.com/llms.txt) | [llms-full.txt](https://kore.ayfri.com/llms-full.txt) |
-  every page also has a plain Markdown copy at its URL with `.md` appended, such as
-  [`/docs/getting-started.md`](https://kore.ayfri.com/docs/getting-started.md)
-- **AI Agents skills**: [Kore-Skill](https://github.com/Kore-Minecraft/Kore-Skill) (optional skills pack for AI-assisted
-  Kore work)
+- **AI agents**: the [Kore skill](https://github.com/Kore-Minecraft/Kore-Skill) keeps Claude Code, Codex and other agents
+  on the current API, see [AI Agents](/docs/guides/ai-agents). The docs are also available as
+  [llms.txt](https://kore.ayfri.com/llms.txt), [llms-full.txt](https://kore.ayfri.com/llms-full.txt) and a Markdown copy
+  of every page at its URL with `.md` appended.
 
 ## Help and community
 
