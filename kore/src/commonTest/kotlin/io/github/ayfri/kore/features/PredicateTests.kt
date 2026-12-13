@@ -76,7 +76,7 @@ fun DataPack.predicateTests() {
 
 	predicate("any_of") {
 		anyOf {
-			killedByPlayer(true)
+			killedByPlayer()
 			survivesExplosion()
 		}
 	}
@@ -86,8 +86,7 @@ fun DataPack.predicateTests() {
 			"type": "minecraft:any_of",
 			"terms": [
 				{
-					"type": "minecraft:killed_by_player",
-					"inverse": true
+					"type": "minecraft:killed_by_player"
 				},
 				{
 					"type": "minecraft:survives_explosion"
@@ -552,13 +551,12 @@ fun DataPack.predicateTests() {
 	""".trimIndent()
 
 	predicate("killed_by_player") {
-		killedByPlayer(true)
+		killedByPlayer()
 	}
 
 	predicates.last() assertsIs """
 		{
-			"type": "minecraft:killed_by_player",
-			"inverse": true
+			"type": "minecraft:killed_by_player"
 		}
 	""".trimIndent()
 
@@ -1225,7 +1223,7 @@ fun DataPack.predicateTests() {
 	jsonEncoder.decodeFromString(
 		Predicate.serializer(),
 		"""{"type":"minecraft:all_of","terms":{"type":"minecraft:killed_by_player"}}""",
-	).predicateConditions assertsIs listOf(AllOf(listOf(KilledByPlayer())))
+	).predicateConditions assertsIs listOf(AllOf(listOf(KilledByPlayer)))
 
 	val id = jsonEncoder.decodeFromString(PredicateCondition.serializer(), "\"my_pack:a\"")
 		.shouldBeInstanceOf<PredicateReference>().id
