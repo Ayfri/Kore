@@ -5,7 +5,7 @@ import generators.Generator
 /**
  * Generates a sealed hierarchy of nested `object`/`enum class` declarations from `/`-separated resource paths
  * (e.g. `worldgen/biome/plains`): one nesting level per path segment, one `enum class` per leaf directory, and a
- * SCREAMING_CASE `data object` per root file, so `Recipes.STONE` reads like the enum entries of `Recipes.Brewing`.
+ * SCREAMING_CASE companion property per root file, so `Recipes.STONE` reads like the enum entries of `Recipes.Brewing`.
  * Used instead of [generateEnum] whenever entries contain [Generator.separator].
  */
 fun generatePathEnumTree(paths: List<String>, generator: Generator) {
@@ -35,6 +35,7 @@ fun generatePathEnumTree(paths: List<String>, generator: Generator) {
 	val topLevelInterfaceClassName = ClassName(GENERATED_PACKAGE, name)
 	val topLevelFolders = paths.filter { separator in it }.mapTo(mutableSetOf()) { it.substringBefore(separator) }
 	val topLevelLeavesWithFolder = mutableSetOf<String>()
+	val rootEntries = mutableListOf<String>()
 
 	for (path in paths) {
 		val parent = path.substringBeforeLast(separator)
@@ -50,22 +51,7 @@ fun generatePathEnumTree(paths: List<String>, generator: Generator) {
 		}
 
 		if (separator !in path) {
-			topLevel.addType(
-				TypeSpec
-					.objectBuilder(enumValue)
-					.apply {
-						addModifiers(KModifier.DATA)
-						addSuperinterface(topLevelInterfaceClassName)
-						addProperty(
-							PropertySpec
-								.builder("name", String::class)
-								.overrides()
-								.initializer("\"${enumValue.lowercase()}\"")
-								.build()
-						)
-					}
-					.build()
-			)
+			rootEntries += enumValue
 			continue
 		}
 
@@ -135,6 +121,8 @@ fun generatePathEnumTree(paths: List<String>, generator: Generator) {
 		if (leaf !== this) addType(leaf.build())
 	}
 
+	if (rootEntries.isNotEmpty()) topLevel.addType(rootEntriesCompanion(rootEntries, topLevelInterfaceClassName))
+
 	typeBuilders.firstOrNull()?.forEach { (path, typeBuilder) ->
 		if (path in topLevelLeavesWithFolder) typeBuilder.addTopLevelLeaf(path)
 		topLevel.addType(typeBuilder.build())
@@ -143,6 +131,19 @@ fun generatePathEnumTree(paths: List<String>, generator: Generator) {
 	val file = generateFile(name, sourceUrl, topLevel)
 	logGenerated("enum tree", name, "${paths.size} paths", file)
 }
+
+/** Builds the companion holding the root files of a tree as `Recipes.STONE` properties, all instances of one private `Entry` class. */
+private fun rootEntriesCompanion(entries: List<String>, interfaceName: ClassName) = TypeSpec.companionObjectBuilder()
+	.addType(
+		TypeSpec.classBuilder("Entry")
+			.addModifiers(KModifier.PRIVATE)
+			.addSuperinterface(interfaceName)
+			.primaryConstructor(FunSpec.constructorBuilder().addParameter("name", String::class).build())
+			.addProperty(PropertySpec.builder("name", String::class).overrides().initializer("name").build())
+			.build()
+	)
+	.addProperties(entries.map { PropertySpec.builder(it, interfaceName).initializer("Entry(%S)", it.lowercase()).build() })
+	.build()
 
 /** Builds the `companion object` shared by every generated enum: a nested `<name>Serializer` object, writing [transform] when set. */
 fun generateCompanion(name: String, transform: String? = null) =
