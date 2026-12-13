@@ -6,6 +6,7 @@ import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.functions.Function
 import io.github.ayfri.kore.functions.load
 import io.github.ayfri.kore.generated.Advancements
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 
 fun Function.advancementTests() {
@@ -66,6 +67,8 @@ fun Function.advancementTests() {
 		grant(AdvancementRoute.FROM, Advancements.Adventure.KILL_A_MOB) assertsIs
 			"advancement grant @s from minecraft:adventure/kill_a_mob"
 		revoke(Advancements.Adventure.KILL_A_MOB) assertsIs "advancement revoke @s only minecraft:adventure/kill_a_mob"
+		shouldThrow<IllegalArgumentException> { grant(AdvancementRoute.FROM, Advancements.Adventure.KILL_A_MOB, "test") }
+		shouldThrow<IllegalArgumentException> { revoke(AdvancementRoute.THROUGH, Advancements.Adventure.KILL_A_MOB, "test") }
 		revoke(AdvancementRoute.UNTIL, Advancements.Adventure.KILL_A_MOB) assertsIs
 			"advancement revoke @s until minecraft:adventure/kill_a_mob"
 	}

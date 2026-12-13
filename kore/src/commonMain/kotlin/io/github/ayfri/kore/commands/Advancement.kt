@@ -40,7 +40,7 @@ class Advancement(private val fn: Function) {
 	/**
 	 * Grants [advancement] to [target] following the given [route].
 	 *
-	 * [criterion] only matters when the route is [AdvancementRoute.ONLY].
+	 * [criterion] is only allowed with [AdvancementRoute.ONLY], the game refuses it after the other routes.
 	 *
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/advancement)
 	 */
@@ -49,7 +49,7 @@ class Advancement(private val fn: Function) {
 		route: AdvancementRoute,
 		advancement: AdvancementArgument,
 		criterion: String? = null,
-	) = fn.addLine(command("advancement", literal("grant"), target, route, advancement, literal(criterion)))
+	) = fn.advancementRoute("grant", target, route, advancement, criterion)
 
 	/**
 	 * Grants [advancement] only to [targets], optionally restricted to a single [criterion].
@@ -74,7 +74,7 @@ class Advancement(private val fn: Function) {
 	/**
 	 * Revokes [advancement] from [target] following the given [route].
 	 *
-	 * [criterion] only matters when the route is [AdvancementRoute.ONLY].
+	 * [criterion] is only allowed with [AdvancementRoute.ONLY], the game refuses it after the other routes.
 	 *
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/advancement)
 	 */
@@ -83,7 +83,7 @@ class Advancement(private val fn: Function) {
 		route: AdvancementRoute,
 		advancement: AdvancementArgument,
 		criterion: String? = null,
-	) = fn.addLine(command("advancement", literal("revoke"), target, route, advancement, literal(criterion)))
+	) = fn.advancementRoute("revoke", target, route, advancement, criterion)
 
 	/**
 	 * Revokes [advancement] only from [targets], optionally restricted to a single [criterion].
@@ -118,7 +118,7 @@ class AdvancementTarget(private val fn: Function, private val target: EntityArgu
 	/**
 	 * Grants [advancement] following the given [route] for the bound target.
 	 *
-	 * [criterion] only matters when the route is [AdvancementRoute.ONLY].
+	 * [criterion] is only allowed with [AdvancementRoute.ONLY], the game refuses it after the other routes.
 	 *
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/advancement)
 	 */
@@ -126,7 +126,7 @@ class AdvancementTarget(private val fn: Function, private val target: EntityArgu
 		route: AdvancementRoute,
 		advancement: AdvancementArgument,
 		criterion: String? = null,
-	) = fn.addLine(command("advancement", literal("grant"), target, route, advancement, literal(criterion)))
+	) = fn.advancementRoute("grant", target, route, advancement, criterion)
 
 	/**
 	 * Grants [advancement] only to the bound target.
@@ -148,7 +148,7 @@ class AdvancementTarget(private val fn: Function, private val target: EntityArgu
 	/**
 	 * Revokes [advancement] following the given [route] for the bound target.
 	 *
-	 * [criterion] only matters when the route is [AdvancementRoute.ONLY].
+	 * [criterion] is only allowed with [AdvancementRoute.ONLY], the game refuses it after the other routes.
 	 *
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/advancement)
 	 */
@@ -156,7 +156,7 @@ class AdvancementTarget(private val fn: Function, private val target: EntityArgu
 		route: AdvancementRoute,
 		advancement: AdvancementArgument,
 		criterion: String? = null,
-	) = fn.addLine(command("advancement", literal("revoke"), target, route, advancement, literal(criterion)))
+	) = fn.advancementRoute("revoke", target, route, advancement, criterion)
 
 	/**
 	 * Revokes [advancement] only from the bound target.
@@ -174,6 +174,19 @@ class AdvancementTarget(private val fn: Function, private val target: EntityArgu
 	 * @see [Minecraft wiki](https://minecraft.wiki/w/Commands/advancement)
 	 */
 	fun revokeEverything() = fn.addLine(command("advancement", literal("revoke"), target, literal("everything")))
+}
+
+private fun Function.advancementRoute(
+	action: String,
+	target: EntityArgument,
+	route: AdvancementRoute,
+	advancement: AdvancementArgument,
+	criterion: String?,
+): Command {
+	require(criterion == null || route == AdvancementRoute.ONLY) {
+		"The game only reads a criterion after `only`, not after `${route.name.lowercase()}`."
+	}
+	return addLine(command("advancement", literal(action), target, route, advancement, literal(criterion)))
 }
 
 /**
