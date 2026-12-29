@@ -65,6 +65,9 @@ teleport @a @s
 teleport @s 0 100 0 0 90
 ```
 
+Rounding a `Vec2` or `Vec3` with `floor()`, `ceil()` or `round()` keeps each coordinate's prefix.
+For example, `teleport(vec3(0.25, -1.6, 2.5).local.round())` generates `teleport ^ ^-2 ^3`.
+
 ### Give Command
 
 The

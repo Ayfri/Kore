@@ -78,6 +78,11 @@ fun vec2Tests() {
 }
 
 fun vec2TypeConversionToStringTests() {
+	val offset = vec2(0.25, -1.6).relative
+	offset.ceil().asString() assertsIs "~1 ~-1"
+	offset.floor().asString() assertsIs "~ ~-2"
+	offset.round().asString() assertsIs "~ ~-2"
+
 	vec2(0.25, 3.8).relative.asString() assertsIs "~0.25 ~3.8"
 
 	vec2(0.25, 3.8).local.asString() assertsIs "^0.25 ^3.8"

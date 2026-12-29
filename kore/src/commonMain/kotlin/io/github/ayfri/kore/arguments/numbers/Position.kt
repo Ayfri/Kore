@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlin.math.absoluteValue
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 /**
  * One axis of a [io.github.ayfri.kore.arguments.maths.Vec3] or other command position component: a numeric value plus
@@ -68,6 +69,9 @@ data class PosNumber(
 		Type.WORLD -> if (isInteger && value % 1.0 == 0.0) value.toLong().toString() else value.toStringWithDecimal
 	}
 
+	internal fun ceil() = pos(kotlin.math.ceil(value), type)
+	internal fun floor() = pos(floor(value), type)
+	internal fun round() = pos(value.roundToInt(), type)
 	fun truncate() = copy(value = value.truncated)
 
 	fun toStringTruncatedIfZero() = when (type) {
