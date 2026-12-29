@@ -86,6 +86,7 @@ class Clone(private val fn: Function) {
 	 */
 	fun masked(mode: CloneMode? = null) {
 		type = Type.MASKED
+		filter = null
 		cloneMode = mode
 	}
 
@@ -98,6 +99,7 @@ class Clone(private val fn: Function) {
 	 */
 	fun replace(mode: CloneMode? = null) {
 		type = Type.REPLACE
+		filter = null
 		cloneMode = mode
 	}
 

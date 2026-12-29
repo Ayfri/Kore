@@ -2,6 +2,7 @@ package io.github.ayfri.kore.commands
 
 import io.github.ayfri.kore.arguments.maths.vec3
 import io.github.ayfri.kore.arguments.numbers.relativePos
+import io.github.ayfri.kore.assertions.assertsIs
 import io.github.ayfri.kore.assertions.assertsMatches
 import io.github.ayfri.kore.dataPack
 import io.github.ayfri.kore.functions.Function
@@ -62,6 +63,16 @@ fun Function.cloneTests() {
 		randomZoneAndDestination()
 		replace(CloneMode.NORMAL)
 	} assertsMatches Regex("clone ~\\d* ~\\d* ~\\d* ~\\d* ~\\d* ~\\d* ~\\d* ~\\d* ~\\d* replace normal")
+
+	clone {
+		filter(Tags.Block.BASE_STONE_OVERWORLD)
+		replace()
+	} assertsIs "clone ~ ~ ~ ~ ~ ~ ~ ~ ~ replace"
+
+	clone {
+		filter(Tags.Block.BASE_STONE_OVERWORLD, CloneMode.FORCE)
+		masked(CloneMode.MOVE)
+	} assertsIs "clone ~ ~ ~ ~ ~ ~ ~ ~ ~ masked move"
 
 	cloneFiltered(vec3(), vec3(), vec3(), Tags.Block.BASE_STONE_OVERWORLD, CloneMode.MOVE, strict = true) assertsMatches
 		Regex("clone ~ ~ ~ ~ ~ ~ ~ ~ ~ strict filtered #minecraft:base_stone_overworld move")

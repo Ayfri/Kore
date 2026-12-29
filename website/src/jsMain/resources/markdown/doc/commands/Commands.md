@@ -5,7 +5,7 @@ nav-title: Commands
 description: Write any Minecraft command in type-safe Kotlin, from /say, /teleport and /give to /execute, /data and /summon, with the generated mcfunction output.
 keywords: minecraft commands, kore commands, kotlin commands dsl, mcfunction generator, execute command, data command, teleport command, summon command, minecraft command builder, type-safe commands
 date-created: 2026-02-03
-date-modified: 2026-12-03
+date-modified: 2026-12-29
 routeOverride: /docs/commands/commands
 ---
 
@@ -1340,6 +1340,8 @@ particle minecraft:dust{color:16746496,scale:1.5f} 100 64 98 0 0 0 0 3 force
 The
 `clone` command copies blocks from one region to another. Supports cross-dimension cloning, filtering by block type, and different modes:
 `replace` (all blocks), `masked` (non-air only), `move` (removes source). Use `strict` to fail if regions overlap incorrectly.
+
+In a `clone` block, calling `masked()` or `replace()` clears any earlier `filter(...)` selection.
 
 ```kotlin
 function("clone_examples") {
