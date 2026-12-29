@@ -7,7 +7,6 @@ import io.github.ayfri.kore.arguments.numbers.pos
 import io.github.ayfri.kore.arguments.numbers.worldPosOf
 import io.github.ayfri.kore.arguments.numbers.toStringWithDecimal
 import kotlin.math.acos
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
@@ -82,12 +81,12 @@ data class Vec2(val x: PosNumber, val y: PosNumber) : Argument {
 	fun lerp(other: Vec2, t: Double) = this + (other - this) * t
 
 	fun abs() = Vec2(x.abs(), y.abs())
-	fun ceil() = Vec2(kotlin.math.ceil(x.value), kotlin.math.ceil(y.value))
-	fun floor() = Vec2(kotlin.math.floor(x.value), kotlin.math.floor(y.value))
+	fun ceil() = Vec2(x.ceil(), y.ceil())
+	fun floor() = Vec2(x.floor(), y.floor())
 
 	/** This vector scaled to a length of `1`, a zero vector stays zero. */
 	fun normalize() = length.let { if (it == 0.0) this else this / it }
-	fun round() = Vec2(x.value.roundToInt(), y.value.roundToInt())
+	fun round() = Vec2(x.round(), y.round())
 	fun truncate() = Vec2(x.truncate(), y.truncate())
 
 	fun toStringTruncatedIfZero() = "${x.toStringTruncatedIfZero()} ${y.toStringTruncatedIfZero()}"

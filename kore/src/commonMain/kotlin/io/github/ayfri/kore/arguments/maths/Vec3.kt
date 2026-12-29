@@ -10,7 +10,6 @@ import io.github.ayfri.kore.arguments.types.ContainerArgument
 import io.github.ayfri.kore.arguments.types.DataArgument
 import kotlinx.serialization.Serializable
 import kotlin.math.acos
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
@@ -99,12 +98,12 @@ data class Vec3(
 	fun lerp(other: Vec3, t: Double) = this + (other - this) * t
 
 	fun abs() = Vec3(x.abs(), y.abs(), z.abs())
-	fun ceil() = Vec3(kotlin.math.ceil(x.value), kotlin.math.ceil(y.value), kotlin.math.ceil(z.value))
-	fun floor() = Vec3(kotlin.math.floor(x.value), kotlin.math.floor(y.value), kotlin.math.floor(z.value))
+	fun ceil() = Vec3(x.ceil(), y.ceil(), z.ceil())
+	fun floor() = Vec3(x.floor(), y.floor(), z.floor())
 
 	/** This vector scaled to a length of `1`, a zero vector stays zero. */
 	fun normalize() = length.let { if (it == 0.0) this else this / it }
-	fun round() = Vec3(x.value.roundToInt(), y.value.roundToInt(), z.value.roundToInt())
+	fun round() = Vec3(x.round(), y.round(), z.round())
 	fun truncate() = Vec3(x.truncate(), y.truncate(), z.truncate())
 
 	fun toStringTruncatedIfZero() = "${x.toStringTruncatedIfZero()} ${y.toStringTruncatedIfZero()} ${z.toStringTruncatedIfZero()}"

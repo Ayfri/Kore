@@ -121,6 +121,12 @@ fun posNumberToStringTests() {
 }
 
 fun vec3TypeConversionToStringTests() {
+	val offset = vec3(0.25, -1.6, 2.5).local
+	offset.ceil().asString() assertsIs "^1 ^-1 ^3"
+	offset.floor().asString() assertsIs "^ ^-2 ^2"
+	offset.round().asString() assertsIs "^ ^-2 ^3"
+	vec3(1.2.relativePos, 64.5.pos, 0.relativePos).floor().asString() assertsIs "~1 64.0 ~"
+
 	vec3(0.25, 3.8, 0.0).relative.asString() assertsIs "~0.25 ~3.8 ~"
 
 	vec3(0.25, 3.8, 0.0).local.asString() assertsIs "^0.25 ^3.8 ^"

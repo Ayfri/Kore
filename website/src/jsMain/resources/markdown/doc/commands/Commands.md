@@ -5,7 +5,7 @@ nav-title: Commands
 description: Write any Minecraft command in type-safe Kotlin, from /say, /teleport and /give to /execute, /data and /summon, with the generated mcfunction output.
 keywords: minecraft commands, kore commands, kotlin commands dsl, mcfunction generator, execute command, data command, teleport command, summon command, minecraft command builder, type-safe commands
 date-created: 2026-02-03
-date-modified: 2026-12-03
+date-modified: 2026-12-29
 routeOverride: /docs/commands/commands
 ---
 
@@ -64,6 +64,9 @@ teleport @a 100 64 100
 teleport @a @s
 teleport @s 0 100 0 0 90
 ```
+
+Rounding a `Vec2` or `Vec3` with `floor()`, `ceil()` or `round()` keeps each coordinate's prefix.
+For example, `teleport(vec3(0.25, -1.6, 2.5).local.round())` generates `teleport ^ ^-2 ^3`.
 
 ### Give Command
 
